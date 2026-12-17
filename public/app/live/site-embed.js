@@ -167,7 +167,7 @@
   document.addEventListener("DOMContentLoaded", run);
   // Daily Top Picks sheets are 1080 wide; on the website they shrink to fit the screen instead of being cropped.
   if (embedded) {
-    const fit = () => document.querySelectorAll(".daily-wrap").forEach((w) => { for (const c of w.children) { c.style.zoom = ""; const nat = c.offsetWidth; if (nat) c.style.zoom = String(Math.min(1, w.clientWidth / nat)); } });
+    const fit = () => document.querySelectorAll(".daily-wrap").forEach((w) => { for (const c of w.children) { c.style.zoom = ""; if (window.innerWidth <= 860 && c.matches(".daily-card:not(.sheet)")) continue; const nat = c.offsetWidth; if (nat) c.style.zoom = String(Math.min(1, w.clientWidth / nat)); } });
     let q = false; const later = () => { if (!q) { q = true; setTimeout(() => { q = false; fit(); }, 150); } };
     new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
     window.addEventListener("resize", later);
