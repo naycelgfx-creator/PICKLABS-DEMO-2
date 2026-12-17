@@ -188,3 +188,32 @@ html body .p-numpos { height: 40px; padding: 0 !important; box-sizing: border-bo
 html body .p-name { height: 48px; margin: 2px 10px !important; padding: 0 6px !important; display: flex !important; align-items: center; justify-content: center; font-size: 18px !important; line-height: 1.05 !important; overflow: hidden; text-wrap: balance; }
 html body .p-team { align-self: center; justify-self: center; margin: 0 !important; max-width: calc(100% - 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body .p-stats { margin: 7px 8px 8px !important; }
+
+/* ===== Phone and tablet pass ===== */
+@media (max-width: 860px) {
+  /* inner PickLabs screens: the top bar scrolls away with the page and takes two tidy rows; content uses the full width */
+  html.pl-embed .topbar { position: static !important; display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; padding: 8px 12px !important; backdrop-filter: none !important; }
+  html.pl-embed .topbar > * { width: 100% !important; margin: 0 !important; box-sizing: border-box; }
+  html.pl-embed .topbar > .btn.ghost, html.pl-embed .topbar > .badge, html.pl-embed .topbar > .spacer { display: none !important; }
+  html.pl-embed .topbar > .btn:not(.ghost) { grid-column: 1 / -1; }
+  html.pl-embed .topbar .seg { display: flex !important; } html.pl-embed .topbar .seg > * { flex: 1; }
+  html.pl-embed .content { padding: 12px !important; }
+  html.pl-embed .subtabs { display: flex !important; flex-wrap: wrap; gap: 6px; }
+  html.pl-embed .subtabs > * { flex: 1 1 calc(50% - 6px); justify-content: center; }
+  html.pl-embed .row { flex-wrap: wrap; }
+  html.pl-embed .select, html.pl-embed .input { max-width: 100%; }
+  html.pl-embed button, html.pl-embed .btn, html.pl-embed select, html.pl-embed input { min-height: 40px; }
+}
+@media (max-width: 520px) {
+  /* player cards, two per row: taller card so the photo keeps its room; smaller type so names fit */
+  html body .row > .pcard-wrap { aspect-ratio: 10 / 17 !important; }
+  html body .pinner { grid-template-rows: 22px minmax(0, 1fr) 32px 40px 22px auto !important; }
+  html body .p-top { height: 22px !important; } html body .p-top span { font-size: 10px !important; padding: 2px 10px !important; }
+  html body .p-numpos { height: 32px !important; font-size: 15px !important; gap: 8px !important; }
+  html body .p-name { height: 36px !important; font-size: 13px !important; margin: 2px 6px !important; padding: 0 4px !important; }
+  html body .p-team { font-size: 8.5px !important; padding: 2px 6px !important; letter-spacing: .06em !important; }
+  html body .p-stats { margin: 5px 6px 6px !important; } html body .p-stats small { font-size: 8px !important; } html body .p-stats b { font-size: 14px !important; }
+  html body .p-photo .tlogo { width: 24px !important; height: 24px !important; right: 4px !important; top: 4px !important; }
+  html body .p-photo .tlogo img { width: 24px !important; height: 24px !important; }
+  html body .form-pill { height: 18px !important; font-size: 8.5px !important; padding: 0 5px !important; }
+}

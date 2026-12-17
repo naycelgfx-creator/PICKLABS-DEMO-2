@@ -225,8 +225,26 @@
     new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
     setInterval(later, 60000);
   }
+  // Faster pictures: ESPN photos and logos are requested at the size they are shown (through ESPN's own image resizer)
+  // instead of full size — a logo drops from about 16 KB to 3 KB, a player photo by far more.
+  {
+    const RX = /^https:\/\/a\.espncdn\.com(\/i\/[^?#]+\.(?:png|jpg|jpeg))(?:[?#].*)?$/i;
+    const shrink = (img) => {
+      const u = img.getAttribute("src"); const m = u && RX.exec(u); if (!m) return;
+      const shown = Math.max(img.width || 0, Number(img.getAttribute("width")) || 0, img.clientWidth || 0) || 96;
+      const w = Math.min(600, Math.max(48, Math.ceil((shown * 2) / 40) * 40));
+      const h = /\/headshots\//.test(m[1]) ? Math.round(w * 0.727) : w;
+      if (!img.hasAttribute("loading")) img.loading = "lazy";
+      img.decoding = "async";
+      img.src = `https://a.espncdn.com/combiner/i?img=${m[1]}&w=${w}&h=${h}`;
+    };
+    const walk = (n) => { if (n.nodeType !== 1) return; if (n.tagName === "IMG") shrink(n); else n.querySelectorAll?.("img").forEach(shrink); };
+    new MutationObserver((ms) => { for (const m of ms) { if (m.type === "attributes") shrink(m.target); else m.addedNodes.forEach(walk); } })
+      .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+    document.querySelectorAll("img").forEach(shrink);
+  }
   // Website on phones and tablets: no bottom tab bar; the three-line menu button sits at the top, left of the logo.
-  if (!embedded) {
+  if (location.pathname.includes("/live/")) {
     const moveMenu = () => {
       const bar = document.getElementById("pl-bar"), menu = document.getElementById("pl-menu");
       if (!bar || !menu) return false;
