@@ -18,8 +18,8 @@ export default {
                 "text-muted": "rgb(var(--text-muted) / <alpha-value>)",
             },
             fontFamily: {
-                "sans": ["Inter", "sans-serif"],
-                "display": ["Inter", "sans-serif"]
+                "sans": ["Barlow", "system-ui", "sans-serif"],
+                "display": ["Barlow Condensed", "Barlow", "sans-serif"]
             },
             borderRadius: {
                 'sm': '0px',

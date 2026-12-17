@@ -1,0 +1,23 @@
+/* Website skin for the embedded PickLabs app: same palette, type and square corners as picklabs.bet.
+   Only the website copy uses this file; the desktop and iPhone apps keep their own look. */
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600&display=swap');
+:root { --bg: #0F1318; --card: #161B22; --card2: #1D232C; --line: #282F3A; --line2: #343D4A; --txt: #E8ECF1; --dim: #8D97A6; --lime: #9FD63A; --vio: #8FA3BF; --win: #5FC46A; --loss: #E5484D; }
+*, *::before, *::after { border-radius: 0 !important; box-shadow: none !important; }
+html, body { background: var(--bg) !important; font-family: 'Barlow', system-ui, sans-serif !important; }
+h1, .nm, .date, .prob, .big, .num { font-family: 'Barlow Condensed', 'Barlow', sans-serif !important; font-style: normal !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; }
+.sec, .lg, .lines span, .hitbar { text-transform: none !important; letter-spacing: 0 !important; }
+.sec { font-size: 14px !important; color: var(--txt) !important; }
+.sec::before { width: 8px !important; height: 8px !important; background: var(--lime) !important; }
+.card, .card.win, .card.loss { background: var(--card) !important; }
+.bar, .tabs { background: var(--bg) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.bar { border-bottom: 1px solid var(--line); }
+.tabs { border-top: 1px solid var(--line); }
+.tabs button[aria-current="page"] { background: transparent !important; box-shadow: inset 0 2px 0 var(--lime) !important; }
+.tabs button span { filter: grayscale(1) opacity(.55) !important; }
+.logo { display: none; }
+/* Wider layout on computer screens */
+@media (min-width: 900px) {
+  body { max-width: 1040px !important; }
+  .bar, .tabs { width: min(100%, 1040px) !important; }
+  main, .status { max-width: 1040px !important; }
+}

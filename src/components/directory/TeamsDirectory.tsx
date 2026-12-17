@@ -206,14 +206,14 @@ const EXTRA_SPORT_LOGOS: Record<string, string> = {
     NFL: 'https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png',
     MLB: 'https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png',
     NHL: 'https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png',
-    WNBA: '/wnba-logo-new.png',
+    WNBA: '/wnba-logo-new.webp',
     NCAAB: '/basketball-men.svg',
     NCAAW: '/basketball-women.svg',
     CFB: '/football.svg',
-    Tennis: '/Wimbledon.svg.png',
-    Golf: '/pga_tour.png',
+    Tennis: '/Wimbledon.svg.webp',
+    Golf: '/pga_tour.webp',
     Soccer: '/FIFA-Logo.svg',
-    WBC: '/wbc-logo-new.png',
+    WBC: '/wbc-logo-new.webp',
     UFC: 'https://a.espncdn.com/i/teamlogos/leagues/500/ufc.png',
 };
 
@@ -441,20 +441,20 @@ export const TeamsDirectory: React.FC = () => {
                 }]);
             } else if (sport === 'Tennis') {
                 setTeams([
-                    { id: 'atp', name: 'ATP Tour', abbreviation: 'ATP', displayName: 'ATP Men', shortDisplayName: 'ATP', logo: '/Wimbledon.svg.png', color: '2b4db3', alternateColor: 'ffffff', location: 'International' },
-                    { id: 'wta', name: 'WTA Tour', abbreviation: 'WTA', displayName: 'WTA Women', shortDisplayName: 'WTA', logo: '/Wimbledon.svg.png', color: '8b3687', alternateColor: 'ffffff', location: 'International' }
+                    { id: 'atp', name: 'ATP Tour', abbreviation: 'ATP', displayName: 'ATP Men', shortDisplayName: 'ATP', logo: '/Wimbledon.svg.webp', color: '2b4db3', alternateColor: 'ffffff', location: 'International' },
+                    { id: 'wta', name: 'WTA Tour', abbreviation: 'WTA', displayName: 'WTA Women', shortDisplayName: 'WTA', logo: '/Wimbledon.svg.webp', color: '8b3687', alternateColor: 'ffffff', location: 'International' }
                 ]);
             } else if (sport === 'Golf') {
                 setTeams([
-                    { id: 'pga', name: 'PGA Tour', abbreviation: 'PGA', displayName: 'PGA Tour', shortDisplayName: 'PGA', logo: '/pga_tour.png', color: '0b3058', alternateColor: 'ffffff', location: 'International' },
-                    { id: 'liv', name: 'LIV Golf', abbreviation: 'LIV', displayName: 'LIV Golf', shortDisplayName: 'LIV', logo: '/pga_tour.png', color: '000000', alternateColor: '0df20d', location: 'International' },
-                    { id: 'lpga', name: 'LPGA Tour', abbreviation: 'LPGA', displayName: 'LPGA Tour', shortDisplayName: 'LPGA', logo: '/pga_tour.png', color: '154c86', alternateColor: 'ffffff', location: 'International' }
+                    { id: 'pga', name: 'PGA Tour', abbreviation: 'PGA', displayName: 'PGA Tour', shortDisplayName: 'PGA', logo: '/pga_tour.webp', color: '0b3058', alternateColor: 'ffffff', location: 'International' },
+                    { id: 'liv', name: 'LIV Golf', abbreviation: 'LIV', displayName: 'LIV Golf', shortDisplayName: 'LIV', logo: '/pga_tour.webp', color: '000000', alternateColor: '0df20d', location: 'International' },
+                    { id: 'lpga', name: 'LPGA Tour', abbreviation: 'LPGA', displayName: 'LPGA Tour', shortDisplayName: 'LPGA', logo: '/pga_tour.webp', color: '154c86', alternateColor: 'ffffff', location: 'International' }
                 ]);
             } else if (sport === 'NASCAR') {
                 setTeams([
-                    { id: 'cup', name: 'Cup Series', abbreviation: 'CUP', displayName: 'Cup Series', shortDisplayName: 'CUP', logo: '/nascar-header-logo.png', color: 'ffb81c', alternateColor: '000000', location: 'USA' },
-                    { id: 'xfinity', name: 'Xfinity Series', abbreviation: 'XFINITY', displayName: 'Xfinity Series', shortDisplayName: 'XFIN', logo: '/nascar-header-logo.png', color: 'e31837', alternateColor: '000000', location: 'USA' },
-                    { id: 'truck', name: 'Truck Series', abbreviation: 'TRUCK', displayName: 'Truck Series', shortDisplayName: 'TRK', logo: '/nascar-header-logo.png', color: '006aa6', alternateColor: '000000', location: 'USA' }
+                    { id: 'cup', name: 'Cup Series', abbreviation: 'CUP', displayName: 'Cup Series', shortDisplayName: 'CUP', logo: '/nascar-header-logo.webp', color: 'ffb81c', alternateColor: '000000', location: 'USA' },
+                    { id: 'xfinity', name: 'Xfinity Series', abbreviation: 'XFINITY', displayName: 'Xfinity Series', shortDisplayName: 'XFIN', logo: '/nascar-header-logo.webp', color: 'e31837', alternateColor: '000000', location: 'USA' },
+                    { id: 'truck', name: 'Truck Series', abbreviation: 'TRUCK', displayName: 'Truck Series', shortDisplayName: 'TRK', logo: '/nascar-header-logo.webp', color: '006aa6', alternateColor: '000000', location: 'USA' }
                 ]);
             } else {
                 const map = ESPN_SPORT_MAP[sport];

@@ -23,11 +23,11 @@ const LEAGUE_LOGO: Record<string, string> = {
     'MLB': 'https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png',
     'NHL': 'https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png',
     'WNBA': 'https://a.espncdn.com/i/teamlogos/leagues/500/wnba.png',
-    'CFB': '/NCAAF_logo.png',
-    'NCAAB': '/NCAAM_logo.png',
-    'NCAAW': '/NCAAW_logo.png',
-    'UFC': '/ufc-logo.png',
-    'Golf': '/pga-tour-logo.png',
+    'CFB': '/NCAAF_logo.webp',
+    'NCAAB': '/NCAAM_logo.webp',
+    'NCAAW': '/NCAAW_logo.webp',
+    'UFC': '/ufc-logo.webp',
+    'Golf': '/pga-tour-logo.webp',
 };
 
 export const TeamSelectionView: React.FC<TeamSelectionViewProps> = ({ onNavigate }) => {
@@ -50,7 +50,7 @@ export const TeamSelectionView: React.FC<TeamSelectionViewProps> = ({ onNavigate
 
     const handleFinishSetup = () => {
         localStorage.setItem('favorite_teams', JSON.stringify(favoriteTeams));
-        onNavigate('home');
+        onNavigate('live-board');
     };
 
     const availableSports = useMemo(() => {
@@ -81,7 +81,7 @@ export const TeamSelectionView: React.FC<TeamSelectionViewProps> = ({ onNavigate
             {/* Header */}
             <header className="px-6 py-6 flex items-center justify-between border-b border-[#1C2333] max-w-7xl mx-auto w-full">
                 <img src="/picklabs-full-logo.svg" alt="PickLabs Logo" className="h-16 md:h-20 w-auto cursor-pointer" onClick={() => onNavigate('landing-page')} />
-                <button onClick={() => onNavigate('home')} className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white transition-colors">
+                <button onClick={() => onNavigate('live-board')} className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white transition-colors">
                     Skip for now
                 </button>
             </header>
@@ -234,7 +234,7 @@ export const TeamSelectionView: React.FC<TeamSelectionViewProps> = ({ onNavigate
                     <ChevronLeft className="w-4 h-4" /> Back
                 </button>
                 <div className="flex items-center gap-4">
-                    <button onClick={() => onNavigate('home')} className="text-slate-400 hover:text-white text-xs font-bold uppercase tracking-wider">Skip</button>
+                    <button onClick={() => onNavigate('live-board')} className="text-slate-400 hover:text-white text-xs font-bold uppercase tracking-wider">Skip</button>
                     <button
                         onClick={handleFinishSetup}
                         className={cn(

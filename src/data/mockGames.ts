@@ -50,16 +50,16 @@ export const SPORT_LOGOS: Record<string, string> = {
     NBA: 'https://cdn.nba.com/logos/nba/nba-logoman-word-white.svg',
     NFL: 'https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png',
     MLB: 'https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png',
-    CFB: '/NCAAF_logo.png',
-    Tennis: '/Wimbledon.svg.png',
-    Golf: '/pga_tour.png',
+    CFB: '/NCAAF_logo.webp',
+    Tennis: '/Wimbledon.svg.webp',
+    Golf: '/pga_tour.webp',
     Soccer: '/FIFA-Logo.svg',
     UFC: 'https://upload.wikimedia.org/wikipedia/commons/9/92/UFC_Logo.svg',
-    NCAAM: '/CBB_logo.png',
-    NCAAB: '/NCAAB_logo.png',
-    WNBA: '/wnba-logo-new.png',
-    NCAAW: '/NCAAW_logo.png',
-    WBC: '/wbc-logo-new.png'
+    NCAAM: '/CBB_logo.webp',
+    NCAAB: '/NCAAB_logo.webp',
+    WNBA: '/wnba-logo-new.webp',
+    NCAAW: '/NCAAW_logo.webp',
+    WBC: '/wbc-logo-new.webp'
 };
 
 export const REAL_TEAMS: Record<string, { name: string, abbr: string, type?: 'team' | 'player', url?: string, league?: string, sport?: string }[]> = {
@@ -311,20 +311,20 @@ export const REAL_TEAMS: Record<string, { name: string, abbr: string, type?: 'te
         { name: 'Clemson', abbr: 'clem', url: 'https://a.espncdn.com/i/teamlogos/ncaa/500/228.png' }
     ],
     Tennis: [
-        { name: 'WTA Tour', abbr: 'wta', url: '/wta.png', sport: 'Tennis' },
-        { name: 'US Open', abbr: 'usopen', url: '/us-open.png', sport: 'Tennis' },
-        { name: 'ATP Tour', abbr: 'atp', url: '/atp_tour.png', sport: 'Tennis' }
+        { name: 'WTA Tour', abbr: 'wta', url: '/wta.webp', sport: 'Tennis' },
+        { name: 'US Open', abbr: 'usopen', url: '/us-open.webp', sport: 'Tennis' },
+        { name: 'ATP Tour', abbr: 'atp', url: '/atp_tour.webp', sport: 'Tennis' }
     ],
     NASCAR: [
-        { name: 'Cup Series', abbr: 'cup', url: '/nascar-cup.png', sport: 'Racing.NASCAR.CUP' },
-        { name: 'Xfinity', abbr: 'xfinity', url: '/nascar-xfinity.png', sport: 'Racing.NASCAR.XFINITY' },
-        { name: 'Trucks', abbr: 'trucks', url: '/nascar-truck.png', sport: 'Racing.NASCAR.TRUCK' }
+        { name: 'Cup Series', abbr: 'cup', url: '/nascar-cup.webp', sport: 'Racing.NASCAR.CUP' },
+        { name: 'Xfinity', abbr: 'xfinity', url: '/nascar-xfinity.webp', sport: 'Racing.NASCAR.XFINITY' },
+        { name: 'Trucks', abbr: 'trucks', url: '/nascar-truck.webp', sport: 'Racing.NASCAR.TRUCK' }
     ],
     Golf: [
-        { name: 'PGA Tour', abbr: 'pga', url: '/pga-tour-logo.png', sport: 'Golf.PGA' },
-        { name: 'LPGA', abbr: 'lpga', url: '/lpga.png', sport: 'Golf.LPGA' },
-        { name: 'LIV Golf', abbr: 'liv', url: '/liv_golf.png', sport: 'Golf.LIV' },
-        { name: 'DP World', abbr: 'dp', url: '/dp_world_tour.png', sport: 'Golf.PGA' }
+        { name: 'PGA Tour', abbr: 'pga', url: '/pga-tour-logo.webp', sport: 'Golf.PGA' },
+        { name: 'LPGA', abbr: 'lpga', url: '/lpga.webp', sport: 'Golf.LPGA' },
+        { name: 'LIV Golf', abbr: 'liv', url: '/liv_golf.webp', sport: 'Golf.LIV' },
+        { name: 'DP World', abbr: 'dp', url: '/dp_world_tour.webp', sport: 'Golf.PGA' }
     ]
 };
 

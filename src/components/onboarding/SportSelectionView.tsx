@@ -37,52 +37,52 @@ const MAIN_SPORTS: Sport[] = [
     { id: 'mlb', name: 'MLB', image: 'https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png' },
     { id: 'nhl', name: 'NHL', image: 'https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png' },
     {
-        id: 'ncaa', name: 'NCAA', image: '/ncaa-logo.png', leagueAccent: 'sky',
+        id: 'ncaa', name: 'NCAA', image: '/ncaa-logo.webp', leagueAccent: 'sky',
         leagues: [
-            { id: 'ncaaf', name: 'NCAAF', image: '/NCAAF_logo.png', badge: 'hot' },
-            { id: 'ncaam', name: 'NCAAM', image: '/NCAAM_logo.png', badge: 'live' },
-            { id: 'ncaaw', name: 'NCAAW', image: '/NCAAW_logo.png' },
-            { id: 'ncaa-baseball', name: 'NCAAB', image: '/ncaab-baseball-logo.png' },
+            { id: 'ncaaf', name: 'NCAAF', image: '/NCAAF_logo.webp', badge: 'hot' },
+            { id: 'ncaam', name: 'NCAAM', image: '/NCAAM_logo.webp', badge: 'live' },
+            { id: 'ncaaw', name: 'NCAAW', image: '/NCAAW_logo.webp' },
+            { id: 'ncaa-baseball', name: 'NCAAB', image: '/ncaab-baseball-logo.webp' },
         ]
     },
-    { id: 'wnba', name: 'WNBA', image: '/wnba-logo-orange.png' },
+    { id: 'wnba', name: 'WNBA', image: '/wnba-logo-orange.webp' },
     {
-        id: 'nascar', name: 'NASCAR', image: '/nascar-logo.png', leagueAccent: 'yellow',
+        id: 'nascar', name: 'NASCAR', image: '/nascar-logo.webp', leagueAccent: 'yellow',
         leagues: [
-            { id: 'nascar-cup', name: 'Cup Series', image: '/nascar-cup.png', badge: 'live' },
-            { id: 'nascar-xfinity', name: 'Xfinity', image: '/nascar-xfinity.png', badge: 'hot' },
-            { id: 'nascar-trucks', name: 'Trucks', image: '/nascar-truck.png' },
-        ]
-    },
-    {
-        id: 'tennis', name: 'Tennis', image: '/wimbledon-logo.png', leagueAccent: 'purple',
-        leagues: [
-            { id: 'atp', name: 'ATP Tour', image: '/atp_tour.png', badge: 'live' },
-            { id: 'wta', name: 'WTA Tour', image: '/wta.png', badge: 'hot' },
-            { id: 'wimbledon', name: 'Wimbledon', image: '/wimbledon-logo.png' },
-            { id: 'us-open-t', name: 'US Open', image: '/us-open.png' },
+            { id: 'nascar-cup', name: 'Cup Series', image: '/nascar-cup.webp', badge: 'live' },
+            { id: 'nascar-xfinity', name: 'Xfinity', image: '/nascar-xfinity.webp', badge: 'hot' },
+            { id: 'nascar-trucks', name: 'Trucks', image: '/nascar-truck.webp' },
         ]
     },
     {
-        id: 'soccer', name: 'Soccer', image: '/fifa-logo.png', leagueAccent: 'emerald',
+        id: 'tennis', name: 'Tennis', image: '/wimbledon-logo.webp', leagueAccent: 'purple',
+        leagues: [
+            { id: 'atp', name: 'ATP Tour', image: '/atp_tour.webp', badge: 'live' },
+            { id: 'wta', name: 'WTA Tour', image: '/wta.webp', badge: 'hot' },
+            { id: 'wimbledon', name: 'Wimbledon', image: '/wimbledon-logo.webp' },
+            { id: 'us-open-t', name: 'US Open', image: '/us-open.webp' },
+        ]
+    },
+    {
+        id: 'soccer', name: 'Soccer', image: '/fifa-logo.webp', leagueAccent: 'emerald',
         leagues: [
             { id: 'epl', name: 'EPL', image: 'https://a.espncdn.com/i/leaguelogos/soccer/500/23.png', badge: 'live' },
             { id: 'mls', name: 'MLS', image: 'https://a.espncdn.com/i/leaguelogos/soccer/500/19.png', badge: 'hot' },
             { id: 'ucl', name: 'Champions', image: 'https://a.espncdn.com/i/leaguelogos/soccer/500/2.png', badge: 'hot' },
-            { id: 'liga', name: 'La Liga', image: '/la_liga.png' },
-            { id: 'seria', name: 'Serie A', image: '/serie_a.png' },
-            { id: 'bund', name: 'Bundesliga', image: '/bundesliga.png' },
+            { id: 'liga', name: 'La Liga', image: '/la_liga.webp' },
+            { id: 'seria', name: 'Serie A', image: '/serie_a.webp' },
+            { id: 'bund', name: 'Bundesliga', image: '/bundesliga.webp' },
         ]
     },
-    { id: 'mma', name: 'UFC', image: '/ufc-logo.png' },
-    { id: 'boxing', name: 'Boxing', image: '/boxing-logo.png' },
+    { id: 'mma', name: 'UFC', image: '/ufc-logo.webp' },
+    { id: 'boxing', name: 'Boxing', image: '/boxing-logo.webp' },
     {
-        id: 'golf', name: 'Golf', image: '/pga-tour-logo.png', leagueAccent: 'lime',
+        id: 'golf', name: 'Golf', image: '/pga-tour-logo.webp', leagueAccent: 'lime',
         leagues: [
-            { id: 'pga-tour', name: 'PGA Tour', image: '/pga-tour-logo.png', badge: 'live' },
-            { id: 'lpga', name: 'LPGA', image: '/lpga.png', badge: 'hot' },
-            { id: 'liv', name: 'LIV Golf', image: '/liv_golf.png' },
-            { id: 'dp-world', name: 'DP World', image: '/dp_world_tour.png' },
+            { id: 'pga-tour', name: 'PGA Tour', image: '/pga-tour-logo.webp', badge: 'live' },
+            { id: 'lpga', name: 'LPGA', image: '/lpga.webp', badge: 'hot' },
+            { id: 'liv', name: 'LIV Golf', image: '/liv_golf.webp' },
+            { id: 'dp-world', name: 'DP World', image: '/dp_world_tour.webp' },
         ]
     },
 ];
@@ -129,7 +129,7 @@ export const SportSelectionView: React.FC<SportSelectionViewProps> = ({ onNaviga
             localStorage.setItem('onboarding_bet_types', JSON.stringify(selectedBetTypes));
             onNavigate('team-selection');
         } else {
-            onNavigate('home');
+            onNavigate('live-board');
         }
     };
 
@@ -361,7 +361,7 @@ export const SportSelectionView: React.FC<SportSelectionViewProps> = ({ onNaviga
                     <ChevronLeft className="w-4 h-4" /> Back
                 </button>
                 <div className="flex items-center gap-4">
-                    <button onClick={() => onNavigate('home')} className="text-slate-400 hover:text-white text-xs font-bold uppercase tracking-wider">Skip</button>
+                    <button onClick={() => onNavigate('live-board')} className="text-slate-400 hover:text-white text-xs font-bold uppercase tracking-wider">Skip</button>
                     <button
                         onClick={handleNext}
                         className={cn(

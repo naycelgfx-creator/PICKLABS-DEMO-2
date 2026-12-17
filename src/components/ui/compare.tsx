@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { SparklesCore } from './sparkles';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '../../lib/utils';
 import { GripVertical } from 'lucide-react';
@@ -100,26 +99,10 @@ export const Compare = ({
                     className="h-full w-px absolute top-0 z-30"
                     style={{
                         left: `${sliderXPercent}%`,
-                        background: 'linear-gradient(to bottom, transparent 5%, #0df20d 50%, transparent 95%)',
+                        background: 'rgb(var(--primary))',
                     }}
                     transition={{ duration: 0 }}
                 >
-                    {/* Glow spread left */}
-                    <div
-                        className="w-32 h-full absolute top-1/2 -translate-y-1/2 left-0 opacity-30 [mask-image:radial-gradient(80px_at_left,white,transparent)]"
-                        style={{ background: 'linear-gradient(to right, #0df20d, transparent)' }}
-                    />
-                    {/* Sparkles right */}
-                    <div className="w-10 h-3/4 top-1/2 -translate-y-1/2 absolute -right-10 [mask-image:radial-gradient(100px_at_left,white,transparent)]">
-                        <MemoizedSparkles
-                            background="transparent"
-                            minSize={0.3}
-                            maxSize={0.8}
-                            particleDensity={800}
-                            className="w-full h-full"
-                            particleColor="#0df20d"
-                        />
-                    </div>
                     {/* Handlebar */}
                     {showHandlebar && (
                         <div className="h-9 w-5 rounded-md top-1/2 -translate-y-1/2 bg-neutral-900 border border-primary/60 z-30 -right-2.5 absolute flex items-center justify-center shadow-[0_0_12px_rgba(13,242,13,0.6)]">
@@ -172,4 +155,3 @@ export const Compare = ({
     );
 };
 
-const MemoizedSparkles = React.memo(SparklesCore);

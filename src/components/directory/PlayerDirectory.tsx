@@ -7,7 +7,7 @@ const SPORT_OPTIONS = [
     { label: 'NBA', sport: 'basketball', league: 'nba', icon: 'https://cdn.nba.com/logos/nba/nba-logoman-word-white.svg' },
     { label: 'MLB', sport: 'baseball', league: 'mlb', icon: 'https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png' },
     { label: 'NHL', sport: 'hockey', league: 'nhl', icon: 'https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png' },
-    { label: 'WNBA', sport: 'basketball', league: 'wnba', icon: '/wnba-logo-new.png' },
+    { label: 'WNBA', sport: 'basketball', league: 'wnba', icon: '/wnba-logo-new.webp' },
 ];
 
 export const PlayerDirectory: React.FC = () => {

@@ -24,24 +24,24 @@ export const SPORT_LOGOS: Record<string, { primary: string; fallback: string }> 
         fallback: 'https://sports.cbsimg.net/fly/images/icon-logos/hockey.svg',
     },
     WNBA: {
-        primary: '/wnba-logo-new.png',
+        primary: '/wnba-logo-new.webp',
         fallback: 'https://sports.cbsimg.net/fly/images/icon-logos/basketball.svg',
     },
     CFB: {
-        primary: '/NCAAF_logo.png',
-        fallback: '/NCAAF_logo.png',
+        primary: '/NCAAF_logo.webp',
+        fallback: '/NCAAF_logo.webp',
     },
     NCAAM: {
-        primary: '/CBB_logo.png',
-        fallback: '/CBB_logo.png',
+        primary: '/CBB_logo.webp',
+        fallback: '/CBB_logo.webp',
     },
     NCAAB: {
-        primary: '/NCAAB_logo.png',
-        fallback: '/NCAAB_logo.png',
+        primary: '/NCAAB_logo.webp',
+        fallback: '/NCAAB_logo.webp',
     },
     NCAAW: {
-        primary: '/NCAAW_logo.png',
-        fallback: '/NCAAW_logo.png',
+        primary: '/NCAAW_logo.webp',
+        fallback: '/NCAAW_logo.webp',
     },
     // Soccer/Tennis/Golf — CBS Sports SVGs confirmed working
     Soccer: {
@@ -49,16 +49,16 @@ export const SPORT_LOGOS: Record<string, { primary: string; fallback: string }> 
         fallback: '/FIFA-Logo.svg',
     },
     WBC: {
-        primary: '/wbc-logo-new.png',
-        fallback: '/wbc-logo-new.png',
+        primary: '/wbc-logo-new.webp',
+        fallback: '/wbc-logo-new.webp',
     },
     Tennis: {
-        primary: '/Wimbledon.svg.png',
-        fallback: '/Wimbledon.svg.png',
+        primary: '/Wimbledon.svg.webp',
+        fallback: '/Wimbledon.svg.webp',
     },
     Golf: {
-        primary: '/pga_tour.png',
-        fallback: '/pga_tour.png',
+        primary: '/pga_tour.webp',
+        fallback: '/pga_tour.webp',
     },
     UFC: {
         primary: 'https://a.espncdn.com/i/teamlogos/leagues/500/ufc.png',
@@ -69,7 +69,7 @@ export const SPORT_LOGOS: Record<string, { primary: string; fallback: string }> 
         fallback: 'https://sports.cbsimg.net/fly/images/icon-logos/esports.svg',
     },
     NASCAR: {
-        primary: '/nascar-header-logo.png',
+        primary: '/nascar-header-logo.webp',
         fallback: '/racing-flag.png', // using standard fallback if available or relying on material
     },
 };

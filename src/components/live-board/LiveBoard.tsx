@@ -100,9 +100,9 @@ export const espnGameToGame = (eg: ESPNGame, homeForm: ('W' | 'L' | 'D')[] = [],
     return {
         id: `espn-${eg.id}`,
         sport: eg.sport,
-        sportLogo: eg.sport === 'CBB' ? '/CBB_logo.png' :
-            eg.sport === 'NCAAW' ? '/NCAAW_logo.png' :
-                eg.sport === 'CFB' ? '/NCAAF_logo.png' :
+        sportLogo: eg.sport === 'CBB' ? '/CBB_logo.webp' :
+            eg.sport === 'NCAAW' ? '/NCAAW_logo.webp' :
+                eg.sport === 'CFB' ? '/NCAAF_logo.webp' :
                     `https://a.espncdn.com/i/teamlogos/leagues/500/${eg.sport.toLowerCase()}.png`,
         status: isLive ? 'LIVE' : 'UPCOMING',
         timeLabel: statusLabel,

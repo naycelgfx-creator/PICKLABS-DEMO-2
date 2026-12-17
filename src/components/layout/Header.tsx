@@ -148,7 +148,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView }) =
                 <div className="flex items-center shrink-0">
                     <a
                         className="flex items-center cursor-pointer group shrink-0"
-                        onClick={(e) => { e.preventDefault(); setCurrentView('home' as ViewType); }}
+                        onClick={(e) => { e.preventDefault(); setCurrentView('live-board' as ViewType); }}
                     >
                         <img
                             src="/picklabs-logo.svg"
@@ -161,7 +161,8 @@ export const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView }) =
 
                 {/* ── Desktop Nav (Centered) ── */}
                 <nav className="hidden lg:flex items-center justify-center gap-2 lg:gap-4 flex-1 px-4">
-                    <a className={navLinkClass('social-dashboard')} onClick={(e) => { e.preventDefault(); setCurrentView('social-dashboard'); }}>Dashboard</a>
+                    <a className={navLinkClass('picklabs-app')} onClick={(e) => { e.preventDefault(); setCurrentView('picklabs-app'); }}>PickLabs App</a>
+                    <a className={navLinkClass('picklabs-live')} onClick={(e) => { e.preventDefault(); setCurrentView('picklabs-live'); }}>LIVE</a>
                     <a className={navLinkClass('live-board')} onClick={(e) => { e.preventDefault(); setCurrentView('live-board'); }}>Live Board</a>
                     <a
                         className={`px-3 py-2 rounded-full text-[11px] font-bold uppercase tracking-widest cursor-pointer transition-all duration-300 ${currentView === 'precision-hub' ? 'bg-cyan-500/20 text-cyan-400 shadow-inner border border-cyan-500/30' : 'text-slate-400 hover:text-white hover:bg-white/5'}`}
@@ -219,11 +220,11 @@ export const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView }) =
                                     <div className="flex items-center gap-3 mb-3">
                                         <div className="h-10 w-10 flex items-center justify-center p-0.5 rounded-full bg-neutral-800 border border-border-muted overflow-hidden shrink-0">
                                             {user?.email && isAdminEmail(user.email) ? (
-                                                <img src="/src/assets/avatars/admin_avatar.png" alt="Admin Avatar" className="w-full h-full object-contain transition-[filter] duration-400 ease-in-out" style={{ filter: logoFilter }} />
+                                                <img src="/src/assets/avatars/admin_avatar.webp" alt="Admin Avatar" className="w-full h-full object-contain transition-[filter] duration-400 ease-in-out" style={{ filter: logoFilter }} />
                                             ) : user?.isPremium ? (
-                                                <img src="/src/assets/avatars/premium_plus_avatar.png" alt="Premium Avatar" className="w-full h-full object-contain transition-[filter] duration-400 ease-in-out" style={{ filter: logoFilter }} />
+                                                <img src="/src/assets/avatars/premium_plus_avatar.webp" alt="Premium Avatar" className="w-full h-full object-contain transition-[filter] duration-400 ease-in-out" style={{ filter: logoFilter }} />
                                             ) : (
-                                                <img src="/src/assets/avatars/free_avatar.png" alt="Free Avatar" className="w-full h-full object-contain transition-[filter] duration-400 ease-in-out" style={{ filter: logoFilter }} />
+                                                <img src="/src/assets/avatars/free_avatar.webp" alt="Free Avatar" className="w-full h-full object-contain transition-[filter] duration-400 ease-in-out" style={{ filter: logoFilter }} />
                                             )}
                                         </div>
                                         <div className="flex-1 min-w-0 flex flex-col justify-center">
@@ -594,7 +595,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView }) =
                             <span className="material-symbols-outlined text-[14px]">casino</span> Sportsbook
                         </a>
                         <a className={`text-xs sm:text-sm font-bold uppercase tracking-widest cursor-pointer transition ${currentView === 'bankroll' ? 'text-primary' : 'text-text-muted hover:text-white'}`} onClick={(e) => { e.preventDefault(); setCurrentView('bankroll'); }}>Bankroll</a>
-                        <a className={`text-xs sm:text-sm font-bold uppercase tracking-widest cursor-pointer transition ${currentView === 'social-dashboard' ? 'text-primary' : 'text-text-muted hover:text-white'}`} onClick={(e) => { e.preventDefault(); setCurrentView('social-dashboard'); }}>Dashboard</a>
+                        <a className={`text-xs sm:text-sm font-bold uppercase tracking-widest cursor-pointer transition ${currentView === 'picklabs-app' ? 'text-primary' : 'text-text-muted hover:text-white'}`} onClick={(e) => { e.preventDefault(); setCurrentView('picklabs-app'); }}>PickLabs App</a>
 
                         {/* Secondary Nav Grid Items */}
                         <a className={`flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-widest cursor-pointer transition ${currentView === 'popular-bets' ? 'text-orange-500' : 'text-orange-500/70 hover:text-orange-400'}`} onClick={(e) => { e.preventDefault(); setCurrentView('popular-bets'); }}>
@@ -619,11 +620,11 @@ export const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView }) =
                                 <div className="flex items-center gap-3">
                                     <div className="h-10 w-10 flex items-center justify-center p-0.5 rounded-full bg-neutral-800 border border-border-muted overflow-hidden shrink-0">
                                         {user?.email && isAdminEmail(user.email) ? (
-                                            <img src="/src/assets/avatars/admin_avatar.png" alt="Admin Avatar" className="w-full h-full object-contain" />
+                                            <img src="/src/assets/avatars/admin_avatar.webp" alt="Admin Avatar" className="w-full h-full object-contain" />
                                         ) : user?.isPremium ? (
-                                            <img src="/src/assets/avatars/premium_plus_avatar.png" alt="Premium Avatar" className="w-full h-full object-contain" />
+                                            <img src="/src/assets/avatars/premium_plus_avatar.webp" alt="Premium Avatar" className="w-full h-full object-contain" />
                                         ) : (
-                                            <img src="/src/assets/avatars/free_avatar.png" alt="Free Avatar" className="w-full h-full object-contain" />
+                                            <img src="/src/assets/avatars/free_avatar.webp" alt="Free Avatar" className="w-full h-full object-contain" />
                                         )}
                                     </div>
                                     <div className="flex flex-col flex-1 min-w-0">

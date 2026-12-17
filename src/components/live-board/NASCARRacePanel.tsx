@@ -122,7 +122,7 @@ function driverToGame(driver: NASCARDriver, race: NASCARRace): Game {
         timeLabel: race.status === 'FINAL' ? `FINAL — ${race.lapTotal} Laps` : race.status,
         league: 'NASCAR Cup Series',
         venue: { name: race.track, location: race.location },
-        sportLogo: '/nascar-header-logo.png',
+        sportLogo: '/nascar-header-logo.webp',
         broadcast: '',
         odds: { spread: 'N/A', moneyline: { away: 0, home: 0 }, overUnder: { value: 0, pick: 'over' } },
         winProbability: { home: driver.position === 1 ? 75 : 50, away: 50 },

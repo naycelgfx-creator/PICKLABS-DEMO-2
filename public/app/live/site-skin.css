@@ -1,0 +1,4 @@
+/* Website skin for PickLabs LIVE: square corners and the site's type. */
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600&display=swap');
+*, *::before, *::after { border-radius: 0 !important; }
+html, body { font-family: 'Barlow', system-ui, sans-serif !important; }
