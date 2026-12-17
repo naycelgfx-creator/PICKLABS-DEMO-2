@@ -175,3 +175,7 @@ html body .dc-form.hot { background: #ff7a1a !important; color: #fff !important;
 .dc-team:has(> .pl-grade.win), .dc-player:has(> .pl-grade.win), .dc-mini:has(> .pl-grade.win) { outline: 2px solid rgba(95,224,106,.55); outline-offset: -2px; }
 .dc-player > .pl-grade { justify-content: center; margin-top: 10px; text-align: left; }
 .dc-mini > .pl-grade { margin-left: 10px; } .dc-mini > .pl-grade .m { width: 26px; height: 26px; font-size: 17px; } .dc-mini > .pl-grade i { display: none; }
+/* Player page header: small team-logo badge on the photo's corner */
+html body .pp-ph { position: relative; }
+html body .pp-tb { position: absolute !important; right: -6px !important; bottom: -6px !important; width: 30px !important; height: 30px !important; padding: 0 !important; display: grid !important; place-items: center; background: #0b0e12 !important; border: 2px solid #a3fe00 !important; box-sizing: border-box; overflow: hidden; }
+html body .pp-tb > *, html body .pp-tb img { width: 20px !important; height: 20px !important; min-width: 0 !important; object-fit: contain !important; background: none !important; border: 0 !important; padding: 0 !important; }
