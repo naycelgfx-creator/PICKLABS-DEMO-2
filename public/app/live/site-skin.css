@@ -160,3 +160,18 @@ html body :is(.dc-tl, #pl-x) :is(img, .img-fallback) { width: 26px !important; h
 html body .dc-form.hot { background: #ff7a1a !important; color: #fff !important; box-shadow: 0 0 10px 2px rgba(255,122,26,.85), 0 0 26px 8px rgba(255,80,0,.45) !important; animation: pl-flame 1.6s ease-in-out infinite; }
 @keyframes pl-flame { 50% { box-shadow: 0 0 16px 5px rgba(255,150,40,1), 0 0 38px 14px rgba(255,80,0,.6); } }
 @media (prefers-reduced-motion: reduce) { html body .dc-form.hot { animation: none; } }
+
+/* Daily Top Picks: check / X once a pick's game is final */
+.dc-team, .dc-player, .dc-mini { position: relative; }
+.pl-grade { display: flex; align-items: center; gap: 8px; font: 600 12px/1.2 "Barlow", system-ui, sans-serif; color: #fff; }
+.pl-grade .m { display: grid; place-items: center; width: 34px; height: 34px; flex: none; font-size: 22px; font-weight: 800; color: #0b0e12; }
+.pl-grade.win .m { background: #5fe06a; } .pl-grade.loss .m { background: #ff4d5e; color: #fff; }
+.pl-grade.push .m, .pl-grade.void .m { background: #8b949e; } .pl-grade.live .m { background: transparent; color: #ff4d5e; font-size: 14px; }
+.pl-grade .t { display: grid; } .pl-grade b { letter-spacing: .08em; text-transform: uppercase; } .pl-grade i { font-style: normal; color: #aeb7c0; font-weight: 500; }
+.pl-grade.win b { color: #5fe06a; } .pl-grade.loss b { color: #ff6b79; }
+.dc-team > .pl-grade { position: absolute; left: 100px; bottom: 6px; }
+.dc-team:has(> .pl-grade) { padding-bottom: 46px !important; }
+.dc-team.pl-x, .dc-team:has(> .pl-grade.loss), .dc-player:has(> .pl-grade.loss), .dc-mini:has(> .pl-grade.loss) { outline: 2px solid rgba(255,77,94,.55); outline-offset: -2px; }
+.dc-team:has(> .pl-grade.win), .dc-player:has(> .pl-grade.win), .dc-mini:has(> .pl-grade.win) { outline: 2px solid rgba(95,224,106,.55); outline-offset: -2px; }
+.dc-player > .pl-grade { justify-content: center; margin-top: 10px; text-align: left; }
+.dc-mini > .pl-grade { margin-left: 10px; } .dc-mini > .pl-grade .m { width: 26px; height: 26px; font-size: 17px; } .dc-mini > .pl-grade i { display: none; }

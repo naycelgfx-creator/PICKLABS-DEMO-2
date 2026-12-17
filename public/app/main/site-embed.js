@@ -163,6 +163,48 @@
     let q = false; const later = () => { if (!q) { q = true; setTimeout(() => { q = false; if (document.body) hideApi(); }, 200); } };
     new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   }
+  // Daily Top Picks: once a game is final, each saved pick shows a check (hit) or an X (missed). The grades come from the
+  // engine's own pick record (picks are locked when the first game starts, then graded from the final score / box score).
+  // Nothing is marked before a game is final.
+  if (embedded) {
+    const read = () => { for (const k of ["pl.record.main", "pl.record"]) { try { const s = JSON.parse(localStorage.getItem(k) || "null"); if (s?.days) return s; } catch {} } return null; };
+    const nk = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+    const STAT = (t) => /rebound/i.test(t) ? "REB" : /playmak|assist/i.test(t) ? "AST" : /three|3/i.test(t) ? "3PM" : "PTS";
+    const badge = (host, p, target) => {
+      let b = host.querySelector(":scope > .pl-grade");
+      const r = p?.result, live = !r && p?.live && p.live.state === "in";
+      if (!r && !live) { b?.remove(); return; }
+      const kind = r || "live", key = kind + "|" + (p.actual || p.live?.score || "");
+      if (b?.dataset.k === key) return;
+      if (!b) { b = document.createElement("div"); b.className = "pl-grade"; host.append(b); }
+      b.dataset.k = key; b.className = "pl-grade " + kind;
+      const word = { win: "Hit", loss: "Missed", push: "Push", void: "No action", live: "Live" }[kind];
+      const mark = { win: "✓", loss: "✕", push: "=", void: "–", live: "●" }[kind];
+      const detail = r ? [target, p.actual].filter(Boolean).join(" · final ") : (p.live.score || p.live.detail || "");
+      b.setAttribute("role", "img"); b.setAttribute("aria-label", `${word}${detail ? ": " + detail : ""}`);
+      b.innerHTML = `<span class="m" aria-hidden="true">${mark}</span><span class="t"><b>${word}</b>${detail ? `<i>${detail.replace(/</g, "&lt;")}</i>` : ""}</span>`;
+    };
+    const grade = () => {
+      const card = document.querySelector(".daily-card"); if (!card) return;
+      const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(card.querySelector(".dc-date")?.textContent || ""); if (!m) return;
+      const day = read()?.days?.[m[3] + m[1] + m[2]];
+      card.classList.toggle("pl-locked", !!day);
+      if (!day) { card.querySelectorAll(".pl-grade").forEach((x) => x.remove()); return; }
+      for (const row of card.querySelectorAll(".dc-team")) { const name = nk(row.querySelector(".dc-name")?.textContent); badge(row, (day.teams || []).find((t) => nk(t.pick) === name), "to win"); }
+      const players = day.players || {};
+      const find = (stat, name) => (players[stat] || []).find((x) => nk(x.name) === nk(name));
+      for (const c of card.querySelectorAll(".dc-player")) { const p = find("PTS", c.querySelector(".dc-pname")?.textContent); badge(c, p, p?.hitRate ? `${p.hitRate.line}+ PTS` : ""); }
+      for (const row of card.querySelectorAll(".dc-mini")) {
+        const stat = STAT(row.parentElement?.querySelector(".dc-sec")?.textContent || "");
+        const name = [...row.querySelectorAll("b,strong,div")].map((x) => x.firstChild?.nodeType === 3 ? x.firstChild.nodeValue.trim() : "").find(Boolean);
+        const p = find(stat, name); badge(row, p, p?.hitRate ? `${p.hitRate.line}+ ${stat}` : "");
+      }
+    };
+    window.__plGrade = grade;
+    let q = false; const later = () => { if (!q) { q = true; setTimeout(() => { q = false; try { grade(); } catch (err) { console.error("PickLabs grade marks", err); } }, 250); } };
+    new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
+    setInterval(later, 60000);
+  }
   // Website on phones and tablets: no bottom tab bar; the three-line menu button sits at the top, left of the logo.
   if (!embedded) {
     const moveMenu = () => {
