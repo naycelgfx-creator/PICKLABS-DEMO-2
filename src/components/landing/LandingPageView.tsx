@@ -37,7 +37,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     </nav>
                     <div className="lp-top__actions">
                         <button className="btn btn--quiet" onClick={() => onNavigate('login')}>Log in</button>
-                        <button className="btn btn--primary" onClick={() => onNavigate('login')}>Create account</button>
+                        <button className="btn btn--primary" onClick={() => onNavigate('create')}>Create account</button>
                     </div>
                 </div>
             </header>
@@ -47,7 +47,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     <h1>Know the number before you bet.</h1>
                     <p>PickLabs puts real game logs and real sportsbook prices on one screen, so every prop and every game comes with its history, its price and its fair line.</p>
                     <div className="lp-hero__actions">
-                        <button className="btn btn--primary btn--lg" onClick={() => onNavigate('login')}>Create a free account</button>
+                        <button className="btn btn--primary btn--lg" onClick={() => onNavigate('create')}>Create a free account</button>
                         <button className="btn btn--quiet btn--lg" onClick={() => onNavigate('pricing')}>See plans</button>
                     </div>
                     <p className="lp-note">Built on ESPN data. No invented odds, picks or records.</p>
@@ -107,7 +107,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                         <h2>Start with today’s slate.</h2>
                         <p>Runs in your browser. Desktop apps for Mac and Windows and an iPhone app are in development.</p>
                     </div>
-                    <button className="btn btn--primary btn--lg" onClick={() => onNavigate('login')}>Create a free account</button>
+                    <button className="btn btn--primary btn--lg" onClick={() => onNavigate('create')}>Create a free account</button>
                 </div>
             </section>
 

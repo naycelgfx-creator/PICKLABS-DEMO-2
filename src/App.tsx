@@ -7,27 +7,25 @@ import { PickLabsAppView } from './components/shared/PickLabsAppView';
 
 // Every page loads only when it is opened, so the first visit downloads as little as possible.
 const LandingPageView = lazy(() => import('./components/landing/LandingPageView').then(m => ({ default: m.LandingPageView })));
-const LoginPageView = lazy(() => import('./components/auth/LoginPageView').then(m => ({ default: m.LoginPageView })));
-const PricingPageView = lazy(() => import('./components/onboarding/PricingPageView').then(m => ({ default: m.PricingPageView })));
-const SportSelectionView = lazy(() => import('./components/onboarding/SportSelectionView').then(m => ({ default: m.SportSelectionView })));
-const TeamSelectionView = lazy(() => import('./components/onboarding/TeamSelectionView').then(m => ({ default: m.TeamSelectionView })));
+const AuthPage = lazy(() => import('./components/site/AuthPage').then(m => ({ default: m.AuthPage })));
+const PlansPage = lazy(() => import('./components/site/PlansPage').then(m => ({ default: m.PlansPage })));
 const TeamsDirectory = lazy(() => import('./components/directory/TeamsDirectory').then(m => ({ default: m.TeamsDirectory })));
 const PlayerDirectory = lazy(() => import('./components/directory/PlayerDirectory').then(m => ({ default: m.PlayerDirectory })));
-const AccountSettingsView = lazy(() => import('./components/account/AccountSettingsView').then(m => ({ default: m.AccountSettingsView })));
+const AccountPage = lazy(() => import('./components/site/AccountPage').then(m => ({ default: m.AccountPage })));
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
-export type Page = 'landing' | 'login' | 'pricing' | 'sports' | 'teams-pick' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin';
+export type Page = 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin';
 
 const PATHS: Record<Page, string> = {
-  landing: '/', login: '/login', pricing: '/pricing', sports: '/welcome/sports', 'teams-pick': '/welcome/teams',
+  landing: '/', login: '/login', create: '/signup', pricing: '/pricing',
   app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin',
 };
-const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'pricing']);
-const FULL_BLEED = new Set<Page>(['landing', 'login', 'pricing', 'sports', 'teams-pick']);
+const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing']);
+const FULL_BLEED = new Set<Page>(['landing', 'login', 'create']);
 
 // Older page names still used inside some screens map onto the new pages.
 const LEGACY: Record<string, Page> = {
-  'landing-page': 'landing', 'login-page': 'login', 'pricing-page': 'pricing', 'sport-selection': 'sports', 'team-selection': 'teams-pick',
+  'landing-page': 'landing', 'login-page': 'login', 'pricing-page': 'pricing', signup: 'create',
   'account-settings': 'account', 'admin-panel': 'admin', 'teams-directory': 'teams', 'player-directory': 'players', 'picklabs-live': 'live',
 };
 export function toPage(name: string): Page {
@@ -45,9 +43,23 @@ function pageFromLocation(): Page {
 function allowed(page: Page): Page {
   const user = getCurrentUser();
   if (!user) return PUBLIC_PAGES.has(page) ? page : 'login';
-  if (page === 'landing') return 'app';
+  if (page === 'landing' || page === 'login' || page === 'create') return 'app';
   if (page === 'admin' && !isAdminEmail(user.email)) return 'app';
   return page;
+}
+
+function PublicTop({ onNavigate }: { onNavigate: (p: string) => void }) {
+  return (
+    <header className="lp-top">
+      <div className="site-container lp-top__row">
+        <a className="site-header__logo" href="/" aria-label="PickLabs home"><img src="/picklabs-logo.svg" alt="PickLabs" style={{ height: 30, width: 'auto' }} /></a>
+        <div className="lp-top__actions" style={{ marginLeft: 'auto' }}>
+          <button className="btn btn--quiet" onClick={() => onNavigate('login')}>Log in</button>
+          <button className="btn btn--primary" onClick={() => onNavigate('create')}>Create account</button>
+        </div>
+      </div>
+    </header>
+  );
 }
 
 function Loading() {
@@ -75,7 +87,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const titles: Partial<Record<Page, string>> = { app: 'PickLabs', live: 'PickLabs LIVE', teams: 'Teams', players: 'Players', account: 'Account', login: 'Log in', pricing: 'Pricing' };
+    const titles: Partial<Record<Page, string>> = { app: 'PickLabs', live: 'PickLabs LIVE', teams: 'Teams', players: 'Players', account: 'Account', login: 'Log in', create: 'Create account', pricing: 'Plans' };
     document.title = page === 'app' ? 'PickLabs' : titles[page] ? `${titles[page]} · PickLabs` : 'PickLabs · Sports research on real data';
   }, [page]);
 
@@ -84,19 +96,18 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background-dark text-text-main">
-      {!FULL_BLEED.has(page) && <SiteHeader page={page} onNavigate={go} isAdmin={!!user && isAdminEmail(user.email)} onSignOut={signOut} />}
+      {!FULL_BLEED.has(page) && !(page === 'pricing' && !user) && <SiteHeader page={page} onNavigate={go} isAdmin={!!user && isAdminEmail(user.email)} onSignOut={signOut} />}
       <main className="flex-1" id="main">
         <Suspense fallback={<Loading />}>
           {page === 'landing' && <LandingPageView onNavigate={go} />}
-          {page === 'login' && <LoginPageView onNavigate={go} />}
-          {page === 'pricing' && <PricingPageView onNavigate={go} />}
-          {page === 'sports' && <SportSelectionView onNavigate={go} />}
-          {page === 'teams-pick' && <TeamSelectionView onNavigate={go} />}
+          {page === 'login' && <AuthPage key="signin" onNavigate={go} initialMode="signin" />}
+          {page === 'create' && <AuthPage key="create" onNavigate={go} initialMode="create" />}
+          {page === 'pricing' && (user ? <PlansPage onNavigate={go} signedIn /> : <><PublicTop onNavigate={go} /><PlansPage onNavigate={go} signedIn={false} /></>)}
           {page === 'app' && <PickLabsAppView />}
           {page === 'live' && <PickLabsAppView live />}
           {page === 'teams' && <div className="site-container py-8"><TeamsDirectory /></div>}
           {page === 'players' && <div className="site-container py-8"><PlayerDirectory /></div>}
-          {page === 'account' && <div className="site-container py-8"><AccountSettingsView onLogout={signOut} /></div>}
+          {page === 'account' && user && <AccountPage email={user.email} onSignOut={signOut} />}
           {page === 'admin' && user && <div className="site-container py-8"><AdminPanel currentUserEmail={user.email} onClose={() => go('app')} /></div>}
         </Suspense>
       </main>

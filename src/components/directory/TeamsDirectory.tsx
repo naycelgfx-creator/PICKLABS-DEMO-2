@@ -315,7 +315,7 @@ const SoccerView: React.FC<SoccerViewProps> = ({ onSelectTeam, searchQuery }) =>
                             <img
                                 src={league.logo}
                                 alt={league.name}
-                                className={`w-5 h-5 object-contain ${activeLeague.id === league.id ? 'brightness-0' : ''}`}
+                                className={`w-5 h-5 object-contain logo-mono ${activeLeague.id === league.id ? 'logo-mono--on' : ''}`}
                                 onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                             />
                             <span>{league.flag} {league.name}</span>
@@ -329,7 +329,7 @@ const SoccerView: React.FC<SoccerViewProps> = ({ onSelectTeam, searchQuery }) =>
                 <img
                     src={activeLeague.logo}
                     alt={activeLeague.name}
-                    className="w-10 h-10 object-contain"
+                    className="w-10 h-10 object-contain logo-mono logo-mono--hi"
                     onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
                 <div>
@@ -522,7 +522,7 @@ export const TeamsDirectory: React.FC = () => {
                             <img
                                 src={EXTRA_SPORT_LOGOS[selectedSport]}
                                 alt={selectedSport}
-                                className="w-full h-full object-contain"
+                                className="w-full h-full object-contain logo-mono logo-mono--hi"
                                 onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                             />
                         </div>
@@ -571,7 +571,7 @@ export const TeamsDirectory: React.FC = () => {
                                 <img
                                     src={EXTRA_SPORT_LOGOS[sport]}
                                     alt={sport}
-                                    className={`w-4 h-4 object-contain ${selectedSport === sport ? 'brightness-0' : 'brightness-200 opacity-60'}`}
+                                    className={`w-4 h-4 object-contain logo-mono ${selectedSport === sport ? 'logo-mono--on' : ''}`}
                                     onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                 />
                             )}

@@ -62,7 +62,7 @@ export const TeamDetails: React.FC<TeamDetailsProps> = ({ team, sport, onBack })
                             <div className="flex items-center gap-2 flex-wrap">
                                 <h2 className="text-xl sm:text-3xl font-black text-white uppercase italic tracking-tight truncate">{team.name}</h2>
                                 {SPORT_LOGOS[sport] && (
-                                    <img src={SPORT_LOGOS[sport]} alt={sport} className="w-4 h-4 opacity-60 hidden sm:block" />
+                                    <img src={SPORT_LOGOS[sport]} alt={sport} className="w-4 h-4 hidden sm:block logo-mono" />
                                 )}
                             </div>
                             <div className="flex items-center gap-2 mt-0.5 text-xs text-text-muted font-medium">

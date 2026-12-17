@@ -99,7 +99,7 @@ export const PlayerDirectory: React.FC = () => {
                             <img
                                 src={opt.icon}
                                 alt={opt.label}
-                                className={`w-4 h-4 object-contain ${activeSport.label === opt.label ? 'brightness-0' : 'brightness-200 opacity-60'}`}
+                                className={`w-4 h-4 object-contain logo-mono ${activeSport.label === opt.label ? 'logo-mono--on' : ''}`}
                             />
                             {opt.label}
                         </button>

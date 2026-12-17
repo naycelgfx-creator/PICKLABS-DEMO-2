@@ -453,10 +453,19 @@ h1, h2, h3, h4 { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-wei
 .site-menu { position: absolute; right: 0; top: 52px; min-width: 180px; background: rgb(var(--neutral-900)); border: 1px solid rgb(var(--border-muted)); display: flex; flex-direction: column; padding: 4px 0; }
 .site-menu button { text-align: left; padding: 10px 16px; background: none; border: 0; color: rgb(var(--text-main)); font: 500 15px 'Barlow', sans-serif; cursor: pointer; }
 .site-menu button:hover, .site-menu button:focus-visible { background: rgb(var(--neutral-800)); }
-@media (max-width: 640px) { .site-header__row { gap: 8px; } .site-header__link { padding: 0 8px; } }
+@media (max-width: 640px) {
+  .site-header__row { flex-wrap: wrap; height: auto; gap: 0; }
+  .site-header__logo { height: 52px; }
+  .site-header__account { margin-left: auto; }
+  .site-header__account > .site-header__link { height: 52px; }
+  .site-header__nav { order: 3; flex: 0 0 calc(100% + 32px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid rgb(var(--border-muted)); margin: 0 -16px; }
+  .site-header__nav .site-header__link { height: 44px; padding: 0; text-align: center; }
+  .site-menu { top: 50px; }
+}
 
 /* The PickLabs app fills the page under the header */
 .app-frame { display: block; width: 100%; height: calc(100vh - 57px); height: calc(100dvh - 57px); border: 0; background: rgb(var(--bg-dark)); }
+@media (max-width: 640px) { .app-frame { height: calc(100vh - 98px); height: calc(100dvh - 98px); } }
 
 /* Footer */
 .site-footer { border-top: 1px solid rgb(var(--border-muted)); padding: 24px 0 32px; color: rgb(var(--text-muted)); font-size: 14px; }
@@ -515,3 +524,55 @@ h1, h2, h3, h4 { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-wei
 
 /* Blur is expensive to scroll and makes panels see-through; the site uses solid surfaces instead. */
 [class*="backdrop-blur"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* League and sport logos as one-color silhouettes in the site palette */
+.logo-mono { filter: brightness(0) invert(.6) !important; transition: filter .15s; }
+button:hover .logo-mono:not(.logo-mono--on) { filter: brightness(0) invert(.9) !important; }
+.logo-mono--hi { filter: brightness(0) invert(.92) !important; }
+.logo-mono--on { filter: brightness(0) !important; opacity: .85; }
+
+/* Forms */
+.field { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.field span { font-size: 14px; color: rgb(var(--text-muted)); }
+.field input { height: 46px; padding: 0 14px; background: rgb(var(--bg-dark)); border: 1px solid rgb(var(--border-muted)); color: rgb(var(--text-main)); font: 16px 'Barlow', sans-serif; }
+.field input:focus { outline: none; border-color: rgb(var(--primary)); }
+.btn--danger { background: transparent; color: #F07B7F; border-color: rgba(229, 72, 77, .5); }
+.btn--danger:hover { border-color: #E5484D; }
+.btn:disabled { opacity: .6; cursor: default; }
+
+/* Log in and create account */
+.auth { min-height: 100vh; display: flex; flex-direction: column; }
+.auth__body { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 72px 16px; }
+.auth__card { width: 100%; max-width: 420px; }
+.auth__card h1 { font-size: 40px; }
+.auth__lead { margin-top: 8px; color: rgb(var(--text-muted)); }
+.auth__error { margin-top: 16px; color: #F07B7F; font-size: 15px; }
+.auth__submit { width: 100%; margin-top: 24px; }
+.auth__switch { margin-top: 20px; color: rgb(var(--text-muted)); font-size: 15px; }
+.auth__switch button { background: none; border: 0; padding: 0; color: rgb(var(--text-main)); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth__fine { margin-top: 32px; font-size: 13px; color: rgb(var(--text-muted)); line-height: 1.5; }
+
+/* Plans */
+.plans { padding-top: 56px; padding-bottom: 80px; max-width: 760px; }
+.plans h1 { font-size: 44px; }
+.plans__lead { margin-top: 12px; color: rgb(var(--text-muted)); font-size: 18px; line-height: 1.55; max-width: 60ch; }
+.plans__card { margin-top: 40px; border: 1px solid rgb(var(--border-muted)); padding: 32px; }
+.plans__head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid rgb(var(--border-muted)); padding-bottom: 20px; }
+.plans__head h2 { font-size: 30px; }
+.plans__price { color: rgb(var(--text-muted)); }
+.plans__price span { font: 600 34px 'Barlow Condensed', sans-serif; color: rgb(var(--text-main)); margin-right: 6px; }
+.plans__card ul { list-style: none; padding: 0; margin: 24px 0 28px; display: grid; gap: 12px; }
+.plans__card li { padding-left: 22px; position: relative; line-height: 1.45; }
+.plans__card li::before { content: ''; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; background: rgb(var(--primary)); }
+.plans__fine { margin-top: 20px; font-size: 14px; color: rgb(var(--text-muted)); }
+@media (max-width: 640px) { .plans__card { padding: 22px; } .plans h1 { font-size: 36px; } }
+
+/* Account */
+.account { padding-top: 56px; padding-bottom: 80px; max-width: 760px; }
+.account h1 { font-size: 44px; margin-bottom: 28px; }
+.account__list { border-top: 1px solid rgb(var(--border-muted)); }
+.account__list > div { display: grid; grid-template-columns: 220px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid rgb(var(--border-muted)); }
+.account__list dt { color: rgb(var(--text-muted)); }
+.account__actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+.account__warn { margin-top: 12px; color: #F07B7F; }
+@media (max-width: 640px) { .account__list > div { grid-template-columns: 1fr; gap: 4px; } }
