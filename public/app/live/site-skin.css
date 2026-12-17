@@ -273,3 +273,123 @@ html { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !import
   html body .p-top span { font-size: 11px !important; }
 }
 @media (max-width: 860px) { .ac-grid span, .lv-kpis span, .pv-ticker .lg, .pv-main small, .pv-main em { font-size: max(11px, 0.7rem) !important; } }
+
+/* ===== Player card templates (html[data-pcard]) — all square, all in the team's own colours (--tc1, --tc2) ===== */
+.pl-cardstyles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 16px; }
+.pl-cardstyles .lbl { font: 600 12px "Barlow", sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #9aa3ad; margin-right: 6px; }
+.pl-cardstyles button { min-height: 36px; padding: 0 12px; background: transparent; color: #c9d1d9; border: 1px solid rgba(255,255,255,.16); font: 600 13px "Barlow", sans-serif; cursor: pointer; }
+.pl-cardstyles button:hover { border-color: rgba(255,255,255,.4); }
+.pl-cardstyles button.on { background: #a3fe00; color: #0b0e12; border-color: #a3fe00; }
+.pl-cardstyles button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 860px) { .pl-cardstyles button { min-height: 44px !important; flex: 1 1 30%; } .pl-cardstyles .lbl { flex: 1 1 100%; } }
+
+/* 2 Chrome: brushed-metal frame, team-colour photo panel, metal name plate */
+html[data-pcard="chrome"] body .pface { background: linear-gradient(135deg, #f4f6f8 0%, #8f98a3 22%, #e9edf1 45%, #6f7883 68%, #dfe4ea 100%) !important; padding: 7px !important; }
+html[data-pcard="chrome"] body .pinner { background: #101317 !important; border: 1px solid #2b3037 !important; }
+html[data-pcard="chrome"] body .pinner:before { background: none !important; }
+html[data-pcard="chrome"] body .p-top span { background: linear-gradient(180deg, #f1f4f7, #9aa3ad) !important; color: #101317 !important; text-shadow: none !important; }
+html[data-pcard="chrome"] body .p-photo { background: linear-gradient(160deg, var(--tc1) 0%, color-mix(in srgb, var(--tc1) 55%, #000) 100%) !important; border-bottom: 3px solid var(--tc2); }
+html[data-pcard="chrome"] body .p-numpos { background: #181c21 !important; border-top: 0 !important; }
+html[data-pcard="chrome"] body .p-name { background: linear-gradient(180deg, #ffffff, #b4bcc6) !important; color: #0b0e12 !important; }
+html[data-pcard="chrome"] body .p-team { background: var(--tc1) !important; color: #fff !important; }
+html[data-pcard="chrome"] body .p-stats { background: linear-gradient(180deg, #e9edf1, #aab2bc) !important; border: 0 !important; }
+html[data-pcard="chrome"] body .p-stats small { color: #3b424b !important; } html[data-pcard="chrome"] body .p-stats b { color: #0b0e12 !important; }
+html[data-pcard="chrome"] body .p-stats div + div { border-left-color: rgba(0,0,0,.2) !important; }
+
+/* 3 Slash: diagonal team-colour slashes behind the player */
+html[data-pcard="slash"] body .pface { background: #0b0e12 !important; padding: 4px !important; border: 2px solid var(--tc1); box-sizing: border-box; }
+html[data-pcard="slash"] body .pinner { background: #0b0e12 !important; border: 0 !important; }
+html[data-pcard="slash"] body .pinner:before { background: none !important; }
+html[data-pcard="slash"] body .p-photo { background: linear-gradient(115deg, transparent 0 18%, var(--tc1) 18% 44%, transparent 44% 50%, var(--tc2) 50% 62%, transparent 62% 68%, var(--tc1) 68% 74%, transparent 74%), #12161b !important; }
+html[data-pcard="slash"] body .p-top span { background: var(--tc1) !important; color: #fff !important; }
+html[data-pcard="slash"] body .p-numpos { background: #12161b !important; border-top: 0 !important; }
+html[data-pcard="slash"] body .p-name { background: linear-gradient(100deg, var(--tc1) 0 12%, #f2f4f6 12% 100%) !important; color: #0b0e12 !important; padding-left: 16% !important; }
+html[data-pcard="slash"] body .p-team { background: transparent !important; color: var(--tc2) !important; border: 1px solid var(--tc2) !important; }
+html[data-pcard="slash"] body .p-stats { background: #12161b !important; border: 0 !important; border-top: 2px solid var(--tc2) !important; }
+
+/* 4 Blackout: matte black, one thin team keyline, quiet type */
+html[data-pcard="blackout"] body .pface { background: #050607 !important; padding: 1px !important; border: 1px solid color-mix(in srgb, var(--tc1) 80%, #fff); box-sizing: border-box; }
+html[data-pcard="blackout"] body .pinner { background: #050607 !important; border: 0 !important; }
+html[data-pcard="blackout"] body .pinner:before { background: none !important; }
+html[data-pcard="blackout"] body .p-top span { background: transparent !important; color: #6b737c !important; text-shadow: none !important; letter-spacing: .3em !important; }
+html[data-pcard="blackout"] body .p-photo { background: #0b0d10 !important; }
+html[data-pcard="blackout"] body .p-photo img.head { filter: grayscale(1) contrast(1.1) !important; }
+html[data-pcard="blackout"] body .p-numpos { background: transparent !important; border-top: 1px solid var(--tc1) !important; color: #fff !important; }
+html[data-pcard="blackout"] body .p-name { background: transparent !important; color: #fff !important; }
+html[data-pcard="blackout"] body .p-team { background: transparent !important; color: color-mix(in srgb, var(--tc1) 60%, #fff) !important; }
+html[data-pcard="blackout"] body .p-stats { background: transparent !important; border: 0 !important; border-top: 1px solid #1c2127 !important; }
+html[data-pcard="blackout"] body .p-stats small { color: #6b737c !important; }
+
+/* 5 Spotlight: arena light behind the player, dark edges */
+html[data-pcard="spotlight"] body .pface { background: #06080b !important; padding: 5px !important; }
+html[data-pcard="spotlight"] body .pinner { background: #0a0d11 !important; border: 1px solid color-mix(in srgb, var(--tc2) 45%, transparent) !important; }
+html[data-pcard="spotlight"] body .pinner:before { background: none !important; }
+html[data-pcard="spotlight"] body .p-photo { background: radial-gradient(70% 85% at 50% 18%, #fff 0%, color-mix(in srgb, var(--tc2) 70%, #fff) 12%, var(--tc1) 40%, #06080b 88%) !important; }
+html[data-pcard="spotlight"] body .p-top span { background: transparent !important; color: #fff !important; border: 1px solid rgba(255,255,255,.35); }
+html[data-pcard="spotlight"] body .p-numpos { background: #0a0d11 !important; border-top: 0 !important; }
+html[data-pcard="spotlight"] body .p-name { background: var(--tc1) !important; color: #fff !important; }
+html[data-pcard="spotlight"] body .p-team { background: transparent !important; color: #c9d1d9 !important; }
+html[data-pcard="spotlight"] body .p-stats { background: #10141a !important; border: 0 !important; }
+
+/* 6 Split: the two team colours meet on a diagonal */
+html[data-pcard="split"] body .pface { background: linear-gradient(120deg, var(--tc1) 0 50%, var(--tc2) 50% 100%) !important; padding: 6px !important; }
+html[data-pcard="split"] body .pinner { background: #0b0e12 !important; border: 0 !important; }
+html[data-pcard="split"] body .pinner:before { background: none !important; }
+html[data-pcard="split"] body .p-photo { background: linear-gradient(120deg, var(--tc1) 0 50%, var(--tc2) 50% 100%) !important; }
+html[data-pcard="split"] body .p-top span { background: #0b0e12 !important; color: #fff !important; }
+html[data-pcard="split"] body .p-numpos { background: #0b0e12 !important; border-top: 0 !important; }
+html[data-pcard="split"] body .p-name { background: #fff !important; color: #0b0e12 !important; }
+html[data-pcard="split"] body .p-team { background: linear-gradient(120deg, var(--tc1) 0 50%, var(--tc2) 50% 100%) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+html[data-pcard="split"] body .p-stats { background: #12161b !important; border: 0 !important; }
+
+/* 7 Big Number: the jersey number as a giant mark behind the player */
+html[data-pcard="bignum"] body .pface { background: var(--tc1) !important; padding: 5px !important; }
+html[data-pcard="bignum"] body .pinner { background: color-mix(in srgb, var(--tc1) 30%, #0b0e12) !important; border: 0 !important; position: relative; }
+html[data-pcard="bignum"] body .pinner:before { background: none !important; }
+html[data-pcard="bignum"] body .p-photo { background: transparent !important; z-index: 1; }
+html[data-pcard="bignum"] body .p-numpos { position: static !important; background: transparent !important; border-top: 2px solid var(--tc2) !important; }
+html[data-pcard="bignum"] body .p-numpos > span:first-child { position: absolute; left: 6px; top: 18px; z-index: 0; font-size: 150px !important; line-height: .8; color: color-mix(in srgb, var(--tc2) 55%, transparent) !important; letter-spacing: -.04em; pointer-events: none; }
+html[data-pcard="bignum"] body .p-top span { background: transparent !important; color: #fff !important; }
+html[data-pcard="bignum"] body .p-name { background: var(--tc2) !important; color: #0b0e12 !important; }
+html[data-pcard="bignum"] body .p-team { background: transparent !important; color: #fff !important; }
+html[data-pcard="bignum"] body .p-stats { background: rgba(0,0,0,.45) !important; border: 0 !important; }
+@media (max-width: 520px) { html[data-pcard="bignum"] body .p-numpos > span:first-child { font-size: 92px !important; top: 14px; } }
+
+/* 8 Pinstripe: classic uniform stripes */
+html[data-pcard="pinstripe"] body .pface { background: var(--tc2) !important; padding: 5px !important; }
+html[data-pcard="pinstripe"] body .pinner { background: var(--tc1) !important; border: 2px solid #fff !important; }
+html[data-pcard="pinstripe"] body .pinner:before { background: repeating-linear-gradient(90deg, transparent 0 13px, rgba(255,255,255,.22) 13px 14px) !important; }
+html[data-pcard="pinstripe"] body .p-photo { background: transparent !important; }
+html[data-pcard="pinstripe"] body .p-top span { background: #fff !important; color: var(--tc1) !important; text-shadow: none !important; }
+html[data-pcard="pinstripe"] body .p-numpos { background: #fff !important; color: var(--tc1) !important; border-top: 0 !important; }
+html[data-pcard="pinstripe"] body .p-numpos span { color: var(--tc1) !important; }
+html[data-pcard="pinstripe"] body .p-name { background: transparent !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+html[data-pcard="pinstripe"] body .p-team { background: var(--tc2) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+html[data-pcard="pinstripe"] body .p-stats { background: rgba(0,0,0,.5) !important; border: 1px solid rgba(255,255,255,.5) !important; }
+html[data-pcard="pinstripe"] body .p-stats small { color: #e8ecf1 !important; }
+
+/* 9 Gold: gold frame, dark panel, team colour only as an accent */
+html[data-pcard="gold"] body .pface { background: linear-gradient(135deg, #f8e7a0 0%, #b8892a 28%, #fff3c4 50%, #9a6e16 74%, #e9c65b 100%) !important; padding: 7px !important; }
+html[data-pcard="gold"] body .pinner { background: #0c0b08 !important; border: 1px solid #5d4712 !important; }
+html[data-pcard="gold"] body .pinner:before { background: none !important; }
+html[data-pcard="gold"] body .p-photo { background: radial-gradient(80% 70% at 50% 25%, color-mix(in srgb, var(--tc1) 85%, #fff) 0%, color-mix(in srgb, var(--tc1) 40%, #0c0b08) 70%, #0c0b08 100%) !important; }
+html[data-pcard="gold"] body .p-top span { background: linear-gradient(180deg, #fff3c4, #c79a34) !important; color: #2a1f05 !important; text-shadow: none !important; }
+html[data-pcard="gold"] body .p-numpos { background: #14110a !important; border-top: 1px solid #c79a34 !important; color: #f8e7a0 !important; }
+html[data-pcard="gold"] body .p-numpos span { color: #f8e7a0 !important; }
+html[data-pcard="gold"] body .p-name { background: linear-gradient(180deg, #fff3c4, #c79a34) !important; color: #2a1f05 !important; }
+html[data-pcard="gold"] body .p-team { background: transparent !important; color: #e9c65b !important; }
+html[data-pcard="gold"] body .p-stats { background: #14110a !important; border: 1px solid #5d4712 !important; }
+html[data-pcard="gold"] body .p-stats small { color: #c79a34 !important; } html[data-pcard="gold"] body .p-stats b { color: #fff3c4 !important; }
+
+/* 10 Vintage: cream card stock, team band, dark ink */
+html[data-pcard="vintage"] body .pface { background: #efe6d2 !important; padding: 8px !important; }
+html[data-pcard="vintage"] body .pinner { background: #f7f0df !important; border: 2px solid var(--tc1) !important; }
+html[data-pcard="vintage"] body .pinner:before { background: none !important; }
+html[data-pcard="vintage"] body .p-photo { background: color-mix(in srgb, var(--tc2) 35%, #f7f0df) !important; border-bottom: 2px solid var(--tc1); }
+html[data-pcard="vintage"] body .p-top span { background: var(--tc1) !important; color: #f7f0df !important; text-shadow: none !important; }
+html[data-pcard="vintage"] body .p-numpos { background: var(--tc1) !important; border-top: 0 !important; color: #f7f0df !important; }
+html[data-pcard="vintage"] body .p-name { background: transparent !important; color: #1d1a14 !important; }
+html[data-pcard="vintage"] body .p-team { background: transparent !important; color: var(--tc1) !important; }
+html[data-pcard="vintage"] body .p-stats { background: transparent !important; border: 0 !important; border-top: 2px solid var(--tc1) !important; }
+html[data-pcard="vintage"] body .p-stats small { color: #6a6253 !important; } html[data-pcard="vintage"] body .p-stats b { color: #1d1a14 !important; }
+html[data-pcard="vintage"] body .p-stats div + div { border-left-color: rgba(0,0,0,.18) !important; }
