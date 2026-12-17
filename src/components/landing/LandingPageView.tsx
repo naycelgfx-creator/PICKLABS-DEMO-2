@@ -41,16 +41,6 @@ const SPORTSBOOK_LOGOS = [
 
 
 
-const COMMUNITY_REVIEWS = [
-    { name: 'Ryan M.', platform: 'App Store', logo: 'https://www.google.com/s2/favicons?domain=apple.com&sz=128', text: '"Absolutely game changing. The AI terminal found two props I would have completely missed. Paid for itself on day one."', rating: 5 },
-    { name: 'SharpShooter99', platform: 'Discord', logo: 'https://www.google.com/s2/favicons?domain=discord.com&sz=128', text: '"The community here is unmatched. The correlation matrix tools are what pros use, now available to us. Crazy value."', rating: 5 },
-    { name: 'AlexTheBettor', platform: 'Twitter', logo: 'https://www.google.com/s2/favicons?domain=twitter.com&sz=128', text: '"PickLabs just saved me from a massive bad beat by alerting me to a sharp money move against my team. Unreal." - @AlexTheBettor', rating: 5 },
-    { name: 'Sammy_Sports', platform: 'Instagram', logo: 'https://www.google.com/s2/favicons?domain=instagram.com&sz=128', text: <>"Every single morning starts by checking the PickLabs terminal. The UI is sleek and the stats are deadly accurate. <span className="material-symbols-outlined text-orange-500 text-[10px] align-middle">local_fire_department</span>"</>, rating: 5 },
-    { name: 'David L.', platform: 'App Store', logo: 'https://www.google.com/s2/favicons?domain=apple.com&sz=128', text: '"Finally an app that gives real data without the fluff. The +EV scanner prints. Period."', rating: 5 },
-    { name: 'VegasInsider0', platform: 'Twitter', logo: 'https://www.google.com/s2/favicons?domain=twitter.com&sz=128', text: '"Their model on NBA totals is hitting at ~62% this week. Unprecedented consistency from an AI tool. Highly recommend." - @VegasInsider0', rating: 5 },
-    { name: 'PropKing', platform: 'Discord', logo: 'https://www.google.com/s2/favicons?domain=discord.com&sz=128', text: '"Joined the Discord, tailed the top 3 EV plays, woke up to green. Best investment I\'ve made all year."', rating: 5 },
-    { name: 'Sarah J.', platform: 'App Store', logo: 'https://www.google.com/s2/favicons?domain=apple.com&sz=128', text: '"I was losing money blindly tailing picks online. Now I have the terminal to actually back up my bets with math. 5 stars."', rating: 5 }
-];
 
 export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) => {
 
@@ -93,7 +83,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) 
                     <div className="flex-1 text-center lg:text-left space-y-8">
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-purple/10 border border-accent-purple/30 text-accent-purple text-[10px] font-black uppercase tracking-widest mb-4">
                             <span className="material-symbols-outlined text-sm">auto_awesome</span>
-                            v4.2 AI Simulation Engine Now Live
+                            New: live sportsbook price comparison
                         </div>
                         {/* Hero headline — BlurFade staggered entrance */}
                         <BlurFade delay={0.1} inView blur="8px" duration={0.5}>
@@ -102,7 +92,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) 
                             </h2>
                         </BlurFade>
                         <p className="text-lg md:text-xl text-text-muted max-w-xl leading-relaxed">
-                            Professional-grade sports simulations and sharp betting alerts powered by proprietary neural networks. Built for the modern bettor.
+                            Prop hit rates from real game logs, side-by-side sportsbook prices, EV with the vig removed, and a tracker that grades your picks. Built on free ESPN data.
                         </p>
                         <div className="flex flex-col md:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
                             <ShimmerButton
@@ -129,7 +119,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) 
 
             <div className="bg-background-dark border-y border-border-muted py-4 px-6">
                 <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Available on Windows, Mac, Android, and iOS</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Available on Windows, Mac, iPhone and the web</p>
                     <div className="flex items-center gap-6 text-text-main drop-shadow-[0_0_12px_rgba(0,0,0,0.2)] dark:text-white dark:drop-shadow-[0_0_12px_rgba(255,255,255,0.5)]">
                         <div className="flex items-center gap-2">
                             <span className="material-symbols-outlined text-lg">laptop_windows</span>
@@ -138,10 +128,6 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) 
                         <div className="flex items-center gap-2">
                             <span className="material-symbols-outlined text-lg">desktop_mac</span>
                             <span className="text-[9px] font-bold uppercase tracking-tighter">macOS</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="material-symbols-outlined text-lg">android</span>
-                            <span className="text-[9px] font-bold uppercase tracking-tighter">Android</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="material-symbols-outlined text-lg">phone_iphone</span>
@@ -153,7 +139,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) 
 
             <div className="bg-background-dark border-b border-border-muted">
                 <div className="py-3 text-center mb-1">
-                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-600">Live odds aggregated across 20+ sportsbooks</p>
+                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-600">Compare prices across US sportsbooks with your own free Odds API key</p>
                 </div>
                 <LogoCloud
                     logos={SPORTSBOOK_LOGOS}
@@ -172,7 +158,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) 
                         <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-6 group-hover:bg-primary group-hover:text-black transition-all">
                             <span className="material-symbols-outlined">hub</span>
                         </div>
-                        <h4 className="text-lg font-black italic uppercase text-text-main mb-3 leading-tight">Neural Network Simulations</h4>
+                        <h4 className="text-lg font-black italic uppercase text-text-main mb-3 leading-tight">Hit Rates & Expected Value</h4>
                         <p className="text-sm text-slate-500 mb-6 font-medium">Proprietary engines running 10k+ game runs per matchup.</p>
                         <ul className="space-y-2">
                             <li className="text-[10px] font-bold text-text-muted uppercase tracking-widest flex items-center gap-2">
@@ -222,13 +208,13 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) 
                             <span className="material-symbols-outlined">balance</span>
                         </div>
                         <h4 className="text-lg font-black italic uppercase text-white mb-3 leading-tight">Arbitrage & EV+ Tools</h4>
-                        <p className="text-sm text-slate-500 mb-6 font-medium">Finding market inefficiencies across 20+ sportsbooks.</p>
+                        <p className="text-sm text-slate-500 mb-6 font-medium">Real game logs and real prices, with the vig removed.</p>
                         <ul className="space-y-2">
                             <li className="text-[10px] font-bold text-text-muted uppercase tracking-widest flex items-center gap-2">
-                                <span className="w-1 h-1 bg-primary rounded-full"></span> Real-time EV Scanning
+                                <span className="w-1 h-1 bg-primary rounded-full"></span> EV From Real Prices
                             </li>
                             <li className="text-[10px] font-bold text-text-muted uppercase tracking-widest flex items-center gap-2">
-                                <span className="w-1 h-1 bg-primary rounded-full"></span> Multi-Book Arbs
+                                <span className="w-1 h-1 bg-primary rounded-full"></span> Best Price Per Side
                             </li>
                         </ul>
                     </div>
@@ -237,114 +223,9 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) 
 
 
 
-            <section className="max-w-7xl mx-auto px-6 py-32 border-b border-border-muted bg-background-dark relative">
-                <div className="text-center mb-16 relative z-10">
-                    <h3 className="text-xs font-black uppercase tracking-[0.4em] text-accent-purple mb-4">Wall of Fame</h3>
-                    <h2 className="text-3xl md:text-5xl font-black italic uppercase text-text-main tracking-tight">
-                        Community <span className="text-accent-purple">Report</span>
-                    </h2>
-                    <p className="text-text-muted mt-4 max-w-2xl mx-auto text-sm md:text-base">
-                        Don't just take our word for it. See what 50,000+ sharp bettors, analysts, and community members are saying across the web.
-                    </p>
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
-                    {COMMUNITY_REVIEWS.map((review, idx) => (
-                        <div key={idx} className="terminal-panel p-6 bg-neutral-900 border-border-muted flex flex-col h-full hover:border-accent-purple/50 transition-colors relative">
-                            <GlowingEffect spread={40} glow={true} disabled={false} proximity={64} inactiveZone={0.01} borderWidth={2} variant="green" />
-                            <div className="flex items-center gap-1 mb-4">
-                                {[...Array(review.rating)].map((_, i) => (
-                                    <span key={i} className="material-symbols-outlined text-xs text-yellow-500 fill-current" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
-                                ))}
-                            </div>
-                            <p className="text-xs text-text-muted italic mb-8 flex-grow leading-relaxed font-medium">
-                                {review.text}
-                            </p>
-                            <div className="flex items-center justify-between border-t border-border-muted/50 pt-4 mt-auto">
-                                <span className="text-[10px] font-bold text-text-main uppercase tracking-wider">{review.name}</span>
-                                <div className="flex items-center gap-2">
-                                    <img src={review.logo} alt={review.platform} className="w-4 h-4 rounded grayscale opacity-50" />
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </section>
 
-            {/* ── DEVELOPER API ── */}
-            <section id="developer-api" className="w-full px-4 sm:px-6 py-24 bg-neutral-950 border-y border-border-muted">
-                <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
 
-                    {/* Left — simulated API terminal */}
-                    <div className="relative rounded-[3.5rem] overflow-hidden border border-neutral-800 bg-[#0d0d0d] shadow-2xl">
-                        {/* Window chrome */}
-                        <div className="flex items-center gap-2 px-4 py-3 border-b border-neutral-800 bg-neutral-900/80">
-                            <span className="w-3 h-3 rounded-full bg-red-500/80"></span>
-                            <span className="w-3 h-3 rounded-full bg-yellow-500/80"></span>
-                            <span className="w-3 h-3 rounded-full bg-primary/80"></span>
-                            <span className="ml-4 text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">Live Play-by-Play Feed</span>
-                        </div>
-                        {/* Simulated response */}
-                        <div className="p-6 font-mono text-[11px] leading-relaxed space-y-1 min-h-[320px] overflow-hidden">
-                            <p className="text-slate-600">GET /v2/live/nba/game/1584692</p>
-                            <p className="text-slate-600 mb-4">200 OK</p>
-                            <p className="text-slate-500"><span className="text-yellow-400">"gameId"</span>: <span className="text-primary">"1584692"</span>,</p>
-                            <p className="text-slate-500"><span className="text-yellow-400">"teams"</span>: {'{'} <span className="text-yellow-400">"away"</span>: <span className="text-primary">"LAL"</span>, <span className="text-yellow-400">"home"</span>: <span className="text-primary">"GSW"</span> {'}'}</p>
-                            <p className="text-slate-500"><span className="text-yellow-400">"score"</span>: {'{'} <span className="text-yellow-400">"away"</span>: <span className="text-cyan-400">112</span>, <span className="text-yellow-400">"home"</span>: <span className="text-cyan-400">109</span> {'}'}</p>
-                            <p className="text-slate-500"><span className="text-yellow-400">"clock"</span>: <span className="text-primary">"02:14"</span>, <span className="text-yellow-400">"quarter"</span>: <span className="text-cyan-400">4</span>,</p>
-                            <p className="text-slate-500 mt-3"><span className="text-yellow-400">"lastPlay"</span>: {'{'}</p>
-                            <p className="text-slate-500 pl-4"><span className="text-yellow-400">"type"</span>: <span className="text-primary">"EVENT"</span>,</p>
-                            <p className="text-slate-500 pl-4"><span className="text-yellow-400">"desc"</span>: <span className="text-primary">"L. James makes 28-foot three point jumper"</span></p>
-                            <p className="text-slate-500">{'}'}</p>
-                            <p className="text-slate-500 mt-3"><span className="text-yellow-400">"oddsShift"</span>: {'{'}</p>
-                            <p className="text-slate-500 pl-4"><span className="text-yellow-400">"type"</span>: <span className="text-orange-400">"ALERT"</span>,</p>
-                            <p className="text-slate-500 pl-4"><span className="text-yellow-400">"desc"</span>: <span className="text-primary">"LAL Moneyline shifts from -110 to -145 across 4 books."</span></p>
-                            <p className="text-slate-500">{'}'}</p>
-                            <p className="text-slate-500 mt-3"><span className="text-yellow-400">"injury"</span>: {'{'}</p>
-                            <p className="text-slate-500 pl-4"><span className="text-yellow-400">"type"</span>: <span className="text-red-400">"INJURY"</span>,</p>
-                            <p className="text-slate-500 pl-4"><span className="text-yellow-400">"desc"</span>: <span className="text-primary">"S. Curry (GSW) heading to locker room (Ankle)."</span></p>
-                            <p className="text-slate-500">{'}'}</p>
-                            {/* blinking cursor */}
-                            <span className="inline-block w-2 h-4 bg-primary animate-pulse mt-2 align-middle"></span>
-                        </div>
-
-                    </div>
-
-                    {/* Right — copy */}
-                    <div className="flex flex-col gap-6">
-                        <span className="inline-flex items-center gap-2 self-start px-4 py-2 rounded-full border border-border-muted bg-neutral-900 text-[10px] font-black uppercase tracking-widest text-slate-300">
-                            <span className="material-symbols-outlined text-sm text-primary">code</span>
-                            Developer API
-                        </span>
-
-                        <h2 className="text-4xl md:text-5xl font-black italic uppercase text-text-main tracking-tight leading-none">
-                            Build With The <span className="text-primary">Ultimate API.</span>
-                        </h2>
-
-                        <p className="text-text-muted text-sm leading-relaxed max-w-md">
-                            Power your own applications, sportsbooks, or analytical tools with our enterprise-grade REST and WebSocket APIs. Access raw data for every major sport from a single endpoint.
-                        </p>
-
-                        <ul className="space-y-3 mt-2">
-                            {[
-                                'NFL, NBA, MLB, NHL, NCAA, Soccer & Tennis',
-                                'Real-time Live Scores & Clock Status',
-                                'Deep Player Rosters & Active Injuries',
-                                'Odds Aggregation Across 20+ Sportsbooks',
-                            ].map((item, i) => (
-                                <li key={i} className="flex items-center gap-3 text-[11px] font-black uppercase tracking-wider text-text-muted">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0"></span>
-                                    {item}
-                                </li>
-                            ))}
-                        </ul>
-
-                        <button className="mt-4 self-start px-10 py-4 border-2 border-border-muted bg-neutral-900 text-text-main rounded-[3.5rem] text-xs font-black uppercase tracking-[0.2em] italic hover:border-primary/60 hover:text-primary transition-all">
-                            View Documentation
-                        </button>
-                    </div>
-                </div>
-            </section>
 
             {/* ── CONSUMER DATA FEED ── */}
             <section id="data-feed" className="w-full px-4 sm:px-6 py-24 bg-background-dark border-b border-border-muted">
@@ -367,10 +248,10 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) 
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-2">
                             {[
-                                { icon: 'sports_score', title: 'Live Match Coverage', desc: 'Sub-second updates on 8+ global leagues.' },
+                                { icon: 'sports_score', title: 'Live Match Coverage', desc: 'Live scores and play-by-play from ESPN.' },
                                 { icon: 'personal_injury', title: 'Injury Intelligence', desc: 'Instant depth chart and roster adjustments.' },
                                 { icon: 'query_stats', title: 'Advanced Player Logs', desc: 'Deep L5/L10/L20 vs Opponent historicals.' },
-                                { icon: 'newspaper', title: 'Breaking News Filters', desc: 'Curated sharp news directly affecting lines.' },
+                                { icon: 'newspaper', title: 'Breaking News Filters', desc: 'Team and league news from ESPN.' },
                             ].map((feat, i) => (
                                 <div key={i} className="flex items-start gap-3">
                                     <div className="w-9 h-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">

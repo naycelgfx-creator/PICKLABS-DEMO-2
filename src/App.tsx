@@ -2,7 +2,6 @@ import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { SimulationOverlay } from './components/ui/SimulationOverlay';
-import { WinningTicker } from './components/dashboard/WinningTicker';
 import { LiveBoard } from './components/live-board/LiveBoard';
 import { Game } from './data/mockGames';
 
@@ -13,16 +12,13 @@ import { getCurrentUser, isAdminEmail, logout } from './data/PickLabsAuthDB';
 import { clearAuth } from './utils/auth';
 import { useRookieMode } from './contexts/RookieModeContext';
 import { PremiumLockView, ViewType } from './components/shared/PremiumLockView';
+import { PickLabsAppView, NotBuiltYetView } from './components/shared/PickLabsAppView';
 import { PremiumUpgradeModal } from './components/shared/PremiumUpgradeModal';
 
-const SharpToolsView = lazy(() => import('./components/sharp-tools/SharpToolsView').then(m => ({ default: m.SharpToolsView })));
 const BankrollView = lazy(() => import('./components/bankroll/BankrollView').then(m => ({ default: m.BankrollView })));
 const MatchupTerminalView = lazy(() => import('./components/dashboard/MatchupTerminalView').then(m => ({ default: m.MatchupTerminalView })));
-const SocialDashboardView = lazy(() => import('./components/dashboard/SocialDashboardView').then(m => ({ default: m.SocialDashboardView })));
 const TeamsDirectory = lazy(() => import('./components/directory/TeamsDirectory').then(m => ({ default: m.TeamsDirectory })));
-const PopularBetsView = lazy(() => import('./components/popular/PopularBetsView').then(m => ({ default: m.PopularBetsView })));
 const SavedPicksView = lazy(() => import('./components/saved/SavedPicksView').then(m => ({ default: m.SavedPicksView })));
-const ValueFinderView = lazy(() => import('./components/value-finder/ValueFinderView').then(m => ({ default: m.ValueFinderView })));
 const LandingPageView = lazy(() => import('./components/landing/LandingPageView').then(m => ({ default: m.LandingPageView })));
 const LoginPageView = lazy(() => import('./components/auth/LoginPageView').then(m => ({ default: m.LoginPageView })));
 const HomeDashboardView = lazy(() => import('./components/dashboard/HomeDashboardView').then(m => ({ default: m.HomeDashboardView })));
@@ -535,7 +531,6 @@ function App() {
       <div className={`flex flex-col min-h-screen overflow-x-hidden w-full ${!isMarketingView ? 'pb-10' : ''}`}>
         {!isMarketingView && (
           <>
-            <WinningTicker />
             <Header
               currentView={currentView}
               setCurrentView={setCurrentView}
@@ -613,9 +608,7 @@ function App() {
           )}
 
           {currentView === 'sharp-tools' && (
-            getCurrentUser()?.isPremium || isAdminEmail(getCurrentUser()?.email || '')
-              ? <SharpToolsView selectedGame={selectedGame} />
-              : <PremiumLockView featureName="Sharp Tools" onNavigate={(view) => setCurrentView(view)} />
+            <PickLabsAppView title="Sharp Tools" section="props-market" blurb="Compare real sportsbook prices side by side: best price, vig, no-vig consensus and line movement. Prices come from your own Odds API key or from odds you enter." />
           )}
 
           {currentView === 'bankroll' && (
@@ -625,9 +618,7 @@ function App() {
           )}
 
           {currentView === 'popular-bets' && (
-            getCurrentUser()?.isPremium || isAdminEmail(getCurrentUser()?.email || '')
-              ? <PopularBetsView onAddBet={handeAddBet} />
-              : <PremiumLockView featureName="Popular Bets" onNavigate={(view) => setCurrentView(view)} />
+            <PickLabsAppView title="Player Prop Hit Rates" section="props-table" blurb="How often each player has cleared the line, from real ESPN game logs. This replaces the old Popular Bets page, which showed made-up bet counts." />
           )}
 
           {currentView === 'saved-picks' && (
@@ -635,15 +626,17 @@ function App() {
           )}
 
           {currentView === 'social-dashboard' && (
-            getCurrentUser()?.isPremium || isAdminEmail(getCurrentUser()?.email || '')
-              ? <SocialDashboardView />
-              : <PremiumLockView featureName="Social Dashboard" onNavigate={(view) => setCurrentView(view)} />
+            <NotBuiltYetView title="Community leaderboard" why="This page used to show invented users, earnings and win rates. It has been taken down until there is a real backend that records real picks." onOpenApp={() => setCurrentView('picklabs-app')} />
           )}
 
           {currentView === 'value-finder' && (
-            getCurrentUser()?.isPremium || isAdminEmail(getCurrentUser()?.email || '')
-              ? <ValueFinderView betSlip={betSlip} onAddBet={handeAddBet} />
-              : <PremiumLockView featureName="Value Finder" onNavigate={(view) => setCurrentView(view)} />
+            <PickLabsAppView title="Value Finder" section="props-ev" blurb="Expected value from prices you supply, with the vig removed. This replaces the old page, which generated its edges at random." />
+          )}
+          {currentView === 'picklabs-app' && (
+            <PickLabsAppView title="PickLabs App" blurb="The full PickLabs app: picks, results, games, props, market, tracker and more." />
+          )}
+          {currentView === 'picklabs-live' && (
+            <PickLabsAppView title="PickLabs LIVE" live blurb="The PickLabs LIVE board." />
           )}
 
           {currentView === '3d-board' && (

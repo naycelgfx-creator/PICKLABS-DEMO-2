@@ -31,3 +31,13 @@ dist-ssr
 .my-npm-cache/
 .my-npm-cache_bad/
 node_modules_bad/
+
+# local caches, build copies and data that must not be committed
+new-npm-cache/
+build/
+new build/
+.env
+.env.*
+!.env.example
+*.db
+__pycache__/

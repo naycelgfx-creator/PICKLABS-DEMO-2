@@ -335,36 +335,17 @@ export function checkDripCampaigns(email: string) {
 // Seed the "database" with a default VIP and Free user for dev testing
 export async function initDB() {
     if (localStorage.getItem(DB_KEY)) return;
-
-    const adminPass = await hashPassword('AdminAccess2026');
-    const freePass = await hashPassword('Welcome01!');
-
-    const defaultUsers: DBUser[] = [
-        {
-            id: 'admin-master',
-            email: 'master.admin@picklabs.bet',
-            passwordHash: adminPass,
-            isPremium: true,
-            premiumExpiresAt: Date.now() + 10 * 365 * 24 * 60 * 60 * 1000,
-            createdAt: Date.now(),
-            referralCode: 'admin_ref',
-            referralsCount: 0,
-            phoneNumber: '+15551234567', // Mock phone for SMS testing
-        },
-        {
-            id: 'free-01',
-            email: 'guest.user01@picklabs.bet',
-            passwordHash: freePass,
-            isPremium: false,
-            createdAt: Date.now() - 4 * 24 * 60 * 60 * 1000, // 4 days ago to trigger Drip
-            referralCode: 'user_ref',
-            referralsCount: 0,
-            dripDay1Sent: false,
-            dripDay2Sent: false,
-            dripDay3Sent: false,
-        }
-    ];
-
+    // No accounts or passwords are written in the source code any more.
+    // The owner account is created only when both settings below exist in the hosting environment:
+    //   VITE_OWNER_EMAIL            the owner's email
+    //   VITE_OWNER_PASSWORD_SHA256  the SHA-256 hash of the owner's password (not the password)
+    // NOTE: this whole login system runs in the visitor's browser. It is a convenience, not security.
+    const ownerEmail = String(import.meta.env.VITE_OWNER_EMAIL ?? '').trim().toLowerCase();
+    const ownerHash = String(import.meta.env.VITE_OWNER_PASSWORD_SHA256 ?? '').trim().toLowerCase();
+    const defaultUsers: DBUser[] = [];
+    if (ownerEmail && /^[a-f0-9]{64}$/.test(ownerHash)) {
+        defaultUsers.push({ id: 'owner', email: ownerEmail, passwordHash: ownerHash, isPremium: true, premiumExpiresAt: Date.now() + 10 * 365 * 24 * 60 * 60 * 1000, createdAt: Date.now(), referralCode: 'owner_ref', referralsCount: 0 });
+    }
     saveAllUsers(defaultUsers);
 }
 
@@ -482,94 +463,13 @@ export async function resetPassword(email: string, newPassword: string): Promise
 }
 
 export async function login(email: string, password: string): Promise<{ ok: boolean; message: string; user?: DBUser }> {
-    // --- Hardcoded Accounts Bypass ---
-    const hardcodedAccounts: Record<string, { password: string, isPremium: boolean, tier?: string, id: string }> = {
-        // Admin
-        'master.admin@picklabs.bet': { password: 'AdminAccess2026', isPremium: true, tier: 'LIFETIME', id: 'admin-master' },
-
-        // Premium Plus
-        'plus.member01@picklabs.bet': { password: 'PlusPass01!', isPremium: true, tier: 'LIFETIME', id: 'plus-01' },
-        'plus.member02@picklabs.bet': { password: 'PlusPass02!', isPremium: true, tier: 'LIFETIME', id: 'plus-02' },
-        'plus.member03@picklabs.bet': { password: 'PlusPass03!', isPremium: true, tier: 'LIFETIME', id: 'plus-03' },
-        'plus.member04@picklabs.bet': { password: 'PlusPass04!', isPremium: true, tier: 'LIFETIME', id: 'plus-04' },
-        'plus.member05@picklabs.bet': { password: 'PlusPass05!', isPremium: true, tier: 'LIFETIME', id: 'plus-05' },
-
-        // Premium
-        'premium.user01@picklabs.bet': { password: 'GoldTier01', isPremium: true, tier: '30_DAY', id: 'premium-01' },
-        'premium.user02@picklabs.bet': { password: 'GoldTier02', isPremium: true, tier: '30_DAY', id: 'premium-02' },
-        'premium.user03@picklabs.bet': { password: 'GoldTier03', isPremium: true, tier: '30_DAY', id: 'premium-03' },
-        'premium.user04@picklabs.bet': { password: 'GoldTier04', isPremium: true, tier: '30_DAY', id: 'premium-04' },
-        'premium.user05@picklabs.bet': { password: 'GoldTier05', isPremium: true, tier: '30_DAY', id: 'premium-05' },
-
-        // Pro
-        'pro.analyst01@picklabs.bet': { password: 'ProLevel26a', isPremium: true, tier: '7_DAY', id: 'pro-01' },
-        'pro.analyst02@picklabs.bet': { password: 'ProLevel26b', isPremium: true, tier: '7_DAY', id: 'pro-02' },
-        'pro.analyst03@picklabs.bet': { password: 'ProLevel26c', isPremium: true, tier: '7_DAY', id: 'pro-03' },
-        'pro.analyst04@picklabs.bet': { password: 'ProLevel26d', isPremium: true, tier: '7_DAY', id: 'pro-04' },
-        'pro.analyst05@picklabs.bet': { password: 'ProLevel26e', isPremium: true, tier: '7_DAY', id: 'pro-05' },
-
-        // Free
-        'guest.user01@picklabs.bet': { password: 'Welcome01!', isPremium: false, id: 'free-01' },
-        'guest.user02@picklabs.bet': { password: 'Welcome02!', isPremium: false, id: 'free-02' },
-        'guest.user03@picklabs.bet': { password: 'Welcome03!', isPremium: false, id: 'free-03' },
-        'guest.user04@picklabs.bet': { password: 'Welcome04!', isPremium: false, id: 'free-04' },
-        'guest.user05@picklabs.bet': { password: 'Welcome05!', isPremium: false, id: 'free-05' },
-    };
-
-    const targetAccount = hardcodedAccounts[email.toLowerCase()];
-    if (targetAccount && password === targetAccount.password) {
-        const config = targetAccount;
-
-        // Find existing sample user to check if deactivated
-        const currentUsers = getAllUsers();
-        let sampleUser = currentUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
-
-        if (!sampleUser) {
-            sampleUser = {
-                id: config.id,
-                email: email.toLowerCase(),
-                passwordHash: 'bypassed',
-                isPremium: config.isPremium,
-                tier: config.tier as any,
-                createdAt: Date.now() - 10 * 24 * 60 * 60 * 1000,
-                referralCode: config.id + '_ref',
-                referralsCount: 0,
-                isActive: true
-            };
-            currentUsers.push(sampleUser);
-            saveAllUsers(currentUsers);
-        }
-
-        if (sampleUser.isActive === false) {
-            return { ok: false, message: '❌ Account has been deactivated by admin.' };
-        }
-
-
-
-        const session: SessionData = {
-            userId: sampleUser.id,
-            email: sampleUser.email,
-            isPremium: sampleUser.isPremium || isAdminEmail(sampleUser.email),
-            expiry: Date.now() + SESSION_TTL_MS,
-        };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-
-        return { ok: true, message: `Access Granted.`, user: sampleUser };
-    }
-    // ------------------------------
 
     const users = getAllUsers();
     const idx = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
     if (idx === -1) return { ok: false, message: '❌ Invalid email or password.' };
 
     const user = users[idx];
-    // Skip hash check if it's the bypassed admin user from DB
-    let valid = false;
-    if (user.id === 'root-admin') {
-        valid = (password === 'admin12345');
-    } else {
-        valid = await checkPasswordHash(password, user.passwordHash);
-    }
+    const valid = await checkPasswordHash(password, user.passwordHash);
 
     if (!valid) return { ok: false, message: '❌ Invalid email or password.' };
 
@@ -631,7 +531,8 @@ export function getCurrentUser(): SessionData | null {
 export function isAdminEmail(email: string): boolean {
     if (!email) return false;
     const e = email.toLowerCase();
-    return e === 'master.admin@picklabs.bet';
+    const owner = String(import.meta.env.VITE_OWNER_EMAIL ?? '').trim().toLowerCase();
+    return !!owner && e === owner;
 }
 
 // ─── VIP Code Redemption ─────────────────────────────────────────────────────

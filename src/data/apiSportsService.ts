@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ESPNRosterAthlete } from './espnService';
 
-// Master API Key for API-Sports
-const API_SPORTS_KEY = "ce26ec6e742cfde529f6218e2a4c3ff6";
+// The API-Sports key is no longer written here. Set VITE_API_SPORTS_KEY in the hosting settings.
+// NOTE: any key used by browser code can be read by visitors; use a key you are willing to expose, or leave it unset.
+const API_SPORTS_KEY = String(import.meta.env.VITE_API_SPORTS_KEY ?? "");
 
 const HEADERS = {
     'x-apisports-key': API_SPORTS_KEY
@@ -31,6 +32,8 @@ async function fetchApiSports(sport: string, endpoint: string, params: Record<st
         console.error(`❌ Error: '${sport}' is not strictly mapped for API-Sports.`);
         return [];
     }
+
+    if (!API_SPORTS_KEY) return []; // no key configured: skip the call instead of sending an empty key
 
     const domain = API_SPORTS_DOMAINS[sport];
     const url = new URL(`${domain}${endpoint}`);

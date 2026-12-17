@@ -13,7 +13,7 @@ function PendingSlip() {
             {/* Header */}
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-neutral-800">
                 <div>
-                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500">Bet Slip</p>
+                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500">Example Bet Slip</p>
                     <p className="text-xs font-black italic uppercase text-text-main">4-Leg Parlay</p>
                 </div>
                 <div className="text-right">
@@ -63,7 +63,7 @@ function WonSlip() {
             {/* Header */}
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-primary/30">
                 <div>
-                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary/70">Bet Slip</p>
+                    <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary/70">Example Bet Slip</p>
                     <p className="text-xs font-black italic uppercase text-text-main">4-Leg Parlay</p>
                 </div>
                 <div className="text-right">

@@ -33,8 +33,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUserEmail, onClos
     const [payments, setPayments] = useState<PendingPayment[]>([]);
     const [showAll, setShowAll] = useState(false);
 
-    // Port of: ADMIN_PASSWORD = "picklabs_master_2026"
-    const ADMIN_PASSWORD = 'picklabs_master_2026';
+    // The admin password is not in the source code. Set VITE_ADMIN_PASSWORD_SHA256 (the SHA-256 hash of it) in the hosting settings.
+    const ADMIN_HASH = String(import.meta.env.VITE_ADMIN_PASSWORD_SHA256 ?? '').trim().toLowerCase();
 
     const refresh = useCallback(() => {
         setUsers(getAllUsers());
@@ -47,13 +47,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUserEmail, onClos
         setTimeout(() => setToast(null), 3000);
     };
 
-    const handleUnlock = (e: React.FormEvent) => {
+    const handleUnlock = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (adminPass === ADMIN_PASSWORD) {
-            setIsUnlocked(true);
-        } else {
-            setError('🛑 Wrong master password.');
-        }
+        if (!/^[a-f0-9]{64}$/.test(ADMIN_HASH)) { setError('Admin password is not configured for this site.'); return; }
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(adminPass));
+        const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        if (hex === ADMIN_HASH) setIsUnlocked(true); else setError('🛑 Wrong master password.');
     };
 
     const handleAction = (userId: string, action: 'upgrade' | 'downgrade' | 'delete' | 'toggleActive') => {

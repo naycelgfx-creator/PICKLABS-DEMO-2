@@ -19,11 +19,13 @@ const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
     {
         label: 'Main',
         items: [
+            { view: 'picklabs-app', icon: 'bolt', label: 'PickLabs App', isNew: true },
+            { view: 'picklabs-live', icon: 'sensors', label: 'PickLabs LIVE', isNew: true },
             { view: 'live-board', icon: 'dashboard', label: 'Live Board' },
             { view: 'sportsbook', icon: 'casino', label: 'Sportsbook', isNew: true },
             { view: 'ai-dashboard', icon: 'smart_toy', label: 'AI Dashboard', isNew: true },
             { view: 'matchup-terminal', icon: 'analytics', label: 'Matchup Terminal' },
-            { view: 'popular-bets', icon: 'local_fire_department', label: 'Popular Bets' },
+            { view: 'popular-bets', icon: 'local_fire_department', label: 'Prop Hit Rates' },
         ],
     },
     {
