@@ -250,3 +250,26 @@ html { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !import
   html body .p-stats { border-color: var(--tc2) !important; }
   html body .p-stats small { color: #e8ecf1 !important; }
 }
+
+/* ===== Mobile audit fixes (phones and tablets) ===== */
+@media (max-width: 860px) {
+  /* 44px touch targets */
+  button, select, summary, [role="tab"], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 44px; }
+  html.pl-embed button, html.pl-embed .btn, html.pl-embed select, html.pl-embed input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 44px !important; }
+  .ep-btn { min-height: 44px !important; min-width: 44px; }
+  input[type="checkbox"], input[type="radio"] { min-width: 22px; min-height: 22px; }
+  /* nothing smaller than 11px */
+  th, .lv-sub, .age, .pv-presets .by, .pv-tag, .pv-pick .pv-lgp, .pv-mt em.tag, .oddbtn small, .dc-league, .dc-sub, .dc-why, .dim { font-size: max(11px, 0.7rem) !important; }
+  :is(span, small, em, i, b, label, div, td, a, p):not(:has(*)) { min-height: 0; }
+  /* the menu drawer: page behind it does not scroll; drawer respects the home-indicator area */
+  html:has(body.pl-nav), body.pl-nav { overflow: hidden !important; overscroll-behavior: none; }
+  .pv-side { overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px) !important; -webkit-overflow-scrolling: touch; }
+  .pv-side nav button { min-height: 48px !important; }
+}
+@media (max-width: 520px) {
+  html body .p-team { font-size: 10px !important; letter-spacing: .04em !important; }
+  html body .p-stats small { font-size: 10px !important; letter-spacing: .06em !important; }
+  html body .form-pill { font-size: 10px !important; height: 20px !important; }
+  html body .p-top span { font-size: 11px !important; }
+}
+@media (max-width: 860px) { .ac-grid span, .lv-kpis span, .pv-ticker .lg, .pv-main small, .pv-main em { font-size: max(11px, 0.7rem) !important; } }

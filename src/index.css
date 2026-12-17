@@ -582,3 +582,12 @@ button:hover .logo-mono:not(.logo-mono--on) { filter: brightness(0) invert(.9) !
 /* iPhone guards */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (max-width: 860px) { input, select, textarea { font-size: 16px !important; } html, body { max-width: 100%; overflow-x: hidden; } }
+
+/* Mobile audit: 44px touch targets and readable minimums on the website's own pages */
+@media (max-width: 860px) {
+  button, a.btn, .btn, [role="button"], select, input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
+  button:not([class]), button[class=""] { display: inline-flex; align-items: center; justify-content: center; padding-inline: 8px; }
+  .site-header__logo { min-height: 44px; display: inline-flex; align-items: center; }
+  .site-header a, .site-footer a, .lp-note a, main a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  p a, li a, span a, label a { display: inline; min-height: 0; padding-block: 10px; }
+}
