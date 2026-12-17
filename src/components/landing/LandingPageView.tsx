@@ -59,7 +59,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({ onNavigate }) 
                     <a className="hover:text-primary transition-colors" href="#how-it-works">How It Works</a>
                     <a className="hover:text-primary transition-colors cursor-pointer" onClick={(e) => { e.preventDefault(); onNavigate('pricing-page'); }}>Pricing</a>
                     <a className="hover:text-primary transition-colors" href="#data-feed">Data Feed</a>
-                    <a className="hover:text-primary transition-colors" href="#developer-api">API</a>
+                    <a className="hover:text-primary transition-colors" href="/app/index.html" target="_blank" rel="noreferrer">Open App</a>
                 </nav>
                 <div className="flex items-center gap-2">
                     <ThemeToggle className="hidden md:flex" />
