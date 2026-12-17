@@ -1,3 +1,4 @@
+import { fetchAllTeams } from './espnTeams';
 // ESPN Scoreboard API Service
 // Fetches real live/recent game data for 8 sports
 
@@ -589,12 +590,9 @@ export const fetchAllAthletes = async (sport: string, league: string, page = 1):
 
 export const fetchTeamsWithRosters = async (sport: string, league: string): Promise<ESPNAthleteListItem[]> => {
     try {
-        const teamsUrl = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/teams?limit=200`;
-        const res = await fetch(teamsUrl);
-        if (!res.ok) throw new Error(`Failed to fetch teams for ${sport}/${league}`);
-        const data = await res.json();
-
-        const teams = data.sports?.[0]?.leagues?.[0]?.teams || [];
+        // Team list with the standings fallback (ESPN blocks the plain team list for some leagues in browsers).
+        const teams = (await fetchAllTeams(sport, league)).map(team => ({ team }));
+        if (!teams.length) throw new Error(`No teams for ${sport}/${league}`);
 
         // Build a team logo + abbr + color lookup map from the teams response
         const teamMeta: Record<string, { logo: string; abbr: string; color: string; altColor: string }> = {};

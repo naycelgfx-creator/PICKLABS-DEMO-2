@@ -370,18 +370,31 @@ export interface ESPNTeamListItem {
     }[];
 }
 
+// Team list for a league. ESPN's /teams address refuses browser requests for some leagues (NFL, MLB, NHL, WNBA),
+// so when it fails the list is read from the league standings, which list every team with its logo.
 export const fetchAllTeams = async (sport: string, league: string): Promise<ESPNTeamListItem[]> => {
     try {
-        const url = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/teams`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`Failed to fetch teams for ${sport}/${league}`);
+        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/teams`);
+        if (!res.ok) throw new Error(`ESPN returned ${res.status}`);
         const data = await res.json();
-
-        // ESPN returns { sports: [ { leagues: [ { teams: [ { team: {...} } ] } ] } ] }
         const teamsRaw = data.sports?.[0]?.leagues?.[0]?.teams || [];
-        return teamsRaw.map((t: any) => t.team as ESPNTeamListItem);
+        if (teamsRaw.length) return teamsRaw.map((t: any) => t.team as ESPNTeamListItem);
+    } catch { /* fall through to standings */ }
+    try {
+        const res = await fetch(`https://site.web.api.espn.com/apis/v2/sports/${sport}/${league}/standings`);
+        if (!res.ok) throw new Error(`ESPN returned ${res.status}`);
+        const data = await res.json();
+        const byId = new Map<string, ESPNTeamListItem>();
+        const walk = (o: any): void => {
+            if (!o || typeof o !== 'object') return;
+            if (Array.isArray(o)) { o.forEach(walk); return; }
+            if (o.team?.id && o.team?.displayName && !byId.has(String(o.team.id))) byId.set(String(o.team.id), o.team as ESPNTeamListItem);
+            for (const k in o) if (k !== 'team') walk(o[k]);
+        };
+        walk(data);
+        return [...byId.values()];
     } catch (err) {
-        console.error(`Error fetching all teams for ${sport}/${league}:`, err);
+        console.error(`Could not load teams for ${sport}/${league}:`, err);
         return [];
     }
 };

@@ -76,7 +76,7 @@ export default function App() {
 
   useEffect(() => {
     const titles: Partial<Record<Page, string>> = { app: 'PickLabs', live: 'PickLabs LIVE', teams: 'Teams', players: 'Players', account: 'Account', login: 'Log in', pricing: 'Pricing' };
-    document.title = titles[page] ? `${titles[page]} · PickLabs` : 'PickLabs · Sports research on real data';
+    document.title = page === 'app' ? 'PickLabs' : titles[page] ? `${titles[page]} · PickLabs` : 'PickLabs · Sports research on real data';
   }, [page]);
 
   const user = getCurrentUser();
