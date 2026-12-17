@@ -152,6 +152,17 @@
     new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
     window.addEventListener("resize", later);
   }
+  // The website does not show data-provider status labels ("ESPN (public site API) · fetched 15s ago").
+  {
+    const RX = /ESPN\s*\(public[^)]*API\)|ESPN[^\n]{0,20}\bAPI\b/i;
+    const hideApi = () => {
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; const hits = [];
+      while ((n = tw.nextNode())) if (RX.test(n.nodeValue)) hits.push(n);
+      for (const t of hits) { const el = t.parentElement; if (!el || el.closest("script,style")) continue; if (el.childNodes.length === 1) el.style.display = "none"; else t.nodeValue = t.nodeValue.replace(RX, "").replace(/^\s*·\s*|\s*·\s*$/g, ""); }
+    };
+    let q = false; const later = () => { if (!q) { q = true; setTimeout(() => { q = false; if (document.body) hideApi(); }, 200); } };
+    new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  }
   // Website on phones and tablets: no bottom tab bar; the three-line menu button sits at the top, left of the logo.
   if (!embedded) {
     const moveMenu = () => {
