@@ -3,20 +3,20 @@ import { BetSlipCompare } from '../ui/BetSlipCompare';
 interface LandingPageViewProps { onNavigate: (page: string) => void; }
 
 const FEATURES = [
-    { title: 'Prop hit rates', body: 'How often a player has cleared a line over his last 5, 10 and 20 games, straight from ESPN game logs.' },
+    { title: 'Prop hit rates', body: 'How often a player has cleared a line over his last 5, 10 and 20 games, straight from real game logs.' },
     { title: 'Sportsbook prices side by side', body: 'The best price on each side, every book’s vig and a no-vig consensus, from your own Odds API key or prices you enter.' },
     { title: 'Expected value', body: 'The edge of a price against the fair line with the vig removed, so you see the cost of a bet before you place it.' },
     { title: 'Pick tracking', body: 'Save picks, see them graded against the final box score, and keep a running record by sport.' },
 ];
 
 const STEPS = [
-    { title: 'Choose a game or a player', body: 'Today’s slate loads from ESPN with scores, rosters and injuries.' },
+    { title: 'Choose a game or a player', body: 'Today’s slate loads with live scores, rosters and injuries.' },
     { title: 'Check the history and the price', body: 'Hit rates, recent form, matchup splits and every sportsbook’s line on one screen.' },
     { title: 'Save it and see how it graded', body: 'Your pick is checked against the final result, with no manual scorekeeping.' },
 ];
 
 const SOURCES = [
-    { what: 'Scores, schedules, rosters, injuries, box scores and game logs', from: 'ESPN’s public data feeds' },
+    { what: 'Scores, schedules, rosters, injuries, box scores and game logs', from: 'Public sports data feeds' },
     { what: 'Sportsbook prices', from: 'Your own The Odds API key, or prices you type or import' },
     { what: 'Hit rates, no-vig lines and expected value', from: 'Calculated by PickLabs from the two sources above' },
 ];
@@ -50,7 +50,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                         <button className="btn btn--primary btn--lg" onClick={() => onNavigate('create')}>Create a free account</button>
                         <button className="btn btn--quiet btn--lg" onClick={() => onNavigate('pricing')}>See plans</button>
                     </div>
-                    <p className="lp-note">Built on ESPN data. No invented odds, picks or records.</p>
+                    <p className="lp-note">Real game data. No invented odds, picks or records.</p>
                 </div>
                 <div className="lp-hero__ticket">
                     <BetSlipCompare />
