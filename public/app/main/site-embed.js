@@ -30,44 +30,75 @@
   // ── PickLabs features inside PickLabs LIVE's sidebar ──
   // The desktop PickLabs screens load once in a frame inside LIVE's content area; their menu items (labels and icons)
   // are copied from PickLabs' own sidebar, so every PickLabs screen appears in LIVE's menu.
-  const SKIP_MAIN = new Set(["live games", "settings & api", "my sports data center"]);
+  // PickLabs screens LIVE already has, or that are turned off on the website, are not added again.
+  const SKIP_MAIN = new Set(["live games", "settings & api", "my sports data center", "player props", "upcoming games", "video center", "sports news", "formula 1"]);
   const liveSide = () => document.querySelector(".pv-side");
   if (location.pathname.includes("/live/")) {
     const setup = () => {
       const side = liveSide(), main = document.querySelector(".pv-main");
-      if (!side || !main || side.querySelector(".pl-ext-nav")) return !!side?.querySelector(".pl-ext-nav");
+      if (!side || !main) return false;
+      if (side.querySelector(".pl-merged")) return true;
+      const navs = side.querySelectorAll(":scope > nav"); if (!navs.length) return false;
       const frame = document.createElement("iframe");
       frame.className = "pl-ext-frame"; frame.title = "PickLabs"; frame.src = "../main/";
       main.prepend(frame);
-      const label = document.createElement("div"); label.className = "pv-navlbl"; label.textContent = "PickLabs";
-      const nav = document.createElement("nav"); nav.className = "pl-ext-nav"; nav.setAttribute("aria-label", "PickLabs");
-      const navs = side.querySelectorAll(":scope > nav"); const after = navs[navs.length - 1] ?? side.lastElementChild;
-      after.after(label); label.after(nav);
-      const account = document.createElement("nav"); account.className = "pl-ext-nav pl-ext-account"; account.setAttribute("aria-label", "Account");
-      account.innerHTML = '<button type="button" data-href="/account"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Account</button>';
-      nav.after(account);
-      account.addEventListener("click", (e) => { const b = e.target.closest("[data-href]"); if (b) window.top.location.href = b.dataset.href; });
+      // One menu: the PickLabs screens go straight into LIVE's main list; Account goes at the end of Tools.
+      const nav = navs[0]; nav.classList.add("pl-merged");
+            const account = document.createElement("button"); account.type = "button"; account.dataset.plExt = "account";
+      account.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Account';
+      account.addEventListener("click", () => { window.top.location.href = "/account"; });
+      // Everything from the lower sections moves into the one top list: copies that press the original (hidden) buttons.
+      const mirrors = [];
+      for (const other of [...navs].slice(1)) {
+        for (const orig of other.querySelectorAll("button")) {
+          const m = document.createElement("button"); m.type = "button"; m.dataset.plExt = "mirror"; m.innerHTML = orig.innerHTML;
+          m.addEventListener("click", () => { close(); orig.click(); });
+          const sync = () => { m.classList.toggle("on", orig.classList.contains("on")); m.style.display = orig.style.display; };
+          new MutationObserver(sync).observe(orig, { attributes: true, attributeFilter: ["class", "style"] }); sync();
+          mirrors.push(m);
+        }
+        other.classList.add("pl-folded");
+      }
+      side.querySelectorAll(".pv-navlbl").forEach((l) => l.classList.add("pl-folded"));
+      const tail = [...mirrors, account];
+      tail.forEach((m) => nav.append(m));
       const open = async (labelText, btn) => {
         document.documentElement.classList.add("pl-ext-open");
-        nav.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === btn));
+        side.querySelectorAll("button.on").forEach((x) => { if (x !== btn && !x.dataset.plExt) x.classList.add("pl-was-on"); });
+        side.querySelectorAll('[data-pl-ext="screen"]').forEach((x) => x.classList.toggle("on", x === btn));
         const w = frame.contentWindow; for (let i = 0; i < 100 && !w?.__plGo; i++) await new Promise((r) => setTimeout(r, 100));
         await w?.__plGo?.(labelText);
         try { history.replaceState(null, "", "#pl=" + encodeURIComponent(labelText)); } catch {}
+        // If the app jumps back to its start page while it finishes loading, put the chosen screen back.
+        for (const ms of [1500, 4000, 9000]) setTimeout(() => {
+          if (btn.classList.contains("on") && w?.__plCurrent && norm(w.__plCurrent() || "") !== norm(labelText)) w.__plGo?.(labelText);
+        }, ms);
       };
-      const close = () => { document.documentElement.classList.remove("pl-ext-open"); nav.querySelectorAll("button.on").forEach((x) => x.classList.remove("on")); };
-      side.addEventListener("click", (e) => { const b = e.target.closest("nav button"); if (b && !b.closest(".pl-ext-nav")) close(); }, true);
+      const close = () => {
+        document.documentElement.classList.remove("pl-ext-open");
+        side.querySelectorAll('[data-pl-ext="screen"].on').forEach((x) => x.classList.remove("on"));
+        side.querySelectorAll(".pl-was-on").forEach((x) => x.classList.remove("pl-was-on"));
+      };
+      side.addEventListener("click", (e) => { const b = e.target.closest("nav button"); if (b && !b.dataset.plExt) close(); }, true);
       document.getElementById("pl-tabs")?.addEventListener("click", close, true);
       frame.addEventListener("load", async () => {
         const w = frame.contentWindow; for (let i = 0; i < 100 && !(w?.__plReady?.()); i++) await new Promise((r) => setTimeout(r, 100));
         const items = [...frame.contentDocument.querySelectorAll(".sidebar nav button")].map((b) => ({ text: b.innerText.trim(), icon: b.querySelector("svg")?.outerHTML ?? "" })).filter((x) => x.text && !SKIP_MAIN.has(norm(x.text)));
-        nav.innerHTML = "";
+        nav.querySelectorAll('[data-pl-ext="screen"]').forEach((x) => x.remove());
         for (const it of items) {
-          const b = document.createElement("button"); b.type = "button"; b.innerHTML = it.icon; b.append(document.createTextNode(it.text));
-          b.addEventListener("click", () => open(it.text, b)); nav.append(b);
+          const b = document.createElement("button"); b.type = "button"; b.dataset.plExt = "screen"; b.innerHTML = it.icon; b.append(document.createTextNode(it.text));
+          b.addEventListener("click", () => open(it.text, b)); nav.insertBefore(b, tail[0]);
         }
         const want = decodeURIComponent((/[#&]pl=([^&]+)/.exec(location.hash) || [])[1] || "");
-        const hit = want && [...nav.querySelectorAll("button")].find((b) => norm(b.innerText) === norm(want));
-        if (hit) open(want, hit);
+        const hit = want && [...nav.querySelectorAll('[data-pl-ext="screen"]')].find((b) => norm(b.innerText) === norm(want));
+        if (hit) {
+          open(want, hit);
+          // The app may return to its start page once its data loads; put the asked-for screen back if so.
+          for (const ms of [2500, 6000, 12000]) setTimeout(() => {
+            const w = frame.contentWindow;
+            if (hit.classList.contains("on") && w?.__plCurrent && norm(w.__plCurrent() || "") !== norm(want)) w.__plGo?.(want);
+          }, ms);
+        }
       });
       return true;
     };
@@ -114,4 +145,25 @@
   const run = () => { queued = false; try { hideEmpty(); scan(document.body); } catch (e) { console.warn("site add-ons", e); } };
   new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   document.addEventListener("DOMContentLoaded", run);
+  // Daily Top Picks sheets are 1080 wide; on the website they shrink to fit the screen instead of being cropped.
+  if (embedded) {
+    const fit = () => document.querySelectorAll(".daily-wrap").forEach((w) => { for (const c of w.children) { c.style.zoom = ""; const nat = c.offsetWidth; if (nat) c.style.zoom = String(Math.min(1, w.clientWidth / nat)); } });
+    let q = false; const later = () => { if (!q) { q = true; setTimeout(() => { q = false; fit(); }, 150); } };
+    new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
+    window.addEventListener("resize", later);
+  }
+  // Website on phones and tablets: no bottom tab bar; the three-line menu button sits at the top, left of the logo.
+  if (!embedded) {
+    const moveMenu = () => {
+      const bar = document.getElementById("pl-bar"), menu = document.getElementById("pl-menu");
+      if (!bar || !menu) return false;
+      if (menu.parentElement !== bar) {
+        menu.setAttribute("aria-label", "Open menu");
+        menu.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
+        menu.classList.add("pl-burger"); bar.prepend(menu);
+      }
+      return true;
+    };
+    if (!moveMenu()) { const t = setInterval(() => { if (moveMenu()) clearInterval(t); }, 200); setTimeout(() => clearInterval(t), 15000); }
+  }
 })();
