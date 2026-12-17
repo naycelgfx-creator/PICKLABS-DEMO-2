@@ -39,9 +39,16 @@
       if (!side || !main) return false;
       if (side.querySelector(".pl-merged")) return true;
       const navs = side.querySelectorAll(":scope > nav"); if (!navs.length) return false;
+      // The PickLabs half of the app starts only when one of its screens is opened (or after the first screen has had
+      // 25 seconds to load), so it no longer competes with the first screen for data.
       const frame = document.createElement("iframe");
-      frame.className = "pl-ext-frame"; frame.title = "PickLabs"; frame.src = "../main/";
+      frame.className = "pl-ext-frame"; frame.title = "PickLabs";
       main.prepend(frame);
+      let started = false;
+      const startFrame = () => { if (!started) { started = true; frame.src = "../main/"; } };
+      const ITEMS_KEY = "pl.menu.items";
+      const wantNow = /[#&]pl=/.test(location.hash);
+      if (wantNow) startFrame(); else setTimeout(startFrame, 25000);
       // One menu: the PickLabs screens go straight into LIVE's main list; Account goes at the end of Tools.
       const nav = navs[0]; nav.classList.add("pl-merged");
             const account = document.createElement("button"); account.type = "button"; account.dataset.plExt = "account";
@@ -63,10 +70,11 @@
       const tail = [...mirrors, account];
       tail.forEach((m) => nav.append(m));
       const open = async (labelText, btn) => {
+        startFrame();
         document.documentElement.classList.add("pl-ext-open");
         side.querySelectorAll("button.on").forEach((x) => { if (x !== btn && !x.dataset.plExt) x.classList.add("pl-was-on"); });
         side.querySelectorAll('[data-pl-ext="screen"]').forEach((x) => x.classList.toggle("on", x === btn));
-        const w = frame.contentWindow; for (let i = 0; i < 100 && !w?.__plGo; i++) await new Promise((r) => setTimeout(r, 100));
+        let w = frame.contentWindow; for (let i = 0; i < 300 && !(w = frame.contentWindow)?.__plGo; i++) await new Promise((r) => setTimeout(r, 100));
         await w?.__plGo?.(labelText);
         try { history.replaceState(null, "", "#pl=" + encodeURIComponent(labelText)); } catch {}
         // If the app jumps back to its start page while it finishes loading, put the chosen screen back.
@@ -81,14 +89,26 @@
       };
       side.addEventListener("click", (e) => { const b = e.target.closest("nav button"); if (b && !b.dataset.plExt) close(); }, true);
       document.getElementById("pl-tabs")?.addEventListener("click", close, true);
-      frame.addEventListener("load", async () => {
-        const w = frame.contentWindow; for (let i = 0; i < 100 && !(w?.__plReady?.()); i++) await new Promise((r) => setTimeout(r, 100));
-        const items = [...frame.contentDocument.querySelectorAll(".sidebar nav button")].map((b) => ({ text: b.innerText.trim(), icon: b.querySelector("svg")?.outerHTML ?? "" })).filter((x) => x.text && !SKIP_MAIN.has(norm(x.text)));
+      const build = (items) => {
         nav.querySelectorAll('[data-pl-ext="screen"]').forEach((x) => x.remove());
         for (const it of items) {
           const b = document.createElement("button"); b.type = "button"; b.dataset.plExt = "screen"; b.innerHTML = it.icon; b.append(document.createTextNode(it.text));
           b.addEventListener("click", () => open(it.text, b)); nav.insertBefore(b, tail[0]);
         }
+      };
+      // The menu shows at once: from the last visit (with icons), or the built-in list of screen names on a first visit.
+      const BLANK = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/></svg>';
+      let saved = null; try { saved = JSON.parse(localStorage.getItem(ITEMS_KEY) || "null"); } catch {}
+      build((Array.isArray(saved) && saved.length ? saved : ["Live Board", "Sports AI", "Precision Hub", "Today's Best", "Daily Top Picks", "Dashboard", "Teams", "Players", "Injuries & Lineups", "Performance Analytics", "Analytics Studio", "Quantitative Lab", "Model Performance", "Mathematical Audit"].map((text) => ({ text, icon: BLANK }))).filter((x) => x.text && !SKIP_MAIN.has(norm(x.text))));
+      frame.addEventListener("load", async () => {
+        if (!started) return;
+        const w = frame.contentWindow; for (let i = 0; i < 100 && !(w?.__plReady?.()); i++) await new Promise((r) => setTimeout(r, 100));
+        const items = [...frame.contentDocument.querySelectorAll(".sidebar nav button")].map((b) => ({ text: b.innerText.trim(), icon: b.querySelector("svg")?.outerHTML ?? "" })).filter((x) => x.text && !SKIP_MAIN.has(norm(x.text)));
+        if (!items.length) return;
+        try { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); } catch {}
+        const onNow = nav.querySelector('[data-pl-ext="screen"].on')?.innerText.trim();
+        build(items);
+        if (onNow) [...nav.querySelectorAll('[data-pl-ext="screen"]')].find((b) => b.innerText.trim() === onNow)?.classList.add("on");
         const want = decodeURIComponent((/[#&]pl=([^&]+)/.exec(location.hash) || [])[1] || "");
         const hit = want && [...nav.querySelectorAll('[data-pl-ext="screen"]')].find((b) => norm(b.innerText) === norm(want));
         if (hit) {
