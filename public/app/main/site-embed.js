@@ -243,6 +243,36 @@
       .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
     document.querySelectorAll("img").forEach(shrink);
   }
+  // Daily Top Picks → "Results": on the website this opens a panel with every locked day, its picks and their marks.
+  if (embedded) {
+    const read = () => { for (const k of ["pl.record.main", "pl.record"]) { try { const s = JSON.parse(localStorage.getItem(k) || "null"); if (s?.days) return s; } catch {} } return { days: {} }; };
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const MARK = { win: ["✓", "Hit"], loss: ["✕", "Missed"], push: ["=", "Push"], void: ["–", "No action"] };
+    const show = () => {
+      document.querySelector(".pl-results")?.remove();
+      const days = Object.values(read().days || {}).sort((a, b) => String(b.day).localeCompare(String(a.day)));
+      const wrap = document.createElement("div"); wrap.className = "pl-results"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", "Daily picks results");
+      let w = 0, l = 0;
+      const body = days.map((d) => {
+        const picks = [...(d.teams || []).map((t) => ({ label: `${t.pick} to win`, p: t })), ...Object.entries(d.players || {}).flatMap(([stat, arr]) => (arr || []).map((p) => ({ label: `${p.name} ${p.hitRate?.line ?? ""}+ ${stat}`, p })))];
+        let dw = 0, dl = 0;
+        const rows = picks.map(({ label, p }) => { if (p.result === "win") dw++; if (p.result === "loss") dl++; const m = MARK[p.result]; return `<li class="${p.result || "open"}"><span class="m" aria-hidden="true">${m ? m[0] : "…"}</span><span><b>${esc(label)}</b><i>${m ? m[1] : "Not final yet"}${p.actual ? " · " + esc(p.actual) : ""}</i></span></li>`; }).join("");
+        w += dw; l += dl;
+        const ds = String(d.day); const date = `${ds.slice(4, 6)}/${ds.slice(6, 8)}/${ds.slice(0, 4)}`;
+        return `<section><h3>${date} <em>${dw}-${dl}</em></h3><ul>${rows}</ul></section>`;
+      }).join("");
+      wrap.innerHTML = `<div class="box"><header><h2>Daily picks results</h2><button type="button" class="x" aria-label="Close results">Close</button></header>
+        <p class="sum">${days.length ? `Record so far: <b>${w}-${l}</b> over ${days.length} day${days.length === 1 ? "" : "s"}. A day is saved when its first game starts, and each pick is marked when its game is final.` : "No results yet. A day's picks are saved when its first game starts (this page has to be open before then), and each pick gets a check or an X when its game is final."}</p>${body}</div>`;
+      const close = () => wrap.remove();
+      wrap.addEventListener("click", (ev) => { if (ev.target === wrap || ev.target.closest(".x")) close(); });
+      wrap.addEventListener("keydown", (ev) => { if (ev.key === "Escape") close(); });
+      document.body.append(wrap); wrap.querySelector(".x").focus();
+    };
+    document.addEventListener("click", (ev) => {
+      const b = ev.target.closest?.("button"); if (!b || b.closest(".pl-results")) return;
+      if (/^\s*✓?\s*results\s*$/i.test(b.textContent || "") || /^results$/i.test((b.innerText || "").trim())) { ev.preventDefault(); ev.stopImmediatePropagation(); show(); }
+    }, true);
+  }
   // Website on phones and tablets: no bottom tab bar; the three-line menu button sits at the top, left of the logo.
   if (location.pathname.includes("/live/")) {
     const moveMenu = () => {

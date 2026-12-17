@@ -217,3 +217,18 @@ html body .p-stats { margin: 7px 8px 8px !important; }
   html body .p-photo .tlogo img { width: 24px !important; height: 24px !important; }
   html body .form-pill { height: 18px !important; font-size: 8.5px !important; padding: 0 5px !important; }
 }
+
+/* Daily picks results panel */
+.pl-results { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.72); display: grid; place-items: center; padding: 12px; }
+.pl-results .box { width: min(640px, 100%); max-height: 92vh; overflow-y: auto; background: #0b0e12; border: 1px solid rgba(163,254,0,.35); padding: 16px; color: #eef2f5; font: 14px/1.45 "Barlow", system-ui, sans-serif; }
+.pl-results header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pl-results h2 { margin: 0; font: 700 20px "Barlow Condensed", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.pl-results .x { min-height: 44px; padding: 0 16px; background: #a3fe00; color: #0b0e12; border: 0; font-weight: 700; cursor: pointer; }
+.pl-results .sum { color: #aeb7c0; } .pl-results .sum b { color: #fff; }
+.pl-results h3 { margin: 16px 0 6px; font: 700 15px "Barlow", sans-serif; display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,.12); padding-bottom: 6px; }
+.pl-results h3 em { font-style: normal; color: #a3fe00; }
+.pl-results ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pl-results li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center; }
+.pl-results li .m { display: grid; place-items: center; width: 30px; height: 30px; background: #2a323a; font-weight: 800; }
+.pl-results li.win .m { background: #5fe06a; color: #0b0e12; } .pl-results li.loss .m { background: #ff4d5e; }
+.pl-results li b { display: block; font-weight: 600; } .pl-results li i { font-style: normal; color: #9aa3ad; font-size: 12.5px; }
