@@ -578,3 +578,7 @@ button:hover .logo-mono:not(.logo-mono--on) { filter: brightness(0) invert(.9) !
 @media (max-width: 640px) { .account__list > div { grid-template-columns: 1fr; gap: 4px; } }
 
 .app-frame--full { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 30; }
+
+/* iPhone guards */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 860px) { input, select, textarea { font-size: 16px !important; } html, body { max-width: 100%; overflow-x: hidden; } }

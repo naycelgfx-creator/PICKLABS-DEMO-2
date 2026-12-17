@@ -232,3 +232,21 @@ html body .p-stats { margin: 7px 8px 8px !important; }
 .pl-results li .m { display: grid; place-items: center; width: 30px; height: 30px; background: #2a323a; font-weight: 800; }
 .pl-results li.win .m { background: #5fe06a; color: #0b0e12; } .pl-results li.loss .m { background: #ff4d5e; }
 .pl-results li b { display: block; font-weight: 600; } .pl-results li i { font-style: normal; color: #9aa3ad; font-size: 12.5px; }
+
+/* ===== iPhone guards ===== */
+html { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
+@media (max-width: 860px) {
+  /* 16px fields: iPhone Safari zooms the page in on any smaller field and leaves it zoomed */
+  input, select, textarea { font-size: 16px !important; }
+  html, body { overscroll-behavior-x: none; max-width: 100%; }
+  img, svg, video, canvas { max-width: 100%; }
+}
+/* iOS before 16.2 has no color-mix(): give the cards plain team colours instead of no background at all */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  html body .pface { background: var(--tc1) !important; }
+  html body .pinner { background: #0b0e12 !important; }
+  html body .p-photo { background: var(--tc1) !important; }
+  html body .p-numpos { background: #14181d !important; }
+  html body .p-stats { border-color: var(--tc2) !important; }
+  html body .p-stats small { color: #e8ecf1 !important; }
+}
