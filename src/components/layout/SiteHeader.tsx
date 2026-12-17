@@ -2,10 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Page } from '../../App';
 
 const NAV: { page: Page; label: string }[] = [
-    { page: 'app', label: 'PickLabs' },
-    { page: 'live', label: 'LIVE' },
-    { page: 'teams', label: 'Teams' },
-    { page: 'players', label: 'Players' },
+    { page: 'app', label: 'Back to PickLabs' },
 ];
 
 export function SiteHeader({ page, onNavigate, isAdmin, onSignOut }: { page: Page; onNavigate: (p: string) => void; isAdmin: boolean; onSignOut: () => void }) {

@@ -458,7 +458,7 @@ h1, h2, h3, h4 { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-wei
   .site-header__logo { height: 52px; }
   .site-header__account { margin-left: auto; }
   .site-header__account > .site-header__link { height: 52px; }
-  .site-header__nav { order: 3; flex: 0 0 calc(100% + 32px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid rgb(var(--border-muted)); margin: 0 -16px; }
+  .site-header__nav { order: 3; flex: 0 0 calc(100% + 32px); display: grid; grid-template-columns: 1fr; gap: 0; border-top: 1px solid rgb(var(--border-muted)); margin: 0 -16px; }
   .site-header__nav .site-header__link { height: 44px; padding: 0; text-align: center; }
   .site-menu { top: 50px; }
 }
@@ -576,3 +576,5 @@ button:hover .logo-mono:not(.logo-mono--on) { filter: brightness(0) invert(.9) !
 .account__actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
 .account__warn { margin-top: 12px; color: #F07B7F; }
 @media (max-width: 640px) { .account__list > div { grid-template-columns: 1fr; gap: 4px; } }
+
+.app-frame--full { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 30; }

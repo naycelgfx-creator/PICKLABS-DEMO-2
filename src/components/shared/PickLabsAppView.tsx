@@ -1,16 +1,8 @@
 /**
- * The real PickLabs app (the same one that ships on desktop and iPhone), shown inside the website.
- * Everything in it is computed from live ESPN data or from prices the user supplies.
+ * PickLabs LIVE with the PickLabs screens added to its sidebar (see public/app/live/site-embed.js).
+ * It fills the whole window; its own sidebar is the site's menu once you're signed in.
  */
-export function PickLabsAppView({ live = false }: { live?: boolean }) {
-    const src = live ? '/app/live/index.html' : '/app/index.html';
-    return (
-        <iframe
-            key={src}
-            src={src}
-            title={live ? 'PickLabs LIVE' : 'PickLabs'}
-            className="app-frame"
-            loading="eager"
-        />
-    );
+export function PickLabsAppView({ screen }: { screen?: string }) {
+    const src = `/app/live/index.html${screen ? `#pl=${encodeURIComponent(screen)}` : ''}`;
+    return <iframe src={src} title="PickLabs" className="app-frame app-frame--full" allow="clipboard-write; web-share" />;
 }

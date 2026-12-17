@@ -1,0 +1,80 @@
+/* picklabs.bet additions for PickLabs LIVE and the PickLabs screens shown inside it. The LIVE look itself is kept. */
+*, *::before, *::after { border-radius: 0 !important; }
+[class*="spin"], .spinner { }
+/* PickLabs screens opened from the LIVE sidebar: LIVE's sidebar is the only menu */
+html.pl-embed .sidebar { display: none !important; }
+html.pl-embed .app { grid-template-columns: 1fr !important; }
+html.pl-embed .topbar > button:first-child[aria-label*="idebar"] { display: none !important; }
+/* The PickLabs section inside LIVE's sidebar */
+.pl-ext-frame { display: none; width: 100%; border: 0; flex: 1 1 auto; min-height: 0; height: 100%; background: transparent; }
+html.pl-ext-open .pl-ext-frame { display: block; }
+html.pl-ext-open .pv-main > :not(.pl-ext-frame) { display: none !important; }
+html.pl-ext-open .pv-side nav:not(.pl-ext-nav) button.on { background: transparent !important; color: inherit !important; border-color: transparent !important; outline: none !important; box-shadow: none !important; }
+.pl-ext-nav button .pl-badge { margin-left: auto; font-size: 10px; opacity: .6; }
+@media (max-width: 860px) { html.pl-ext-open .pl-ext-frame { height: calc(100dvh - 120px); } }
+/* TV channel logos */
+.pl-tv { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; flex-wrap: wrap; }
+.pl-tv svg { height: 14px; width: auto; fill: currentColor; opacity: .85; }
+.pl-tv b { font: 600 10.5px/1 inherit; letter-spacing: .02em; padding: 3px 5px; border: 1px solid currentColor; opacity: .8; white-space: nowrap; }
+/* Tickets on Live Tracker (site-tickets.js) */
+.plt-host { padding: 16px 24px 4px; }
+.plt-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.plt-head h2 { margin: 0; font-size: 18px; }
+.plt-head span, .plt-empty { color: var(--pv-dim, #8a948e); font-size: 13px; }
+.plt-row-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 360px)); gap: 16px; align-items: start; }
+.plt { background: #0b0d10; border: 1px solid #2b343b; color: #eef2ef; font-family: 'Barlow', 'Inter', system-ui, sans-serif; }
+.plt-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #050607; border-bottom: 1px solid #2b343b; }
+.plt-brand { font: italic 800 22px/1 'Barlow Condensed', 'Barlow', sans-serif; color: #b8f23a; letter-spacing: .01em; }
+.plt-book { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.plt-hit { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 14px 16px 12px; border-bottom: 1px solid #2b343b; }
+.plt-hit strong { font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.plt-hit em { font-style: normal; color: #b8f23a; } .plt-hit em.is-bad { color: #ff4d5e; }
+.plt-dot { width: 9px; height: 9px; background: #5a646b; } .plt-dot.is-good { background: #63e06b; } .plt-dot.is-bad { background: #ff4d5e; }
+.plt-n { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a948e; }
+.plt-meter { grid-column: 1 / -1; height: 5px; background: #1f262c; width: 72%; } .plt-meter i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #b8f23a); }
+.plt-leg { display: grid; grid-template-columns: 22px 34px 1fr; gap: 10px; padding: 14px 16px 16px; border-bottom: 1px solid #2b343b; }
+.plt-st { width: 20px; height: 20px; border: 1.5px solid #5a646b; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #5a646b; margin-top: 4px; }
+.plt-st.is-won, .plt-st.is-winning { border-color: #63e06b; color: #63e06b; } .plt-st.is-lost, .plt-st.is-losing { border-color: #ff4d5e; color: #ff4d5e; }
+.plt-av { width: 32px; height: 32px; background: #1b2126; display: grid; place-items: center; overflow: hidden; font-size: 11px; font-weight: 700; }
+.plt-av img { width: 100%; height: 100%; object-fit: cover; }
+.plt-body { min-width: 0; }
+.plt-row { display: flex; justify-content: space-between; gap: 10px; } .plt-row strong { font-size: 16px; font-weight: 700; } .plt-row span { font-size: 16px; font-weight: 800; }
+.plt-type { margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a948e; }
+.plt-bar { position: relative; height: 3px; background: #2b343b; margin: 22px 0 6px; } .plt-bar i { position: absolute; left: 0; top: 0; height: 100%; background: #b8f23a; } .plt-bar.is-bad i { background: #ff4d5e; }
+.plt-bar b { position: absolute; top: -11px; transform: translateX(-50%); min-width: 24px; height: 24px; padding: 0 4px; background: #0b0d10; border: 1px solid #5a646b; display: grid; place-items: center; font-size: 10px; }
+.plt-bar span { position: absolute; right: 0; top: -8px; font-size: 12px; font-weight: 700; }
+.plt-ls { width: 100%; margin-top: 12px; font: 12px ui-monospace, Menlo, monospace; border-collapse: collapse; } .plt-ls td { padding: 3px 0; color: #cdd4cf; text-align: right; } .plt-ls td:first-child { text-align: left; } .plt-ls th { text-align: right; padding-left: 10px; }
+.plt-money { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px 16px; border-bottom: 1px solid #2b343b; }
+.plt-money div:nth-child(2) { text-align: center; } .plt-money div:nth-child(3) { text-align: right; }
+.plt-money span { display: block; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8a948e; } .plt-money b { display: block; margin-top: 4px; font-size: 18px; font-weight: 800; } .plt-money .is-good { color: #b8f23a; }
+.plt-foot { display: flex; justify-content: space-between; padding: 10px 16px; font: 11px ui-monospace, Menlo, monospace; color: #8a948e; text-transform: uppercase; }
+.plt-actions { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #2b343b; }
+.plt-actions button { background: #11151a; color: #eef2ef; border: 0; border-right: 1px solid #2b343b; padding: 10px 4px; font: 600 12px 'Barlow', sans-serif; cursor: pointer; } .plt-actions button:last-child { border-right: 0; }
+.plt-actions button:hover { background: #1b2126; } .plt-actions button:disabled { opacity: .6; }
+@media (max-width: 860px) { .plt-host { padding: 12px 16px 4px; } .plt-row-list { grid-template-columns: 1fr; } }
+/* Shot chart: one calm color family, same-size markers, no clipped labels */
+.pv-court { background: #0f1317 !important; overflow: visible !important; }
+.pv-court .zn { stroke: #0b0e11 !important; stroke-width: 3 !important; }
+.pv-court .zn.weak { fill: #24402f !important; }
+.pv-court .zn.neutral { fill: #262c33 !important; }
+.pv-court .zn.tough { fill: #46282a !important; }
+.pv-court .zn.off { fill: #171b1f !important; }
+.pv-court .zn.sel { filter: none !important; fill-opacity: 1; stroke: #b8f23a !important; stroke-width: 2 !important; }
+.pv-court .line { stroke: #0b0e11 !important; stroke-width: 3 !important; }
+.pv-court .dot circle { r: 17px; fill: #0f1317 !important; stroke-width: 1.5 !important; stroke-dasharray: none !important; }
+.pv-court .dot circle.weak { stroke: #63e06b !important; }
+.pv-court .dot circle.neutral { stroke: #8a948e !important; }
+.pv-court .dot circle.tough { stroke: #ff6b6b !important; }
+.pv-court .dot circle.none { stroke: #3a434b !important; fill: transparent !important; }
+.pv-court .dot circle.sel { stroke: #b8f23a !important; stroke-width: 3 !important; }
+.pv-court .dot text { font-size: 13px !important; font-weight: 700 !important; fill: #eef2ef !important; transform: translateY(-1px); }
+.pv-legend > span:first-child { font-size: 0 !important; } .pv-legend > span:first-child::after { content: "Points per game in each zone"; font-size: 11px; }
+.pv-legend i.weak { background: #63e06b !important; } .pv-legend i.neutral { background: #8a948e !important; } .pv-legend i.tough { background: #ff6b6b !important; }
+/* Prop history charts: flat colors, square bars, chart switcher */
+.pv-bars .bar.y { background: #5fc46a !important; } .pv-bars .bar.n { background: #e5484d !important; } .pv-bars .bar.push { background: #5a646b !important; }
+.pv-bars .bar { max-width: 40px !important; }
+.pl-chartswitch { display: inline-flex; border: 1px solid #2b343b; margin: 4px 0 8px; }
+.pl-chartswitch button { background: transparent; color: #8a948e; border: 0; border-right: 1px solid #2b343b; padding: 6px 12px; font: 600 12px inherit; cursor: pointer; }
+.pl-chartswitch button:last-child { border-right: 0; }
+.pl-chartswitch button[aria-pressed="true"] { background: #b8f23a; color: #0b1400; }
+.pl-chartalt { background: var(--pv-row, #101418); padding: 8px 4px; }

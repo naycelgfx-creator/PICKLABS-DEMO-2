@@ -9,8 +9,6 @@ import { PickLabsAppView } from './components/shared/PickLabsAppView';
 const LandingPageView = lazy(() => import('./components/landing/LandingPageView').then(m => ({ default: m.LandingPageView })));
 const AuthPage = lazy(() => import('./components/site/AuthPage').then(m => ({ default: m.AuthPage })));
 const PlansPage = lazy(() => import('./components/site/PlansPage').then(m => ({ default: m.PlansPage })));
-const TeamsDirectory = lazy(() => import('./components/directory/TeamsDirectory').then(m => ({ default: m.TeamsDirectory })));
-const PlayerDirectory = lazy(() => import('./components/directory/PlayerDirectory').then(m => ({ default: m.PlayerDirectory })));
 const AccountPage = lazy(() => import('./components/site/AccountPage').then(m => ({ default: m.AccountPage })));
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
@@ -21,7 +19,7 @@ const PATHS: Record<Page, string> = {
   app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin',
 };
 const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing']);
-const FULL_BLEED = new Set<Page>(['landing', 'login', 'create']);
+const FULL_BLEED = new Set<Page>(['landing', 'login', 'create', 'app', 'live', 'teams', 'players']);
 
 // Older page names still used inside some screens map onto the new pages.
 const LEGACY: Record<string, Page> = {
@@ -104,14 +102,14 @@ export default function App() {
           {page === 'create' && <AuthPage key="create" onNavigate={go} initialMode="create" />}
           {page === 'pricing' && (user ? <PlansPage onNavigate={go} signedIn /> : <><PublicTop onNavigate={go} /><PlansPage onNavigate={go} signedIn={false} /></>)}
           {page === 'app' && <PickLabsAppView />}
-          {page === 'live' && <PickLabsAppView live />}
-          {page === 'teams' && <div className="site-container py-8"><TeamsDirectory /></div>}
-          {page === 'players' && <div className="site-container py-8"><PlayerDirectory /></div>}
+          {page === 'live' && <PickLabsAppView />}
+          {page === 'teams' && <PickLabsAppView screen="Teams" />}
+          {page === 'players' && <PickLabsAppView screen="Players" />}
           {page === 'account' && user && <AccountPage email={user.email} onSignOut={signOut} />}
           {page === 'admin' && user && <div className="site-container py-8"><AdminPanel currentUserEmail={user.email} onClose={() => go('app')} /></div>}
         </Suspense>
       </main>
-      {!FULL_BLEED.has(page) && page !== 'app' && page !== 'live' && <SiteFooter onNavigate={go} />}
+      {!FULL_BLEED.has(page) && <SiteFooter onNavigate={go} />}
     </div>
   );
 }
