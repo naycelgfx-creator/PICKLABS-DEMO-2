@@ -154,3 +154,9 @@ html :is(*, #pl-sq), html :is(*, #pl-sq)::before, html :is(*, #pl-sq)::after { b
 html.pl-embed .dp-export { display: none !important; }
 html.pl-embed .daily-wrap { overflow: hidden !important; }
 html.pl-embed .daily-wrap > * { margin-left: auto; margin-right: auto; }
+/* Daily Top Picks players: team logo whole inside a round outline; hot-form flame glows (the one round exception, asked for) */
+html body :is(.dc-tl, #pl-x) { border-radius: 50% !important; overflow: hidden; background: #0b0e12 !important; border: 2px solid #a3fe00 !important; width: 40px !important; height: 40px !important; display: grid !important; place-items: center; box-sizing: border-box; }
+html body :is(.dc-tl, #pl-x) :is(img, .img-fallback) { width: 26px !important; height: 26px !important; object-fit: contain !important; border-radius: 0 !important; background: none !important; border: 0 !important; }
+html body .dc-form.hot { background: #ff7a1a !important; color: #fff !important; box-shadow: 0 0 10px 2px rgba(255,122,26,.85), 0 0 26px 8px rgba(255,80,0,.45) !important; animation: pl-flame 1.6s ease-in-out infinite; }
+@keyframes pl-flame { 50% { box-shadow: 0 0 16px 5px rgba(255,150,40,1), 0 0 38px 14px rgba(255,80,0,.6); } }
+@media (prefers-reduced-motion: reduce) { html body .dc-form.hot { animation: none; } }
