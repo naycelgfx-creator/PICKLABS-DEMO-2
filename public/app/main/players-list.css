@@ -30,15 +30,15 @@
 /* ── Left: photo, number, name, team, season averages ── */
 .pcard-wrap .pface:not(.back) .pinner {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
   grid-template-areas: "photo name stats" "photo meta stats";
   column-gap: 10px; align-items: center;
-  padding: 8px 10px 8px 12px;
+  padding: 12px 14px 12px 14px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--tc1, #333) 22%, transparent), transparent 70%);
 }
 .pcard-wrap .p-top { display: none; }
 .pcard-wrap .p-photo {
-  grid-area: photo; width: 52px; height: 52px; flex: none; overflow: visible; display: block; position: relative;
+  grid-area: photo; width: 104px; height: 104px; flex: none; overflow: visible; display: block; position: relative;
  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tc1, #333) 75%, #000), #07090c);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc1, #555) 80%, #fff 0%);
 }
@@ -49,9 +49,12 @@
 .pcard-wrap .p-photo > div:not(.tlogo):not(.p-form) { margin: 0 !important; width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
 .pcard-wrap .p-photo > div:not(.tlogo):not(.p-form) svg { width: 80%; height: 80%; }
 .pcard-wrap .p-photo .tlogo {
-  position: absolute; right: -4px; bottom: -4px; top: auto; width: 20px; height: 20px;
-  background: #0d1015; padding: 2px;
+  position: absolute; right: -8px; bottom: -8px; top: auto; width: 34px; height: 34px;
+  background: #0d1015; padding: 4px; box-shadow: 0 0 0 2px var(--tc1, #555), 0 2px 8px rgba(0, 0, 0, .6);
 }
+/* The site squares every corner; the team badge is the one deliberate circle. */
+html body :is(.pcard-wrap, #pl-round) .p-photo .tlogo { border-radius: 50% !important; overflow: hidden; }
+.pcard-wrap .p-photo .tlogo img { object-fit: contain !important; }
 .pcard-wrap .p-photo .tlogo img, .pcard-wrap .p-photo .tlogo > * { width: 100% !important; height: 100% !important; }
 /* The hot / steady / cold tag is shown once, on the right, next to the next opponent. */
 .pcard-wrap .p-form { display: none; }
@@ -105,8 +108,9 @@
 
 /* Phones: a little smaller. */
 @media (max-width: 900px) {
-  .pcard-wrap .pface:not(.back) .pinner { grid-template-columns: 46px minmax(0, 1fr) auto; }
-  .pcard-wrap .p-photo { width: 46px; height: 46px; }
+  .pcard-wrap .pface:not(.back) .pinner { grid-template-columns: 80px minmax(0, 1fr) auto; }
+  .pcard-wrap .p-photo { width: 80px; height: 80px; }
+  .pcard-wrap .p-photo .tlogo { width: 28px; height: 28px; padding: 3px; }
   .pcard-wrap .p-stats { grid-template-columns: repeat(3, 40px); }
   .pcard-wrap .p-stats b { font-size: 15px; }
   .pcard-wrap .p-name { font-size: 14px; }
