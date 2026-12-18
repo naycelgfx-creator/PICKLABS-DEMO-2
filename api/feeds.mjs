@@ -18,7 +18,8 @@ function normalize(e){
  const c=e.competitions?.[0],teams=list(c?.competitors),w=c?.weather||e.weather
  const scores=teams.map(t=>[str(t.team?.abbreviation),str(t.score)].join(' ')).join(' · ')
  const name=side=>str(teams.find(t=>t.homeAway===side)?.team?.displayName)
- return {home:name('home'),away:name('away'),neutral:c?.neutralSite===true,indoor:c?.venue?.indoor===true,
+ const winner=e.status?.type?.completed===true&&e.status.type.name==='STATUS_FINAL'&&teams.filter(t=>t.winner===true).length===1?str(teams.find(t=>t.winner===true)?.team?.displayName):''
+ return {winner,home:name('home'),away:name('away'),neutral:c?.neutralSite===true,indoor:c?.venue?.indoor===true,
  temp:Number.isFinite(w?.temperature)?Number(((w.temperature-32)*5/9).toFixed(1)):null,
  pregame:e.status?.type?.name==='STATUS_SCHEDULED',id:String(e.id),name:str(e.name),date:str(e.date),status:str(e.status?.type?.shortDetail),scores,venue:str(c?.venue?.fullName),
  weather:c?.venue?.indoor===true?'Indoor': [str(w?.displayValue),Number.isFinite(w?.temperature)?w.temperature+' °F':''].filter(Boolean).join(' · ')}
@@ -37,7 +38,15 @@ function details(d){
  const parts=[str(m.details),Number.isFinite(m.overUnder)?'Total '+m.overUnder:''].filter(Boolean)
  if(parts.length&&str(m.provider?.name))markets.push([str(m.provider.name),...parts].join(' · '))
  }
- return {injuries,starters:[...new Set(starters)],markets,conditions:str(d.gameInfo?.weather?.displayValue)}
+ const people=new Map()
+ function add(person,status=''){
+   const id=String(person?.id),name=str(person?.displayName)
+   if(/^\d{1,12}$/.test(id)&&name)people.set(id,{id,name,status:status||people.get(id)?.status||''})
+ }
+ for(const group of list(d.leaders))for(const cat of list(group.leaders))for(const x of list(cat.leaders))add(x.athlete)
+ for(const group of list(d.boxscore?.players))for(const cat of list(group.statistics))for(const x of list(cat.athletes))add(x.athlete)
+ for(const group of list(d.injuries))for(const x of list(group.injuries))add(x.athlete,str(x.status)||str(x.status?.name))
+ return {people:[...people.values()],injuries,starters:[...new Set(starters)],markets,conditions:str(d.gameInfo?.weather?.displayValue)}
 }
 export default async function handler(req,res){
  if(req.method!=='GET')return res.status(405).end()

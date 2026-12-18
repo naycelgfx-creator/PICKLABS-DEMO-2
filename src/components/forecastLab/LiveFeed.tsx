@@ -1,8 +1,9 @@
+import {PlayerTrends,type Person} from './PlayerTrends'
 import {draft,type Pair,type Game} from './odds'
 import {useState,useEffect} from 'react'
 
 const leagues='nba wnba nfl mlb nhl epl mls ucl laliga seriea bundesliga ligue1 nwsl wsl ligamx uel worldcup portugal eredivisie'.split(' ')
-type Feed={at:number;events:(Game & {id:string;date:string;name:string;scores:string;status:string;weather:string;venue:string})[];report:null|{pairs:Pair[];injuries:string[];starters:string[];markets:string[];conditions:string}}
+type Feed={at:number;events:(Game & {id:string;date:string;name:string;scores:string;status:string;weather:string;venue:string})[];report:null|{people:Person[];pairs:Pair[];injuries:string[];starters:string[];markets:string[];conditions:string}}
 function snapshot(key:string,value?:Feed){
   return new Promise<Feed|undefined>((resolve,reject)=>{
     const request=indexedDB.open('picklabs-feeds',1)
@@ -75,8 +76,9 @@ export function LiveFeed({csv,update}:{csv:string;update:(v:string)=>void}){
     <option value="">{feed.events.length?'Select a game':'No games returned'}</option>
     {feed.events.map(e=><option key={e.id} value={e.id}>{e.name} · {e.status}</option>)}
   </select>}
-  {game&&<><p>{game.scores} · {game.status} · {game.venue||'Venue unavailable'}</p>
+  {game&&<><p>ID {game.id} · {game.date} · {game.scores} · {game.status} · {game.venue||'Venue unavailable'}</p>
   <p>Conditions · {game.weather||report?.conditions||'Unavailable'}</p>
+  {['nba','wnba'].includes(league)&&!!report?.people?.length&&<PlayerTrends key={game.id} people={report.people} league={league}/>}
   {!!report?.pairs?.length&&feed&&<div className="space-y-2">
     <p>Two-way moneylines · Decimal prices · Verify prices and settlement rules. Source quote time unknown.</p>
     {report.pairs.map(q=><div key={q.book} className="rounded-lg bg-white/5 p-3">

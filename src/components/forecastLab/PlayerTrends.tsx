@@ -1,0 +1,51 @@
+import {useEffect,useState} from 'react'
+export type Person={id:string;name:string;status:string}
+type Row={date:string;MIN:number}&Partial<Record<'PTS'|'REB'|'AST'|'STL'|'BLK'|'TO',number>>
+const stats=['PTS','REB','AST','STL','BLK','TO'] as const
+export function PlayerTrends({league,people}:{league:string;people:Person[]}){
+ const [id,select]=useState('')
+ const [rows,setRows]=useState<Row[]>([])
+ const [line,setLine]=useState('')
+ const [metric,setMetric]=useState<typeof stats[number]>('PTS')
+ const [limit,setLimit]=useState('')
+ const [msg,note]=useState('')
+ const player=people.find(p=>p.id===id)
+ useEffect(()=>{
+   if(!id)return
+   const ctrl=new AbortController()
+   note('Loading game logs…')
+   fetch('/api/player?league='+league+'&id='+id,{signal:ctrl.signal}).then(r=>r.json()).then(data=>{
+     if(ctrl.signal.aborted)return
+     if(!Array.isArray(data.rows)||!data.rows.length)throw Error()
+     setRows(data.rows);note('')
+   }).catch(()=>{if(!ctrl.signal.aborted)note('No game log available.')})
+   return ()=>ctrl.abort()
+ },[league,id])
+ const style='p-2 bg-slate-900 rounded border border-white/15 max-w-full'
+ const sample=rows.filter(x=>x[metric]!=null)
+ const out=/^(out|inactive|suspended)$/i.test(player?.status||'')
+ return <div className="space-y-3 border-t border-white/10 pt-3">
+  <h3 className="font-semibold">Player trends · ESPN</h3>
+  <select className={style} value={id} aria-label="Reported players" onChange={e=>{select(e.target.value);setRows([]);setLimit('');setLine('');note('')}}>
+   <option value="">Choose a reported player</option>{people.map(p=><option key={p.id} value={p.id}>{p.name} {p.status}</option>)}
+  </select>
+  <p role="status">{msg}</p>
+  {player&&rows.length>0&&<>
+   <p>{player.status||'Availability unconfirmed'} · Latest appearance {rows[0].date}</p>
+   <div className="flex flex-wrap gap-2">
+    <select aria-label="Stat" className={style} value={metric} onChange={e=>{setMetric(e.target.value as typeof metric);setLine('')}}>{stats.map(s=><option key={s}>{s}</option>)}</select>
+    <label>Prop line <input className={style+' w-24'} min="0" step="0.5" type="number" value={line} onChange={e=>setLine(e.target.value)}/></label>
+    <label>Minutes scenario <input className={style+' w-24'} type="number" min="0" max="60" value={limit} onChange={e=>setLimit(e.target.value)}/></label>
+   </div>
+   {!sample.length&&<p>Stat unavailable</p>}
+   {[5,10,20].filter((n,i)=>sample.length>(i===0?0:i===1?5:10)).map(n=>{
+     const games=sample.slice(0,n),values=games.map(x=>x[metric]!),total=values.reduce((a,b)=>a+b,0),mins=games.reduce((a,b)=>a+b.MIN,0)
+     return <p key={n}>Last {games.length} · Average {(total/games.length).toFixed(2)}
+       {line!==''&&+line>=0&&' · Over '+values.filter(v=>v>+line).length+' / Under '+values.filter(v=>v<+line).length+' / Push '+values.filter(v=>v===+line).length}
+       {!out&&limit!==''&&+limit>=0&&+limit<=60&&' · Scenario '+(total/ mins * +limit).toFixed(2)}</p>
+   })}
+   <p>{out?'Unavailable status reported. Minutes projection withheld.':'Scenario uses observed production per minute. Confirm availability separately.'}</p>
+   <details><summary>Appearance history</summary>{rows.map((x,i)=><p key={i}>{x.date} · {x.MIN} min · {metric} {x[metric]??'—'}</p>)}</details>
+  </>}
+ </div>
+}

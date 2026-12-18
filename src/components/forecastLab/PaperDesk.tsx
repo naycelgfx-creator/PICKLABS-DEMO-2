@@ -53,6 +53,23 @@ export function PaperDesk({result:r}:{result:ReturnType<typeof forecast>|null}){
       setEntries(next);setNotice('Saved on this browser.')
     }catch(e){setNotice(String(e))}
   }
+  async function verify(e:Entry){
+    try{
+      const [league,team,market]=e.key.split(',')
+      if(!['nba','wnba','nhl','mlb'].includes(league)||market!=='moneyline'||!/^\d+$/.test(e.event))throw Error('Requires a two-way team moneyline and numeric ESPN game ID.')
+      for(const offset of [0,-86400000]){
+        const day=new Date(e.start+offset).toISOString().slice(0,10).replace(/-/g,'')
+        const data=await (await fetch('/api/feeds?league='+league+'&day='+day)).json()
+        const game=data.events?.find((x:{id:string})=>x.id===e.event)
+        if(!game)continue
+        if(!game.winner||![game.home,game.away].includes(team)||![game.home,game.away].includes(game.winner)||e.logged>=Date.parse(game.date)||Date.parse(game.date)!==e.start)throw Error('No matching final score and kickoff. Check manually.')
+        const outcome=game.winner===team?1:0
+        if(window.confirm(game.scores+' · Record '+(outcome?'win':'loss')+' for '+team+'?'))save(old=>old.map(x=>x.key===e.key&&x.day===e.day&&x.outcome===null?{...x,outcome}:x))
+        return
+      }
+      setNotice('Game unavailable. Check manually.')
+    }catch(err){setNotice(String(err))}
+  }
   function record(stake:number){
     if(!r)return
     save(old=>addEntry(old,{day:r.targetDate,event:game.trim(),key:r.key,p:r.probability,fair:r.fair,price:r.price,stake,
@@ -60,7 +77,7 @@ export function PaperDesk({result:r}:{result:ReturnType<typeof forecast>|null}){
   }
   return <details className={panel}>
     <summary className="cursor-pointer font-bold">Paper log · {entries.length} recorded · {stats.n} settled</summary>
-    <p>Local to this browser profile. Use a consistent event ID. Simulated stakes use a fixed 100-unit base, capped at 1 per game and 3 per UTC event day. Voids count toward the cap. Observations have zero stake.</p>
+    <p>Local to this browser profile. Use the ESPN game ID and exact UTC start for final-score checks. Simulated stakes use a fixed 100-unit base, capped at 1 per game and 3 per UTC event day. Voids count toward the cap. Observations have zero stake.</p>
     {r&&<div className="space-y-2">
       <p>{r.targetDate} · {r.key} · {entries.filter(e=>e.day===r.targetDate).reduce((a,e)=>a+e.stake,0).toFixed(2)} of 3 units used</p>
       <label>Event ID <input className={style} value={game} onChange={e=>setGame(e.target.value)}/></label>
@@ -89,6 +106,7 @@ export function PaperDesk({result:r}:{result:ReturnType<typeof forecast>|null}){
     <div className="max-h-80 overflow-y-auto">{entries.map((e,i)=><div key={i} className="border-t border-white/10 py-2 break-words">
       <p>{e.day} · {e.event} · {e.key} · {(100*e.p).toFixed(1)}% · {e.stake.toFixed(3)} units</p>
       <p>{e.outcome===null?'Pending':e.outcome===1?'Won':e.outcome===0?'Lost':'Void'}</p>
+      {e.outcome===null&&e.key.endsWith(',moneyline')&&<button className="mr-4 text-emerald-400" onClick={()=>verify(e)}>Check ESPN final</button>}
       {e.outcome===null&&([1,0,'void'] as const).map(v=><button key={v} className="mr-4 py-2 text-emerald-400" onClick={()=>{if(!window.confirm(`Record ${v===1?"win":v===0?"loss":"void"} for ${e.key}? Verify the final result first.`))return;save(old=>{
         if(Date.now()<e.start)throw Error('Wait for the event and verify the final result.')
         return old.map((row,j)=>i===j?{...row,outcome:v}:row)
