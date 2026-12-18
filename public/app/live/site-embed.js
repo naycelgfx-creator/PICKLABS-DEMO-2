@@ -280,7 +280,7 @@
     const get = () => { try { const v = localStorage.getItem(KEY); return STYLES.some(([id]) => id === v) ? v : "chrome"; } catch { return "chrome"; } };
     const apply = (id) => { document.documentElement.dataset.pcard = id; document.querySelectorAll(".pl-cardstyles [data-s]").forEach((b) => { const on = b.dataset.s === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); };
     const mount = () => {
-      document.querySelectorAll(".p-name").forEach((n) => { const long = (n.textContent || "").trim().length > 17; if (n.classList.contains("long") !== long) n.classList.toggle("long", long); });
+      document.querySelectorAll(".p-name").forEach((n) => { const long = (n.textContent || "").trim().length > 18; if (n.classList.contains("long") !== long) n.classList.toggle("long", long); });
       const first = document.querySelector(".pcard-wrap"); const have = document.querySelector(".pl-cardstyles");
       if (!first) { have?.remove(); return; }
       if (have) return;

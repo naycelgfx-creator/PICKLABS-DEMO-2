@@ -391,3 +391,46 @@ html[data-pcard] body .pface.back .p-back > .row:first-child b, html[data-pcard]
 html[data-pcard] body .p-name { overflow: hidden; white-space: nowrap; }
 html[data-pcard] body .p-name.long { white-space: normal !important; font-size: 12.5px !important; line-height: 1.02 !important; text-wrap: balance; }
 @media (max-width: 520px) { html[data-pcard] body .p-name.long { font-size: 9.5px !important; } }
+
+/* ===== Card polish: bigger cards, and everything inside scales with the card (same look at any size) ===== */
+html body .row:has(> .pcard-wrap) { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)) !important; gap: 22px !important; }
+@media (max-width: 860px) { html body .row:has(> .pcard-wrap) { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important; gap: 14px !important; } }
+@media (max-width: 520px) { html body .row:has(> .pcard-wrap) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; } }
+html body .row > .pcard-wrap { aspect-ratio: 5 / 7 !important; container-type: inline-size; max-width: 360px; justify-self: center; width: 100% !important; }
+@supports (width: 1cqw) {
+  html[data-pcard] body .pcard-wrap { --c: 5.6cqw; }
+  html[data-pcard] body .pface { padding: 2.4cqw !important; }
+  html[data-pcard] body .pface:not(.back) .pinner { grid-template-rows: 11cqw minmax(0, 1fr) 7.6cqw 14.5cqw 12cqw !important; }
+  html[data-pcard] body .p-top { padding-left: 3cqw; }
+  html[data-pcard] body .p-top span { font-size: 4.2cqw !important; padding: 1.1cqw 7cqw 1.1cqw 4cqw !important; }
+  html[data-pcard] body .p-photo { margin: .8cqw 2.4cqw 0; }
+  html[data-pcard] body .p-photo .tlogo { width: 12cqw !important; height: 12cqw !important; right: 2.4cqw !important; top: 2.4cqw !important; padding: 1.2cqw; }
+  html[data-pcard] body .p-photo .tlogo img { width: 12cqw !important; height: 12cqw !important; }
+  html[data-pcard] body .p-photo .p-form { left: 2.4cqw !important; top: 2.4cqw !important; }
+  html[data-pcard] body .p-photo .form-pill { height: 7.4cqw !important; font-size: 3.6cqw !important; padding: 0 2.6cqw !important; gap: 1.4cqw !important; }
+  html[data-pcard] body .p-team { height: 7cqw; font-size: 3.5cqw !important; margin-left: 5.5cqw !important; padding: 0 6cqw 0 4cqw !important; }
+  html[data-pcard] body .p-numpos { font-size: 6.4cqw !important; margin-left: 2.4cqw; padding: 0 4.4cqw 0 5.4cqw !important; gap: 2.6cqw !important; }
+  html[data-pcard] body .p-numpos > span + * + span { padding-left: 2.6cqw; }
+  html[data-pcard] body .p-name { font-size: 6.6cqw !important; margin-right: 2.4cqw !important; padding: 0 6cqw 0 3.6cqw !important; }
+  html[data-pcard] body .p-name.long { font-size: 5cqw !important; line-height: 1 !important; }
+  html[data-pcard] body .p-stats { margin: 1.2cqw 2.4cqw 1.6cqw 10cqw !important; padding: 0 4cqw 0 6.4cqw; gap: 2cqw; }
+  html[data-pcard] body .p-stats div { gap: 1.8cqw; }
+  html[data-pcard] body .p-stats small { font-size: 3.6cqw !important; }
+  html[data-pcard] body .p-stats b { font-size: 6cqw !important; }
+  /* back of the card: one readable sheet, sized to the card, nothing cramped */
+  html[data-pcard] body .pface.back .p-back { margin: 2.6cqw !important; height: calc(100% - 5.2cqw) !important; padding: 4.4cqw !important; font-size: 4.3cqw !important; line-height: 1.3; display: flex; flex-direction: column; gap: 2.2cqw; overflow-y: auto; }
+  html[data-pcard] body .pface.back .p-back > * { margin: 0 !important; }
+  html[data-pcard] body .pface.back .p-back .row { flex-wrap: nowrap !important; gap: 3cqw !important; align-items: center !important; }
+  html[data-pcard] body .pface.back .p-back .row > div { min-width: 0; flex: 1; }
+  html[data-pcard] body .pface.back .p-back img.headshot, html[data-pcard] body .pface.back .p-back .row > img { width: 15cqw !important; height: 15cqw !important; object-fit: cover; flex: none; }
+  html[data-pcard] body .pface.back .p-back .row b, html[data-pcard] body .pface.back .p-back .row > div > :first-child { font-size: 5.6cqw !important; line-height: 1.05 !important; display: block; white-space: normal; overflow-wrap: anywhere; }
+  html[data-pcard] body .pface.back .p-back .row .dim, html[data-pcard] body .pface.back .p-back .dim { font-size: 3.8cqw !important; }
+  html[data-pcard] body .pface.back .p-back .form-pill { height: 7.4cqw !important; font-size: 3.6cqw !important; padding: 0 2.6cqw !important; }
+  html[data-pcard] body .pface.back .p-back .pline { grid-template-columns: 15% repeat(3, minmax(0, 1fr)) !important; gap: 1.6cqw !important; font-size: 4.2cqw !important; align-items: baseline !important; }
+  html[data-pcard] body .pface.back .p-back .pline b { font-size: 5.4cqw !important; }
+  html[data-pcard] body .pface.back .p-back .pline span { white-space: nowrap; }
+  html[data-pcard] body .pface.back .p-back small, html[data-pcard] body .pface.back .p-back .label { font-size: 3.4cqw !important; letter-spacing: .08em !important; }
+  html[data-pcard] body .pface.back .p-back .spark { height: 11cqw !important; }
+}
+/* the style picker sits on the team line as one tidy row */
+.pl-cardstyles { padding: 10px 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.02); }
