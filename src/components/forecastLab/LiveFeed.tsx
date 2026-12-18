@@ -78,7 +78,7 @@ export function LiveFeed({csv,update}:{csv:string;update:(v:string)=>void}){
   </select>}
   {game&&<><p>ID {game.id} · {game.date} · {game.scores} · {game.status} · {game.venue||'Venue unavailable'}</p>
   <p>Conditions · {game.weather||report?.conditions||'Unavailable'}</p>
-  {!!report?.people?.length&&<PlayerTrends key={game.id} people={report.people} league={league}/>}
+  {!!report?.people?.length&&<PlayerTrends start={game.date} key={game.id} people={report.people} league={league}/>}
   {!!report?.pairs?.length&&feed&&<div className="space-y-2">
     <p>Two-way moneylines · Decimal prices · Verify prices and settlement rules. Source quote time unknown.</p>
     {report.pairs.map(q=><div key={q.book} className="rounded-lg bg-white/5 p-3">

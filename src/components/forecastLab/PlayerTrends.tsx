@@ -1,9 +1,13 @@
+import {StatEstimate} from './StatEstimate'
 import {useEffect,useState} from 'react'
 export type Person={id:string;name:string;status:string}
 type Row={date:string;MIN:number;[key:string]:string|number}
-export function PlayerTrends({league,people}:{league:string;people:Person[]}){
+export function PlayerTrends({league,people,start}:{league:string;people:Person[];start:string}){
  const [id,select]=useState('')
- const [rows,setRows]=useState<Row[]>([])
+ const [logs,setRows]=useState<Row[]>([])
+ const kickoff=Date.parse(start)
+ const cutoff=new Date(Number.isFinite(kickoff)?Math.min(Date.now(),kickoff):0).toISOString().slice(0,10)
+ const rows=logs.filter(r=>r.date<cutoff)
  const [line,setLine]=useState('')
  const [metric,setMetric]=useState('PTS')
  const basketball=['nba','wnba'].includes(league)
@@ -26,14 +30,16 @@ export function PlayerTrends({league,people}:{league:string;people:Person[]}){
  },[league,id])
  const style='p-2 bg-slate-900 rounded border border-white/15 max-w-full'
  const sample=rows.filter(x=>x[metric]!=null)
- const out=/^(out|inactive|suspended)$/i.test(player?.status||'')
+ const out=!!player?.status&&!/^(active|available|healthy)$/i.test(player.status)
  return <div className="space-y-3 border-t border-white/10 pt-3">
   <h3 className="font-semibold">Player trends · ESPN</h3>
   <select className={style} value={id} aria-label="Reported players" onChange={e=>{select(e.target.value);setRows([]);setLimit('');setLine('');note('')}}>
    <option value="">Choose a reported player</option>{people.map(p=><option key={p.id} value={p.id}>{p.name} {p.status}</option>)}
   </select>
   <p role="status">{msg}</p>
+  {player&&logs.length>0&&!rows.length&&<p>No appearances available before this game.</p>}
   {player&&rows.length>0&&<>
+   <StatEstimate key={JSON.stringify([id,metric,line])} metric={metric} line={line} rows={sample} status={player.status} upcoming={kickoff>Date.now()}/>
    <p>{player.status||'Availability unconfirmed'} · Latest appearance {rows[0].date}</p>
    <div className="flex flex-wrap gap-2">
     <select aria-label="Stat" className={style} value={metric} onChange={e=>{setMetric(e.target.value as typeof metric);setLine('')}}>{stats.map(s=><option key={s}>{s}</option>)}</select>
@@ -47,7 +53,7 @@ export function PlayerTrends({league,people}:{league:string;people:Person[]}){
        {line!==''&&Number.isFinite(+line)&&' · Over '+values.filter(v=>v>+line).length+' / Under '+values.filter(v=>v<+line).length+' / Push '+values.filter(v=>v===+line).length}
        {basketball&&!out&&limit!==''&&+limit>=0&&+limit<=60&&' · Scenario '+(total/ mins * +limit).toFixed(2)}</p>
    })}
-   <p>Latest available logs can include games after the selected event. Use for current research only. Missing stats are excluded. Enter a line from your book.</p>
+   <p>Only appearances before {cutoff} UTC are included. Missing stats are excluded. Enter a line from your book.</p>
    {basketball&&<p>{out?'Unavailable status reported. Minutes projection withheld.':'Scenario uses observed production per minute. Confirm availability separately.'}</p>}
    <details><summary>Appearance history</summary>{rows.map((x,i)=><p key={i}>{x.date} · {basketball&&x.MIN+" min · "} {metric} {x[metric]??'—'}</p>)}</details>
   </>}
