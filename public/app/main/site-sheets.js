@@ -1,79 +1,73 @@
 "use strict";
-// "Download today's sheet" on the website's Daily Top Picks page (picklabs.bet).
-// Draws the free pick, the VIP card, today by sport and the player projections as a PNG or JPEG in this browser,
-// from the same daily card the page shows. Needs sheets.js (window.PLSheets). Nothing is uploaded anywhere.
+// Quick downloads on the website's Daily Top Picks page (picklabs.bet).
+// Every picture here is made by the page's own sheet exporter, so it has the original Daily Top Picks layout and
+// theme. This file only presses the exporter's buttons for you, and for two extra sheets (the free pick and the
+// player projections) it shows just that part of the Top picks sheet while the exporter takes its picture.
 (() => {
-  const Sh = window.PLSheets; if (!Sh) return;
-  const NAME = { nba: "NBA", wnba: "WNBA", nhl: "NHL", nfl: "NFL", mlb: "MLB", ncaaf: "NCAA Football", ncaamb: "NCAA Men's Basketball", ncaawb: "NCAA Women's Basketball", epl: "Premier League", ucl: "Champions League", laliga: "LaLiga", bundesliga: "Bundesliga", seriea: "Serie A", ligue1: "Ligue 1", mls: "MLS", ligamx: "Liga MX" };
-  const SHORT = { ncaaf: "NCAAF", ncaamb: "NCAAM", ncaawb: "NCAAW" };
-  const STAT = { PTS: "Points", REB: "Rebounds", AST: "Assists", "3PM": "3-pointers" };
-  const short = (id) => SHORT[id] ?? String(NAME[id] ?? id).toUpperCase();
-  const pct = (p) => `${Math.round(p * 100)}%`;
-  const ml = (n) => (n === undefined || n === null || !Number.isFinite(Number(n)) ? "–" : `${n > 0 ? "+" : ""}${Math.round(n)}`);
-  const clock = (iso) => { const d = new Date(iso); return Number.isNaN(+d) ? "" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
-  const niceDay = (d) => new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T12:00:00`).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
-  const why = (f) => String(typeof f === "string" ? f : f?.text ?? f?.label ?? "").replace(/^PickLabs engine [^:]+:\s*/, "").split(/;\s+/)[0].replace(/\s*\[[^\]]+\]\s*\.?$/, "");
-  const unwrap = (r) => (r && typeof r === "object" && "ok" in r ? (r.ok ? r.data : null) : r);
-  let kind = "free", fmt = "png", note = () => undefined;
-  const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timed out")), ms))]);
+  const css = document.createElement("style");
+  css.textContent = `
+html.pl-v-free .daily-card>.dc-team~.dc-team,html.pl-v-free .daily-card>.dc-team~.dc-sec,html.pl-v-free .daily-card>.dc-grid3,html.pl-v-free .daily-card>.dc-two{display:none!important}
+html.pl-v-free .daily-card>.dc-head+.dc-sec{font-size:0!important}html.pl-v-free .daily-card>.dc-head+.dc-sec::after{content:"FREE PICK OF THE DAY";font-size:15px}
+html.pl-v-props .daily-card>.dc-team,html.pl-v-props .daily-card>.dc-head+.dc-sec{display:none!important}
+.pl-quick h3{margin:0;font-size:12px;letter-spacing:.14em;font-weight:800;text-transform:uppercase;opacity:.75}
+.pl-quick .pl-q-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pl-quick .pl-q-msg{margin:0;min-height:18px;font-size:13px;opacity:.85}
+.pl-quick button[aria-pressed="true"]{outline:2px solid #a3fe00;outline-offset:-2px}`;
+  document.head.append(css);
 
-  async function sports(day, card) {
-    const out = [];
-    await Promise.all(Object.keys(NAME).map(async (id) => {
-      try {
-        const games = await within(window.edgeline.scores.get(id, day).then(unwrap), 15000);
-        if (!(games ?? []).some((g) => g.state === "pre" || g.state === "in")) return;
-        note(`Getting ${NAME[id]} picks…`);
-        const preds = await within(window.edgeline.model.predictions(id, day).then(unwrap), 45000);
-        const byId = new Map((games ?? []).map((g) => [g.id, g])), rows = [];
-        for (let p of preds ?? []) {
-          const g = byId.get(p.gameId), me = g?.competitors?.find((c) => c.name === p.pick), other = g?.competitors?.find((c) => c !== me);
-          if (!me || !other || !Number.isFinite(p.pickProb)) continue;
-          // A game that is on today's card shows the card's own number, so two sheets never disagree about one pick.
-          const onCard = card.get(`${id}:${p.gameId}:${p.pick}`); if (Number.isFinite(onCard)) p = { ...p, pickProb: onCard };
-          rows.push({ prob: p.pickProb, low: String(p.dataConfidence ?? "").toLowerCase() === "low", top: `${short(id)} · ${clock(g.startTime)}`, name: p.pick, sub: `${me.homeAway === "home" ? "vs" : "@"} ${other.name}${me.record ? ` · ${me.record}` : ""}`, value: pct(p.pickProb), unit: "WIN PROB", img: me.logo });
-        }
-        const good = rows.filter((x) => !x.low);
-        if (rows.length) out.push({ id, label: `${NAME[id]} · top model picks`, cards: (good.length ? good : rows).sort((a, b) => b.prob - a.prob).slice(0, 4) });
-      } catch { /* a league that does not answer is left off the sheet */ }
-    }));
-    const order = Object.keys(NAME); return out.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const KNOWN = ["This page", "All Top picks", "Choose sports", "Everything", "PDF", "PNG", "JPEG"];
+  const box = () => document.querySelector(".dp-export:not(.pl-quick)");
+  const btn = (t) => [...(box()?.querySelectorAll("button") ?? [])].find((b) => b.textContent.trim() === t);
+  const saveBtn = () => box()?.querySelector("button.primary");
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const building = () => /building/i.test(document.querySelector(".dp-sports")?.textContent ?? "");
+  let fmt = "PNG", busy = false;
+
+  /** Runs the page's own exporter once. `variant` shows only part of the Top picks sheet; `rename` renames the files. */
+  async function run(scope, { variant, rename, pick } = {}) {
+    const P = HTMLAnchorElement.prototype, orig = P.click; let saved = 0;
+    const was = [...box().querySelectorAll("button.on")].map((b) => b.textContent.trim()).filter((t) => KNOWN.includes(t));
+    try {
+      if (variant) { [...(document.querySelector(".dp-sports")?.querySelectorAll("button") ?? [])].find((b) => /^top picks/i.test(b.textContent.trim()))?.click(); await sleep(350); document.querySelector(".dp-pages button")?.click(); await sleep(350); document.documentElement.classList.add(`pl-v-${variant}`); }
+      btn(scope)?.click(); await sleep(250); btn(fmt)?.click(); await sleep(250);
+      if (pick) { await pick(); await sleep(250); }
+      const s = saveBtn(), n = Number((s?.textContent.match(/Save (\d+)/) ?? [])[1] ?? 0);
+      if (!s || !n) throw new Error(scope === "Choose sports" ? "there are no sport sheets to save yet" : "there is nothing to save yet");
+      P.click = function (...a) { if (this.download) { saved++; if (rename) this.download = rename(this.download, saved); } return orig.apply(this, a); };
+      s.click(); await sleep(400);
+      for (let i = 0; i < 1500; i++) { const b = saveBtn(); if (b && !b.disabled && !/saving/i.test(b.textContent)) break; await sleep(400); }
+      await sleep(300); return saved;
+    } finally {
+      P.click = orig; if (variant) document.documentElement.classList.remove(`pl-v-${variant}`);
+      for (const t of was) btn(t)?.click();
+    }
   }
-  async function data() {
-    const r = await window.edgeline.center.daily(); const c = unwrap(r);
-    if (!c || !Array.isArray(c.teams)) throw new Error(r?.error || "Today's card has not loaded yet.");
-    const teams = c.teams.map((t) => ({ lg: short(t.leagueId), time: clock(t.start), pick: t.pick, sub: `${t.atHome ? "vs" : "@"} ${t.opp}${t.record ? ` · ${t.record}` : ""}`, prob: pct(t.prob), why: t.factors?.[0] ? why(t.factors[0]) : "", ml: ml(t.fairML), spread: t.fairSpread === undefined ? "–" : t.fairSpread === 0 ? "PK" : `${t.fairSpread > 0 ? "+" : ""}${t.fairSpread}`, total: String(t.projTotal ?? "–"), logo: t.pickLogo }));
-    const players = Object.keys(STAT).filter((k) => (c.players?.[k] ?? []).length).map((k) => ({ label: `${STAT[k]} · NBA`, cards: c.players[k].map((p) => ({ top: p.team, name: p.name, sub: `${p.hitRate.line}+ in ${p.hitRate.hits} of ${p.hitRate.games} games · ${p.home ? "vs" : "@"} ${String(p.opp).split(" ").pop()}`, value: p.projection.toFixed(1), unit: `PROJ ${k}`, img: p.headshot, badge: p.teamLogo, round: true })) }));
-    return { date: c.date, sheet: { dateLabel: niceDay(c.date), sub: c.locked ? "Picks locked · results as games end" : "Today's card · locks at first game", mark: "../icons/mark-192.png", teams, players, sports: kind === "sports" ? await sports(c.date, new Map(c.teams.map((t) => [`${t.leagueId}:${t.gameId}:${t.pick}`, t.prob]))) : [] } };
-  }
+  const named = (label) => (old) => old.replace(/Daily-Top-Picks/i, label).replace(/-top(\.\w+)$/i, "$1");
+  const free = () => run("This page", { variant: "free", rename: named("Free-Pick") });
+  const props = () => run("This page", { variant: "props", rename: named("Player-Projections") });
+  const vip = () => run("All Top picks", { rename: (old) => old.replace(/Daily-Top-Picks/i, "VIP-Full-Card") });
+  const sports = () => run("Choose sports", { rename: (old) => old.replace(/Daily-Top-Picks/i, "By-Sport"), pick: async () => { for (const b of box().querySelectorAll("button")) { const t = b.textContent.trim(); if (KNOWN.includes(t) || b.classList.contains("primary")) continue; if (/^top picks$/i.test(t) === b.classList.contains("on")) b.click(); } } });
+  const everything = async () => (await run("Everything")) + (await free()) + (await props());
+
   function panel() {
-    const el = document.createElement("section"); el.className = "pl-sheets"; el.setAttribute("aria-label", "Download today's sheet");
-    el.innerHTML = `<h2>Download today's sheet</h2><p>A picture of today's card for Discord or anywhere else. High quality: 2160 pixels wide.</p>
-      <div class="pl-sheets-row"><label>Sheet <select data-k>${Sh.KINDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
-      <label>File type <select data-f><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>
-      <button type="button" data-go>Download sheet</button></div><p class="pl-sheets-msg" role="status" aria-live="polite"></p>`;
-    const msg = el.querySelector(".pl-sheets-msg"), go = el.querySelector("[data-go]");
-    el.querySelector("[data-k]").addEventListener("change", (e) => { kind = e.target.value; });
-    el.querySelector("[data-f]").addEventListener("change", (e) => { fmt = e.target.value; });
-    go.addEventListener("click", async () => {
-      go.disabled = true; msg.textContent = kind === "sports" ? "Making the sheet. Collecting every sport can take up to a minute…" : "Making the sheet…"; note = (t) => { msg.textContent = t; };
+    const el = document.createElement("section"); el.className = "dp-export pl-quick"; el.setAttribute("aria-label", "Quick downloads");
+    el.innerHTML = `<h3>Quick downloads</h3>
+      <div class="pl-q-row" role="group" aria-label="File type"><button type="button" class="btn sm" data-f="PNG" aria-pressed="true">PNG</button><button type="button" class="btn sm" data-f="JPEG" aria-pressed="false">JPEG</button></div>
+      <div class="pl-q-row"><button type="button" class="btn primary" data-a="all">Download all picks</button><button type="button" class="btn sm" data-a="free">Free pick</button><button type="button" class="btn sm" data-a="vip">VIP full card</button><button type="button" class="btn sm" data-a="sports">Today by sport</button><button type="button" class="btn sm" data-a="props">Player projections</button></div>
+      <p class="pl-q-msg" role="status" aria-live="polite">Saves pictures of today's sheets in the Daily Top Picks design, one file per sheet, at 3× resolution.</p>`;
+    const msg = el.querySelector(".pl-q-msg");
+    el.addEventListener("click", async (e) => {
+      const f = e.target.closest("[data-f]"); if (f) { fmt = f.dataset.f; el.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(b === f))); return; }
+      const a = e.target.closest("[data-a]"); if (!a || busy) return;
+      const act = a.dataset.a, wait = building() && (act === "all" || act === "sports");
+      busy = true; el.querySelectorAll("[data-a]").forEach((b) => { b.disabled = true; });
+      msg.textContent = `Making the ${fmt} files. Your browser may ask to allow several downloads; choose Allow.`;
       try {
-        const d = await data(), { canvas, missing, width, height } = await Sh.draw(kind, d.sheet, { scale: 2 });
-        const file = await Sh.toFile(canvas, `picklabs-${kind}-${d.date}`, fmt), how = await Sh.save(file, false);
-        msg.textContent = `${how === "shared" ? "Shared" : "Downloaded"} ${file.name}, ${width} by ${height} pixels.${missing ? ` ${missing} picture${missing === 1 ? "" : "s"} could not be loaded and show initials instead.` : ""}`;
-      } catch (e) { msg.textContent = `Couldn't make the sheet: ${e.message}`; }
-      finally { go.disabled = false; }
+        const n = await ({ all: everything, free, vip, sports, props })[act]();
+        msg.textContent = `Saved ${n} ${fmt} file${n === 1 ? "" : "s"} to your Downloads folder.${wait ? " The sport sheets were still being built, so some sports may be missing. Press it again in a minute to get the rest." : ""}`;
+      } catch (err) { msg.textContent = `Couldn't save: ${err.message}.${building() ? " The sport sheets are still being built; try again in a minute." : ""}`; }
+      finally { busy = false; el.querySelectorAll("[data-a]").forEach((b) => { b.disabled = false; }); }
     });
     return el;
   }
-  const css = document.createElement("style");
-  css.textContent = `.pl-sheets{max-width:1080px;margin:0 auto 18px;padding:16px 18px;background:#0f1215;border:1px solid #222a30;border-radius:14px;color:#eef2ef;font:14px/1.4 Barlow,-apple-system,system-ui,sans-serif}
-.pl-sheets h2{margin:0 0 4px;font:800 20px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em}.pl-sheets p{margin:0 0 12px;color:#9aa59e}
-.pl-sheets-row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.pl-sheets label{display:grid;gap:4px;font-size:12px;font-weight:700;color:#9aa59e;text-transform:uppercase;letter-spacing:.08em}
-.pl-sheets select{min-height:40px;min-width:190px;padding:0 10px;background:#151a1e;color:#eef2ef;border:1px solid #2e383f;border-radius:10px;font:600 15px Barlow,system-ui,sans-serif}
-.pl-sheets button{min-height:40px;padding:0 18px;background:#b8f23a;color:#07080a;border:0;border-radius:10px;font:800 15px Barlow,system-ui,sans-serif;cursor:pointer}.pl-sheets button[disabled]{opacity:.5}
-.pl-sheets select:focus-visible,.pl-sheets button:focus-visible{outline:3px solid #fff;outline-offset:2px}.pl-sheets-msg{margin:12px 0 0!important;min-height:20px}`;
-  document.head.append(css);
-  const mount = () => { const wrap = document.querySelector(".daily-wrap"); if (!wrap) return; if (!wrap.parentElement.querySelector(":scope > .pl-sheets")) wrap.before(panel()); };
-  setInterval(mount, 1500);
+  setInterval(() => { const ex = box(); if (ex && !ex.parentElement.querySelector(":scope > .pl-quick")) ex.after(panel()); }, 1500);
 })();
