@@ -7,7 +7,7 @@
   const css = document.createElement("style");
   css.textContent = `
 html.pl-v-free .daily-card>.dc-team~.dc-team,html.pl-v-free .daily-card>.dc-team~.dc-sec,html.pl-v-free .daily-card>.dc-grid3,html.pl-v-free .daily-card>.dc-two{display:none!important}
-html.pl-v-free .daily-card>.dc-head+.dc-sec{font-size:0!important}html.pl-v-free .daily-card>.dc-head+.dc-sec::after{content:"FREE PICK OF THE DAY";font-size:15px}
+html.pl-v-free .daily-card>.dc-head+.dc-sec{visibility:hidden!important;position:relative}html.pl-v-free .daily-card>.dc-head+.dc-sec .bar{visibility:visible!important}html.pl-v-free .daily-card>.dc-head+.dc-sec::after{content:"FREE PICK OF THE DAY";visibility:visible;position:absolute;left:46px;top:0;white-space:nowrap}
 html.pl-v-props .daily-card>.dc-team,html.pl-v-props .daily-card>.dc-head+.dc-sec{display:none!important}
 .pl-quick h3{margin:0;font-size:12px;letter-spacing:.14em;font-weight:800;text-transform:uppercase;opacity:.75}
 .pl-quick .pl-q-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pl-quick .pl-q-msg{margin:0;min-height:18px;font-size:13px;opacity:.85}
