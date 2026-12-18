@@ -14,17 +14,23 @@
   const niceDay = (d) => new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T12:00:00`).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
   const why = (f) => String(typeof f === "string" ? f : f?.text ?? f?.label ?? "").replace(/^PickLabs engine [^:]+:\s*/, "").split(/;\s+/)[0].replace(/\s*\[[^\]]+\]\s*\.?$/, "");
   const unwrap = (r) => (r && typeof r === "object" && "ok" in r ? (r.ok ? r.data : null) : r);
-  let kind = "free", fmt = "png";
+  let kind = "free", fmt = "png", note = () => undefined;
+  const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timed out")), ms))]);
 
-  async function sports(day) {
+  async function sports(day, card) {
     const out = [];
     await Promise.all(Object.keys(NAME).map(async (id) => {
       try {
-        const [preds, games] = await Promise.all([window.edgeline.model.predictions(id, day).then(unwrap), window.edgeline.scores.get(id, day).then(unwrap)]);
+        const games = await within(window.edgeline.scores.get(id, day).then(unwrap), 15000);
+        if (!(games ?? []).some((g) => g.state === "pre" || g.state === "in")) return;
+        note(`Getting ${NAME[id]} picks…`);
+        const preds = await within(window.edgeline.model.predictions(id, day).then(unwrap), 45000);
         const byId = new Map((games ?? []).map((g) => [g.id, g])), rows = [];
-        for (const p of preds ?? []) {
+        for (let p of preds ?? []) {
           const g = byId.get(p.gameId), me = g?.competitors?.find((c) => c.name === p.pick), other = g?.competitors?.find((c) => c !== me);
           if (!me || !other || !Number.isFinite(p.pickProb)) continue;
+          // A game that is on today's card shows the card's own number, so two sheets never disagree about one pick.
+          const onCard = card.get(`${id}:${p.gameId}:${p.pick}`); if (Number.isFinite(onCard)) p = { ...p, pickProb: onCard };
           rows.push({ prob: p.pickProb, low: String(p.dataConfidence ?? "").toLowerCase() === "low", top: `${short(id)} · ${clock(g.startTime)}`, name: p.pick, sub: `${me.homeAway === "home" ? "vs" : "@"} ${other.name}${me.record ? ` · ${me.record}` : ""}`, value: pct(p.pickProb), unit: "WIN PROB", img: me.logo });
         }
         const good = rows.filter((x) => !x.low);
@@ -38,7 +44,7 @@
     if (!c || !Array.isArray(c.teams)) throw new Error(r?.error || "Today's card has not loaded yet.");
     const teams = c.teams.map((t) => ({ lg: short(t.leagueId), time: clock(t.start), pick: t.pick, sub: `${t.atHome ? "vs" : "@"} ${t.opp}${t.record ? ` · ${t.record}` : ""}`, prob: pct(t.prob), why: t.factors?.[0] ? why(t.factors[0]) : "", ml: ml(t.fairML), spread: t.fairSpread === undefined ? "–" : t.fairSpread === 0 ? "PK" : `${t.fairSpread > 0 ? "+" : ""}${t.fairSpread}`, total: String(t.projTotal ?? "–"), logo: t.pickLogo }));
     const players = Object.keys(STAT).filter((k) => (c.players?.[k] ?? []).length).map((k) => ({ label: `${STAT[k]} · NBA`, cards: c.players[k].map((p) => ({ top: p.team, name: p.name, sub: `${p.hitRate.line}+ in ${p.hitRate.hits} of ${p.hitRate.games} games · ${p.home ? "vs" : "@"} ${String(p.opp).split(" ").pop()}`, value: p.projection.toFixed(1), unit: `PROJ ${k}`, img: p.headshot, badge: p.teamLogo, round: true })) }));
-    return { date: c.date, sheet: { dateLabel: niceDay(c.date), sub: c.locked ? "Picks locked · results as games end" : "Today's card · locks at first game", mark: "../icons/mark-192.png", teams, players, sports: kind === "sports" ? await sports(c.date) : [] } };
+    return { date: c.date, sheet: { dateLabel: niceDay(c.date), sub: c.locked ? "Picks locked · results as games end" : "Today's card · locks at first game", mark: "../icons/mark-192.png", teams, players, sports: kind === "sports" ? await sports(c.date, new Map(c.teams.map((t) => [`${t.leagueId}:${t.gameId}:${t.pick}`, t.prob]))) : [] } };
   }
   function panel() {
     const el = document.createElement("section"); el.className = "pl-sheets"; el.setAttribute("aria-label", "Download today's sheet");
@@ -50,7 +56,7 @@
     el.querySelector("[data-k]").addEventListener("change", (e) => { kind = e.target.value; });
     el.querySelector("[data-f]").addEventListener("change", (e) => { fmt = e.target.value; });
     go.addEventListener("click", async () => {
-      go.disabled = true; msg.textContent = "Making the sheet…";
+      go.disabled = true; msg.textContent = kind === "sports" ? "Making the sheet. Collecting every sport can take up to a minute…" : "Making the sheet…"; note = (t) => { msg.textContent = t; };
       try {
         const d = await data(), { canvas, missing, width, height } = await Sh.draw(kind, d.sheet, { scale: 2 });
         const file = await Sh.toFile(canvas, `picklabs-${kind}-${d.date}`, fmt), how = await Sh.save(file, false);
