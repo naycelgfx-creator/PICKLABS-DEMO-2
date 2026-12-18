@@ -6,16 +6,17 @@ import { SiteFooter } from './components/layout/SiteFooter';
 import { PickLabsAppView } from './components/shared/PickLabsAppView';
 
 // Every page loads only when it is opened, so the first visit downloads as little as possible.
+const ForecastLab = lazy(() => import('./components/forecastLab/PopularBetsView').then(m => ({ default: m.PopularBetsView })));
 const LandingPageView = lazy(() => import('./components/landing/LandingPageView').then(m => ({ default: m.LandingPageView })));
 const AuthPage = lazy(() => import('./components/site/AuthPage').then(m => ({ default: m.AuthPage })));
 const PlansPage = lazy(() => import('./components/site/PlansPage').then(m => ({ default: m.PlansPage })));
 const AccountPage = lazy(() => import('./components/site/AccountPage').then(m => ({ default: m.AccountPage })));
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
-export type Page = 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin';
+export type Page = 'forecast' | 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin';
 
 const PATHS: Record<Page, string> = {
-  landing: '/', login: '/login', create: '/signup', pricing: '/pricing',
+  forecast: '/forecast', landing: '/', login: '/login', create: '/signup', pricing: '/pricing',
   app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin',
 };
 const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing']);
@@ -85,7 +86,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const titles: Partial<Record<Page, string>> = { app: 'PickLabs', live: 'PickLabs LIVE', teams: 'Teams', players: 'Players', account: 'Account', login: 'Log in', create: 'Create account', pricing: 'Plans' };
+    const titles: Partial<Record<Page, string>> = { forecast: 'Forecast Lab', app: 'PickLabs', live: 'PickLabs LIVE', teams: 'Teams', players: 'Players', account: 'Account', login: 'Log in', create: 'Create account', pricing: 'Plans' };
     document.title = page === 'app' ? 'PickLabs' : titles[page] ? `${titles[page]} · PickLabs` : 'PickLabs · Sports research on real data';
   }, [page]);
 
@@ -101,6 +102,7 @@ export default function App() {
           {page === 'login' && <AuthPage key="signin" onNavigate={go} initialMode="signin" />}
           {page === 'create' && <AuthPage key="create" onNavigate={go} initialMode="create" />}
           {page === 'pricing' && (user ? <PlansPage onNavigate={go} signedIn /> : <><PublicTop onNavigate={go} /><PlansPage onNavigate={go} signedIn={false} /></>)}
+          {page === 'forecast' && <ForecastLab />}
           {page === 'app' && <PickLabsAppView />}
           {page === 'live' && <PickLabsAppView />}
           {page === 'teams' && <PickLabsAppView screen="Teams" />}

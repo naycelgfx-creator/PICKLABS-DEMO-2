@@ -67,7 +67,11 @@
         other.classList.add("pl-folded");
       }
       side.querySelectorAll(".pv-navlbl").forEach((l) => l.classList.add("pl-folded"));
-      const tail = [...mirrors, account];
+      const forecast = document.createElement("button");
+      forecast.type = "button"; forecast.dataset.plExt = "forecast";
+      forecast.textContent = "Forecast Lab";
+      forecast.addEventListener("click", () => { window.top.location.href = "/forecast"; });
+      const tail = [...mirrors, forecast, account];
       tail.forEach((m) => nav.append(m));
       const open = async (labelText, btn) => {
         startFrame();
