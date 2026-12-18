@@ -33,7 +33,8 @@ html.pl-embed .dp-export.pl-quick{display:flex!important}
       if (pick) { await pick(); await sleep(250); }
       const s = saveBtn(), n = Number((s?.textContent.match(/Save (\d+)/) ?? [])[1] ?? 0);
       if (!s || !n) throw new Error(scope === "Choose sports" ? "there are no sport sheets to save yet" : "there is nothing to save yet");
-      P.click = function (...a) { if (this.download) { saved++; if (rename) this.download = rename(this.download, saved); } return orig.apply(this, a); };
+      P.click = function (...a) { if (this.download) { saved++; if (rename) this.download = rename(this.download, saved); if (n > 1) note(`Saved ${saved} of ${n} sheets. Keep this page open.`); } return orig.apply(this, a); };
+      if (n > 1) note(`Making ${n} sheets. This is every page, so it can take a while. Keep this page open.`);
       s.click(); await sleep(400);
       for (let i = 0; i < 1500; i++) { const b = saveBtn(); if (b && !b.disabled && !/saving/i.test(b.textContent)) break; await sleep(400); }
       await sleep(300); return saved;
@@ -46,30 +47,17 @@ html.pl-embed .dp-export.pl-quick{display:flex!important}
   const free = () => run("This page", { variant: "free", rename: named("Free-Pick") });
   const props = () => run("This page", { variant: "props", rename: named("Player-Projections") });
   const vip = () => run("All Top picks", { rename: (old) => old.replace(/Daily-Top-Picks/i, "VIP-Full-Card") });
-  const tabs = () => [...(document.querySelector(".dp-sports")?.querySelectorAll("button") ?? [])];
-  /** One sheet per sport: each sport's first page (its team picks), saved with the page's own exporter. */
-  async function sports() {
-    const labels = tabs().map((b) => b.textContent.trim()).filter((t) => !/^top picks/i.test(t));
-    if (!labels.length) throw new Error("there are no sport sheets to save yet");
-    let n = 0;
-    try {
-      for (const [i, label] of labels.entries()) {
-        const b = tabs().find((x) => x.textContent.trim() === label); if (!b) continue;
-        note(`Saving ${label.replace(/\d+$/, "")} (${i + 1} of ${labels.length})…`);
-        b.click(); await sleep(600); document.querySelector(".dp-pages button")?.click(); await sleep(600);
-        n += await run("This page").catch(() => 0);
-      }
-    } finally { tabs().find((x) => /^top picks/i.test(x.textContent.trim()))?.click(); await sleep(400); }
-    return n;
-  }
-  const everything = async () => { note("Saving the free pick…"); let n = await free(); note("Saving the VIP full card…"); n += await vip(); note("Saving the player projections…"); n += await props(); return n + await sports(); };
+  /** Every page of every sport, saved with the page's own exporter. */
+  const sports = () => run("Choose sports", { pick: async () => { let any = false; for (const b of box().querySelectorAll("button.chip")) { const top = /^top picks$/i.test(b.textContent.trim()); if (!top) any = true; if (top === b.classList.contains("on")) b.click(); } if (!any) throw new Error("there are no sport sheets to save yet"); } });
+  /** Every page on the Daily Top Picks page, plus the free pick and the player projections. */
+  const everything = async () => { note("Saving the free pick…"); let n = await free(); note("Saving the player projections…"); n += await props(); return n + await run("Everything"); };
 
   function panel() {
     const el = document.createElement("section"); el.className = "dp-export pl-quick"; el.setAttribute("aria-label", "Quick downloads");
     el.innerHTML = `<h3>Quick downloads</h3>
       <div class="pl-q-row" role="group" aria-label="File type"><button type="button" class="btn sm" data-f="PNG" aria-pressed="true">PNG</button><button type="button" class="btn sm" data-f="JPEG" aria-pressed="false">JPEG</button></div>
       <div class="pl-q-row"><button type="button" class="btn primary" data-a="all">Download all picks</button><button type="button" class="btn sm" data-a="free">Free pick</button><button type="button" class="btn sm" data-a="vip">VIP full card</button><button type="button" class="btn sm" data-a="sports">Today by sport</button><button type="button" class="btn sm" data-a="props">Player projections</button></div>
-      <p class="pl-q-msg" role="status" aria-live="polite">Saves pictures of today's sheets in the Daily Top Picks design, one file per sheet, at 3× resolution. Download all picks saves the free pick, the VIP full card, the player projections and one sheet for every sport.</p>`;
+      <p class="pl-q-msg" role="status" aria-live="polite">Saves pictures of today's sheets in the Daily Top Picks design, one file per sheet, at 3× resolution. Download all picks saves every page on this Daily Top Picks page, for every sport, plus the free pick and the player projections.</p>`;
     const msg = el.querySelector(".pl-q-msg");
     el.addEventListener("click", async (e) => {
       const f = e.target.closest("[data-f]"); if (f) { fmt = f.dataset.f; el.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(b === f))); return; }
