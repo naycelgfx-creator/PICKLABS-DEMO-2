@@ -4,5 +4,5 @@
  */
 export function PickLabsAppView({ screen }: { screen?: string }) {
     const src = `/app/live/index.html${screen ? `#pl=${encodeURIComponent(screen)}` : ''}`;
-    return <iframe src={src} title="PickLabs" className="app-frame app-frame--full" allow="clipboard-write; web-share" />;
+    return <iframe src={src} title="PickLabs" className="app-frame app-frame--full" allow="fullscreen; clipboard-write; web-share" allowFullScreen />;
 }

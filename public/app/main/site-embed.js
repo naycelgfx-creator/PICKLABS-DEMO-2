@@ -3,6 +3,22 @@
 // 1) Inside the website, the website's menu drives the app (the app's own sidebar is hidden by site-skin.css).
 // 2) Channel names ("ESPN, ABC") are shown as logos: one-color brand icons from Simple Icons (CC0) where available,
 //    and a plain square name badge for channels that have no free icon. Nothing is drawn to imitate a logo.
+// Full screen: when the browser refuses real full screen (for example inside a frame), the panel fills the window instead.
+// Pressing the same button again, or Escape, puts it back.
+(() => {
+  const real = Element.prototype.requestFullscreen;
+  if (!real) return;
+  const off = () => document.querySelectorAll(".pl-fs").forEach((el) => el.classList.remove("pl-fs"));
+  Element.prototype.requestFullscreen = function (...args) {
+    const el = this;
+    if (el.classList.contains("pl-fs")) { off(); return Promise.resolve(); }
+    return real.apply(el, args).catch(() => { off(); el.classList.add("pl-fs"); });
+  };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") off(); });
+  const css = document.createElement("style");
+  css.textContent = ".pl-fs{position:fixed!important;inset:0!important;z-index:2147483000!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;overflow:auto!important;background:#0b0d10!important}";
+  document.head.appendChild(css);
+})();
 (() => {
   const embedded = window.top !== window.self;
   if (embedded) document.documentElement.classList.add("pl-embed");
