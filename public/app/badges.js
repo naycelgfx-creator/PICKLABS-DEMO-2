@@ -7,7 +7,7 @@
   css.textContent = `
     html body :is(.pl-tbadge, #pl-round) {
       border-radius: 50% !important; overflow: hidden !important; box-sizing: border-box !important;
-      display: grid !important; place-items: center !important;
+      display: flex !important; align-items: center !important; justify-content: center !important;
       background: #0b0d12 !important; border: 2px solid var(--accent, #a3fe00) !important;
       box-shadow: 0 2px 10px rgba(0, 0, 0, .55) !important; padding: 14% !important; aspect-ratio: 1 / 1;
       outline: none !important;
