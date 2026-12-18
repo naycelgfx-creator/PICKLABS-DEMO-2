@@ -12,6 +12,7 @@ html.pl-v-props .daily-card>.dc-team,html.pl-v-props .daily-card>.dc-head+.dc-se
 html.pl-embed .dp-export.pl-quick{display:flex!important}
 .pl-quick h3{margin:0;font-size:12px;letter-spacing:.14em;font-weight:800;text-transform:uppercase;opacity:.75}
 .pl-quick .pl-q-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pl-quick .pl-q-msg{margin:0;min-height:18px;font-size:13px;opacity:.85}
+.pl-quick label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.9}.pl-quick select{min-height:34px;min-width:170px;padding:0 8px;background:#151a1e;color:#eef2ef;border:1px solid #2e383f;border-radius:8px;font:600 14px inherit}
 .pl-quick button[aria-pressed="true"]{outline:2px solid #a3fe00;outline-offset:-2px}`;
   document.head.append(css);
 
@@ -47,18 +48,23 @@ html.pl-embed .dp-export.pl-quick{display:flex!important}
   const free = () => run("This page", { variant: "free", rename: named("Free-Pick") });
   const props = () => run("This page", { variant: "props", rename: named("Player-Projections") });
   const vip = () => run("All Top picks", { rename: (old) => old.replace(/Daily-Top-Picks/i, "VIP-Full-Card") });
-  /** Every page of every sport, saved with the page's own exporter. */
-  const sports = () => run("Choose sports", { pick: async () => { let any = false; for (const b of box().querySelectorAll("button.chip")) { const top = /^top picks$/i.test(b.textContent.trim()); if (!top) any = true; if (top === b.classList.contains("on")) b.click(); } if (!any) throw new Error("there are no sport sheets to save yet"); } });
-  /** Every page on the Daily Top Picks page, plus the free pick and the player projections. */
+  let sport = "";
+  const sportNames = () => [...(document.querySelector(".dp-sports")?.querySelectorAll("button") ?? [])].map((b) => b.textContent.trim().replace(/\d+$/, "").trim()).filter((t) => t && !/^top picks$/i.test(t));
+  /** Every page of one sport (or of every sport when none is chosen), saved with the page's own exporter. */
+  const sports = () => run("Choose sports", { pick: async () => { let any = false; for (const b of box().querySelectorAll("button.chip")) { const t = b.textContent.trim(), want = !/^top picks$/i.test(t) && (!sport || t.toLowerCase() === sport.toLowerCase()); if (want) any = true; if (want !== b.classList.contains("on")) b.click(); } if (!any) throw new Error(sport ? `there are no ${sport} sheets today` : "there are no sport sheets to save yet"); } });
+  /** Every page on the Daily Top Picks page, plus the free pick and the player projections. To get one sport, choose it in the Sport menu. */
   const everything = async () => { note("Saving the free pick…"); let n = await free(); note("Saving the player projections…"); n += await props(); return n + await run("Everything"); };
 
   function panel() {
     const el = document.createElement("section"); el.className = "dp-export pl-quick"; el.setAttribute("aria-label", "Quick downloads");
     el.innerHTML = `<h3>Quick downloads</h3>
       <div class="pl-q-row" role="group" aria-label="File type"><button type="button" class="btn sm" data-f="PNG" aria-pressed="true">PNG</button><button type="button" class="btn sm" data-f="JPEG" aria-pressed="false">JPEG</button></div>
-      <div class="pl-q-row"><button type="button" class="btn primary" data-a="all">Download all picks</button><button type="button" class="btn sm" data-a="free">Free pick</button><button type="button" class="btn sm" data-a="vip">VIP full card</button><button type="button" class="btn sm" data-a="sports">Today by sport</button><button type="button" class="btn sm" data-a="props">Player projections</button></div>
+      <div class="pl-q-row"><button type="button" class="btn primary" data-a="all">Download all picks</button><button type="button" class="btn sm" data-a="free">Free pick</button><button type="button" class="btn sm" data-a="vip">VIP full card</button><button type="button" class="btn sm" data-a="props">Player projections</button></div>
+      <div class="pl-q-row"><label>Sport <select data-s aria-label="Sport"><option value="">All sports</option></select></label><button type="button" class="btn sm" data-a="sports">Download every page for this sport</button></div>
       <p class="pl-q-msg" role="status" aria-live="polite">Saves pictures of today's sheets in the Daily Top Picks design, one file per sheet, at 3× resolution. Download all picks saves every page on this Daily Top Picks page, for every sport, plus the free pick and the player projections.</p>`;
     const msg = el.querySelector(".pl-q-msg");
+    const sel = el.querySelector("[data-s]"); sel.addEventListener("change", () => { sport = sel.value; });
+    el.__fill = () => { const names = sportNames(), have = [...sel.options].slice(1).map((o) => o.value); if (names.join("|") === have.join("|")) return; sel.innerHTML = `<option value="">All sports</option>` + names.map((n) => `<option value="${n.replace(/"/g, "")}">${n.replace(/[<&]/g, "")}</option>`).join(""); sel.value = names.includes(sport) ? sport : ""; sport = sel.value; };
     el.addEventListener("click", async (e) => {
       const f = e.target.closest("[data-f]"); if (f) { fmt = f.dataset.f; el.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(b === f))); return; }
       const a = e.target.closest("[data-a]"); if (!a || busy) return;
@@ -74,5 +80,5 @@ html.pl-embed .dp-export.pl-quick{display:flex!important}
     });
     return el;
   }
-  setInterval(() => { const ex = box(); if (ex && !ex.parentElement.querySelector(":scope > .pl-quick")) ex.after(panel()); }, 1500);
+  setInterval(() => { const ex = box(); if (ex && !ex.parentElement.querySelector(":scope > .pl-quick")) ex.after(panel()); if (!busy) document.querySelector(".pl-quick")?.__fill?.(); }, 1500);
 })();
