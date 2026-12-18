@@ -386,3 +386,8 @@ html[data-pcard] body .pface.back .pinner:before { background: linear-gradient(1
 html[data-pcard] body .pface.back .p-back { background: rgba(8,10,13,.78); margin: 8px; height: calc(100% - 16px); border-top: 2px solid var(--tc1); }
 html[data-pcard] body .pface.back .p-back > .row:first-child b, html[data-pcard] body .pface.back .p-back > .row:first-child div { overflow-wrap: anywhere; }
 @media (max-width: 520px) { html body .pface.back .p-back { padding: 8px !important; font-size: 11px; } html[data-pcard] body .pface.back .p-back { margin: 5px; height: calc(100% - 10px); } }
+
+/* long names take two tight lines inside the name plate instead of spilling out */
+html[data-pcard] body .p-name { overflow: hidden; white-space: nowrap; }
+html[data-pcard] body .p-name.long { white-space: normal !important; font-size: 12.5px !important; line-height: 1.02 !important; text-wrap: balance; }
+@media (max-width: 520px) { html[data-pcard] body .p-name.long { font-size: 9.5px !important; } }
