@@ -43,6 +43,7 @@ function details(d){
    const id=String(person?.id),name=str(person?.displayName)
    if(/^\d{1,12}$/.test(id)&&name)people.set(id,{id,name,status:status||people.get(id)?.status||''})
  }
+ for(const group of list(d.rosters))for(const x of list(group.roster))add(x.athlete)
  for(const group of list(d.leaders))for(const cat of list(group.leaders))for(const x of list(cat.leaders))add(x.athlete)
  for(const group of list(d.boxscore?.players))for(const cat of list(group.statistics))for(const x of list(cat.athletes))add(x.athlete)
  for(const group of list(d.injuries))for(const x of list(group.injuries))add(x.athlete,str(x.status)||str(x.status?.name))
