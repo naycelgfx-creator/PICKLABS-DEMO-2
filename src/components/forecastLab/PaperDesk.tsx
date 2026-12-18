@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {logHeader,project,overlap,validate,addEntry,score,type Entry} from './paper'
+import {mergeLog,logHeader,project,overlap,validate,addEntry,score,type Entry} from './paper'
 import type {forecast} from './forecast'
 
 const style='rounded-lg p-2 bg-black/30 border border-white/15 max-w-full'
@@ -72,6 +72,19 @@ export function PaperDesk({result:r}:{result:ReturnType<typeof forecast>|null}){
     </div>}
     <p role="status">{notice}</p>
     {stats.n>0&&<p>Settled Brier loss · Model {stats.model.toFixed(4)} · Market {stats.market.toFixed(4)} · Paper net {stats.net.toFixed(2)} units</p>}
+    <label className="block">Transfer a paper log from another device
+      <input type="file" accept=".json" className="block max-w-full" onChange={async e=>{
+        const file=e.target.files?.[0]
+        e.target.value=''
+        if(!file)return
+        if(file.size>2000000){setNotice('Maximum import size 2 MB');return}
+        try{
+          const raw=await file.text()
+          const next=mergeLog(entries,raw)
+          if(window.confirm('Merge into this browser? Resulting records: '+next.length+'. Matching pending results may be settled.'))save(()=>next)
+        }catch(err){setNotice(String(err))}
+      }}/>
+    </label>
     {!!entries.length&&<a className="underline" download="picklabs-paper.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(entries))}>Export log</a>}
     <div className="max-h-80 overflow-y-auto">{entries.map((e,i)=><div key={i} className="border-t border-white/10 py-2 break-words">
       <p>{e.day} · {e.event} · {e.key} · {(100*e.p).toFixed(1)}% · {e.stake.toFixed(3)} units</p>
@@ -83,3 +96,4 @@ export function PaperDesk({result:r}:{result:ReturnType<typeof forecast>|null}){
     </div>).reverse()}</div>
   </details>
 }
+

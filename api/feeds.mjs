@@ -1,10 +1,26 @@
 const leagues={nba:'basketball/nba',wnba:'basketball/wnba',mlb:'baseball/mlb',nhl:'hockey/nhl',nfl:'football/nfl',epl:'soccer/eng.1',mls:'soccer/usa.1',ucl:'soccer/uefa.champions',laliga:'soccer/esp.1',seriea:'soccer/ita.1',bundesliga:'soccer/ger.1',ligue1:'soccer/fra.1',nwsl:'soccer/usa.nwsl',wsl:'soccer/eng.w.1',ligamx:'soccer/mex.1',uel:'soccer/uefa.europa',worldcup:'soccer/fifa.world',portugal:'soccer/por.1',eredivisie:'soccer/ned.1'}
 const list=x=>Array.isArray(x)?x:[]
 const str=x=>typeof x==='string'?x.slice(0,160):''
+function pairs(rows){
+ const result=[]
+ for(const r of list(rows)){
+   const book=str(r?.provider?.name)
+   function price(side){
+     const a=Number(r?.moneyline?.[side]?.close?.odds??r?.[side+'TeamOdds']?.moneyLine)
+     return Number.isInteger(a)&&Math.abs(a)>=100&&Math.abs(a)<=99900?Number((a>0?1+a/100:1-100/a).toFixed(5)):0
+   }
+   const home=price('home'),away=price('away')
+   if(book&&home&&away&&!price('draw')&&!r.drawOdds&&!result.some(x=>x.book===book))result.push({book,home,away})
+ }
+ return result
+}
 function normalize(e){
  const c=e.competitions?.[0],teams=list(c?.competitors),w=c?.weather||e.weather
  const scores=teams.map(t=>[str(t.team?.abbreviation),str(t.score)].join(' ')).join(' · ')
- return {id:String(e.id),name:str(e.name),date:str(e.date),status:str(e.status?.type?.shortDetail),scores,venue:str(c?.venue?.fullName),
+ const name=side=>str(teams.find(t=>t.homeAway===side)?.team?.displayName)
+ return {home:name('home'),away:name('away'),neutral:c?.neutralSite===true,indoor:c?.venue?.indoor===true,
+ temp:Number.isFinite(w?.temperature)?Number(((w.temperature-32)*5/9).toFixed(1)):null,
+ pregame:e.status?.type?.name==='STATUS_SCHEDULED',id:String(e.id),name:str(e.name),date:str(e.date),status:str(e.status?.type?.shortDetail),scores,venue:str(c?.venue?.fullName),
  weather:c?.venue?.indoor===true?'Indoor': [str(w?.displayValue),Number.isFinite(w?.temperature)?w.temperature+' °F':''].filter(Boolean).join(' · ')}
 }
 function details(d){
@@ -44,7 +60,7 @@ export default async function handler(req,res){
  if(event&&events.some(e=>e.id===event)){
  try{
  const data=await get('/summary?event='+event)
- if(String(data.header?.id)===event)report=details(data)
+ if(String(data.header?.id)===event)report={...details(data),pairs:['nba','wnba','mlb','nhl'].includes(league)?pairs([...list(data.pickcenter),...list(board.events.find(e=>String(e.id)===event)?.competitions?.[0]?.odds)]):[]}
  }catch{/* Keep the schedule available during a summary outage. */}
  }
  res.setHeader('Cache-Control','public, max-age=15, s-maxage=90')
