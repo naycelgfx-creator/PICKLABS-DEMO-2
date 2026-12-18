@@ -188,30 +188,7 @@
   .daily-card:not(.sheet) .dc-mini { padding: 10px 12px !important; }
   .daily-card:not(.sheet) .dc-legal { letter-spacing: .04em !important; line-height: 1.5; }
 
-  /* ── 11. Player cards: two per row, every card the same shape front and back ─ */
-  .row:has(> .pcard-wrap) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; align-items: start; }
-  .row > .pcard-wrap { width: 100% !important; height: auto !important; aspect-ratio: 5 / 8 !important; }
-  .pface:not(.back) .pinner { display: grid !important; grid-template-rows: 22px minmax(0, 1fr) 30px 40px 22px auto !important; }
-  .pface.back .pinner { display: flex !important; flex-direction: column !important; grid-template-rows: none !important; }
-  .pface.back .p-back { padding: 8px !important; gap: 4px !important; font-size: 11px !important; overflow-y: auto; }
-  .pface.back .p-back .row { flex-wrap: nowrap !important; gap: 6px !important; }
-  .pface.back .p-back b[style] { font-size: 13px !important; line-height: 1.1; display: block; white-space: normal; }
-  .pface.back .p-back .pline { grid-template-columns: 34px repeat(3, minmax(0, 1fr)) !important; gap: 2px !important; font-size: 10.5px !important; }
-  .pface.back .p-back .pline b { font-size: 13px !important; }
-  .pface.back .p-back small { font-size: 8.5px !important; letter-spacing: .04em !important; }
-  .p-photo { min-height: 0; overflow: hidden; }
-  .p-photo img.head { height: 100% !important; width: auto !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; object-position: bottom center !important; }
-  .p-photo > div:not(.tlogo):not(.p-form) { width: auto !important; height: 100% !important; max-width: 100% !important; aspect-ratio: 1 / 1; margin: 0 auto !important; align-self: end; }
-  .p-photo > div:not(.tlogo):not(.p-form) svg { width: 100%; height: 100%; }
-  .p-form, .p-photo .form-pill { left: 4px !important; top: 4px !important; transform: none !important; }
-  .p-photo .form-pill, .p-form > * { height: 18px !important; font-size: 9px !important; padding: 0 5px !important; letter-spacing: .04em !important; gap: 3px !important; }
-  .p-photo .tlogo { width: 24px !important; height: 24px !important; right: 4px !important; top: 4px !important; }
-  .p-top { height: 22px !important; } .p-top span { font-size: 10px !important; padding: 2px 10px !important; }
-  .p-numpos { height: 30px !important; font-size: 15px !important; gap: 8px !important; }
-  .p-numpos img { width: 22px !important; height: 22px !important; }
-  .p-name { height: 40px !important; font-size: 13px !important; line-height: 1.05 !important; margin: 0 6px !important; padding: 0 4px !important; }
-  .p-team { font-size: 9px !important; padding: 2px 6px !important; letter-spacing: .04em !important; }
-  .p-stats { margin: 4px 6px 6px !important; } .p-stats small { font-size: 8.5px !important; letter-spacing: .04em !important; } .p-stats b { font-size: 14px !important; }
+  /* ── 11. Players: the list layout lives in main/players-list.css ─ */
   .team-hero { flex-wrap: wrap; gap: 10px !important; }
   .th-info h2 { font-size: 24px !important; }
 

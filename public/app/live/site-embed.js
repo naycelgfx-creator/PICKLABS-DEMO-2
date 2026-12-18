@@ -64,7 +64,8 @@
       const startFrame = () => { if (!started) { started = true; frame.src = "../main/"; } };
       const ITEMS_KEY = "pl.menu.items";
       const wantNow = /[#&]pl=/.test(location.hash);
-      if (wantNow) startFrame(); else setTimeout(startFrame, 25000);
+      // It no longer starts on its own after a delay: a visit that never opens a PickLabs screen never downloads it.
+      if (wantNow) startFrame();
       // One menu: the PickLabs screens go straight into LIVE's main list; Account goes at the end of Tools.
       const nav = navs[0]; nav.classList.add("pl-merged");
             const account = document.createElement("button"); account.type = "button"; account.dataset.plExt = "account";

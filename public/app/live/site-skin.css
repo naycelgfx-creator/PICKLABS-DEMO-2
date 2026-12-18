@@ -8,7 +8,7 @@ html.pl-embed .topbar > button:first-child[aria-label*="idebar"] { display: none
 /* The PickLabs section inside LIVE's sidebar */
 .pl-ext-frame { display: none; width: 100%; border: 0; flex: 1 1 auto; min-height: 0; height: 100%; background: transparent; }
 html.pl-ext-open .pl-ext-frame { display: block; }
-html.pl-ext-open .pv-main > :not(.pl-ext-frame) { display: none !important; }
+html.pl-ext-open .pv-main > :not(.pl-ext-frame):not(.pl-subtabs) { display: none !important; }
 html.pl-ext-open .pv-side button.pl-was-on { background: transparent !important; color: inherit !important; border-color: transparent !important; outline: none !important; box-shadow: none !important; }
 @media (max-width: 860px) { html.pl-ext-open .pl-ext-frame { height: calc(100dvh - 120px); } }
 /* TV channel logos */
