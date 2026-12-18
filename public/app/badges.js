@@ -9,7 +9,7 @@
       border-radius: 50% !important; overflow: hidden !important; box-sizing: border-box !important;
       display: flex !important; align-items: center !important; justify-content: center !important;
       background: #0b0d12 !important; border: 2px solid var(--accent, #a3fe00) !important;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, .55) !important; padding: 14% !important; aspect-ratio: 1 / 1;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .55) !important; padding: 3px !important; aspect-ratio: 1 / 1; min-width: 26px !important; min-height: 26px !important;
       outline: none !important;
     }
     html body :is(.pl-tbadge, #pl-round) > :is(img, svg, div, span) {
