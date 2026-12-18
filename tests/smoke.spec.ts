@@ -8,6 +8,9 @@ const liveFrame = async (page: Page): Promise<Frame> => {
   await expect.poll(() => page.frames().some((f) => f.url().endsWith('/app/live/index.html')), { timeout: 30_000 }).toBe(true);
   const f = page.frames().find((x) => x.url().endsWith('/app/live/index.html'))!;
   await f.waitForSelector('.pv-side nav button', { timeout: 30_000 });
+  // The menu is put together a moment after the page appears, so wait until it is complete.
+  await expect.poll(() => f.evaluate(() => [...document.querySelectorAll<HTMLElement>('.pv-side nav button')]
+    .filter((b) => !b.closest('.pl-folded')).some((b) => b.innerText.trim().split('\n')[0] === 'Players')), { timeout: 45_000 }).toBe(true);
   return f;
 };
 // The website shows the app inside its own page, so the tests open it the same way: inside a frame.
