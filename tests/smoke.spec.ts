@@ -109,8 +109,9 @@ test('players: one compact row per player, everything shown without flipping', a
     const box = (s: string) => host.querySelector(s)!.getBoundingClientRect();
     return { card: box('.pcard-wrap'), front: box('.pface:not(.back)'), back: box('.pface.back'), name: box('.p-name') };
   });
-  expect(r.card.height).toBeLessThan(200);
-  expect(r.back.width).toBeGreaterThan(200);
-  expect(r.back.left).toBeGreaterThanOrEqual(r.front.right - 1);
+  // Player band on top, projection details right underneath, both visible at once.
+  expect(r.card.height).toBeLessThan(260);
+  expect(r.back.width).toBeGreaterThan(300);
+  expect(r.back.top).toBeGreaterThanOrEqual(r.front.bottom - 1);
   expect(r.name.height).toBeGreaterThan(10);
 });
