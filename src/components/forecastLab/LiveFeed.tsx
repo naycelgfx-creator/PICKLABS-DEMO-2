@@ -1,7 +1,8 @@
+import {draft,type Pair,type Game} from './odds'
 import {useState,useEffect} from 'react'
 
 const leagues='nba wnba nfl mlb nhl epl mls ucl laliga seriea bundesliga ligue1 nwsl wsl ligamx uel worldcup portugal eredivisie'.split(' ')
-type Feed={at:number;events:{id:string;date:string;name:string;scores:string;status:string;weather:string;venue:string}[];report:null|{injuries:string[];starters:string[];markets:string[];conditions:string}}
+type Feed={at:number;events:(Game & {id:string;date:string;name:string;scores:string;status:string;weather:string;venue:string})[];report:null|{pairs:Pair[];injuries:string[];starters:string[];markets:string[];conditions:string}}
 function snapshot(key:string,value?:Feed){
   return new Promise<Feed|undefined>((resolve,reject)=>{
     const request=indexedDB.open('picklabs-feeds',1)
@@ -25,7 +26,8 @@ function snapshot(key:string,value?:Feed){
     }
   })
 }
-export function LiveFeed(){
+export function LiveFeed({csv,update}:{csv:string;update:(v:string)=>void}){
+ const [message,setMessage]=useState('')
  const [league,setLeague]=useState('nba')
  const [day,setDay]=useState(new Date().toISOString().slice(0,10))
  const [id,setId]=useState('')
@@ -60,7 +62,7 @@ export function LiveFeed(){
  const game=feed?.events.find(e=>e.id===id)
  const report=feed?.report
  const style='rounded-lg bg-slate-900 p-2 border border-white/15 max-w-full'
- function clear(){setFeed(undefined);setNote('');setId('')}
+ function clear(){setMessage('');setFeed(undefined);setNote('');setId('')}
  return <section className="p-4 space-y-3 rounded-xl border border-white/15 text-sm">
   <h2 className="font-bold">Game reports · ESPN</h2>
   <div className="flex gap-2 flex-wrap">
@@ -69,12 +71,26 @@ export function LiveFeed(){
     <button className="text-emerald-400" onClick={()=>setTick(t=>t+1)}>Refresh</button>
   </div>
   <p role="status">{day?note||'Loading…':'Select a date'} {feed&&new Date(feed.at).toLocaleString()}</p>
-  {feed&&<select className={style+' w-full'} aria-label="Match" value={id} onChange={e=>{setId(e.target.value);setNote('Loading report…');setFeed({...feed,report:null})}}>
+  {feed&&<select className={style+' w-full'} aria-label="Match" value={id} onChange={e=>{setMessage('');setId(e.target.value);setNote('Loading report…');setFeed({...feed,report:null})}}>
     <option value="">{feed.events.length?'Select a game':'No games returned'}</option>
     {feed.events.map(e=><option key={e.id} value={e.id}>{e.name} · {e.status}</option>)}
   </select>}
   {game&&<><p>{game.scores} · {game.status} · {game.venue||'Venue unavailable'}</p>
   <p>Conditions · {game.weather||report?.conditions||'Unavailable'}</p>
+  {!!report?.pairs?.length&&feed&&<div className="space-y-2">
+    <p>Two-way moneylines · Decimal prices · Verify prices and settlement rules. Source quote time unknown.</p>
+    {report.pairs.map(q=><div key={q.book} className="rounded-lg bg-white/5 p-3">
+      <strong>{q.book}</strong>
+      {(['home','away'] as const).map(side=><div key={side} className="flex gap-3 flex-wrap">
+        <span>{game[side]} · {q[side]} · Fair {(100*q[side==='home'?'away':'home']/(q.home+q.away)).toFixed(1)}%</span>
+        {game.pregame&&note==='Updated'&&<button className="text-emerald-400" onClick={()=>{
+          try{update(draft(csv,league,game,q,side,feed.at));setMessage('Target added below. Complete blank fields and verify prices and roof before running.')}
+          catch(e){setMessage(String(e))}
+        }}>Add target</button>}
+      </div>)}
+    </div>)}
+    <p role="status">{message}</p>
+  </div>}
   {report?Object.entries({Injuries:report.injuries,Starters:report.starters,Lines:report.markets}).map(([name,items])=><details key={name}>
     <summary className="cursor-pointer">{name} · {items.length||'No records supplied'}</summary>
     {items.map((x,i)=><p key={i}>{x}</p>)}

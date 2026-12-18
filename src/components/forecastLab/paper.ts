@@ -57,3 +57,25 @@ export function overlap(raw:string){
   }
   return [...flags]
 }
+
+
+export function mergeLog(current:Entry[],raw:string){
+  const incoming=JSON.parse(raw)
+  if(!Array.isArray(incoming)||incoming.length>5000)throw Error('Choose a PickLabs paper log export.')
+  const merged=current.slice()
+  for(const e of incoming){
+    if(!validate(e)||e.logged>Date.now()||(e.outcome!==null&&e.start>Date.now()))throw Error('Invalid log entry.')
+    const day=merged.filter(x=>x.day===e.day)
+    const old=day.find(x=>x.key.toLowerCase()===e.key.toLowerCase())
+    if(old){
+      if(JSON.stringify({...old,outcome:null})!==JSON.stringify({...e,outcome:null})||
+        (old.outcome!==null&&e.outcome!==null&&old.outcome!==e.outcome))throw Error('Conflicting records. Original log unchanged.')
+      if(old.outcome===null)merged[merged.indexOf(old)]=e
+      continue
+    }
+    if(e.stake>0&&day.some(x=>x.stake>0&&x.event.trim().toLowerCase()===e.event.trim().toLowerCase()))throw Error('Shared game exposure in import.')
+    if(day.reduce((a,x)=>a+x.stake,0)+e.stake>3+1e-9)throw Error('Import exceeds daily limit.')
+    merged.push(e)
+  }
+  return merged
+}
