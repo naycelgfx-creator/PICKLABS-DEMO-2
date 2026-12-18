@@ -1,7 +1,7 @@
 /* Players: one compact row per player instead of tall flip cards.
    Left half = who he is and his season averages; right half = projection, 7/30-day form, chance over his average
    and the last 10 games. Everything that was on the front and back of the card is shown at once, in about a third
-   of the space. Team colours come from the --tc1 / --tc2 values the app already sets on each player. */
+   of the space. Corners stay square like the rest of the site. Team colours come from the --tc1 / --tc2 values the app already sets on each player. */
 
 .row:has(> .pcard-wrap) {
   display: grid !important;
@@ -14,7 +14,7 @@
 .pcard-wrap .pcard {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   height: auto; transform: none !important; transition: none; cursor: default;
-  border-radius: 10px; overflow: hidden;
+ overflow: hidden;
   background: #0d1015;
   border: 1px solid rgba(255, 255, 255, .08);
   box-shadow: inset 3px 0 0 var(--tc1, #555);
@@ -22,9 +22,9 @@
 .pcard-wrap .pcard:hover { border-color: rgba(255, 255, 255, .16); }
 .pcard-wrap .pface {
   position: relative !important; inset: auto; transform: none !important; backface-visibility: visible !important;
-  border-radius: 0; padding: 0; background: none; box-shadow: none; overflow: visible;
+ padding: 0; background: none; box-shadow: none; overflow: visible;
 }
-.pcard-wrap .pinner { height: 100%; border: 0; border-radius: 0; background: none; overflow: visible; }
+.pcard-wrap .pinner { height: 100%; border: 0; background: none; overflow: visible; }
 .pcard-wrap .pinner::before { display: none; }
 
 /* ── Left: photo, number, name, team, season averages ── */
@@ -39,24 +39,25 @@
 .pcard-wrap .p-top { display: none; }
 .pcard-wrap .p-photo {
   grid-area: photo; width: 52px; height: 52px; flex: none; overflow: visible; display: block; position: relative;
-  border-radius: 50%; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tc1, #333) 75%, #000), #07090c);
+ background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tc1, #333) 75%, #000), #07090c);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc1, #555) 80%, #fff 0%);
 }
 .pcard-wrap .p-photo img.head {
-  width: 100%; height: 100%; max-height: none; border-radius: 50%;
+  width: 100%; height: 100%; max-height: none;
   object-fit: cover; object-position: top center; filter: none;
 }
-.pcard-wrap .p-photo > div:not(.tlogo):not(.p-form) { margin: 0 !important; width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; border-radius: 50%; }
+.pcard-wrap .p-photo > div:not(.tlogo):not(.p-form) { margin: 0 !important; width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
 .pcard-wrap .p-photo > div:not(.tlogo):not(.p-form) svg { width: 80%; height: 80%; }
 .pcard-wrap .p-photo .tlogo {
   position: absolute; right: -4px; bottom: -4px; top: auto; width: 20px; height: 20px;
-  background: #0d1015; border-radius: 50%; padding: 2px;
+  background: #0d1015; padding: 2px;
 }
 .pcard-wrap .p-photo .tlogo img, .pcard-wrap .p-photo .tlogo > * { width: 100% !important; height: 100% !important; }
-.pcard-wrap .p-form { position: absolute; left: 50%; bottom: -9px; top: auto; transform: translateX(-50%) scale(.78); transform-origin: center; white-space: nowrap; }
+/* The hot / steady / cold tag is shown once, on the right, next to the next opponent. */
+.pcard-wrap .p-form { display: none; }
 
 .pcard-wrap .p-name {
-  grid-area: name; align-self: end; margin: 0; padding: 0; background: none; clip-path: none; border-radius: 0;
+  grid-area: name; align-self: end; margin: 0; padding: 0; background: none; clip-path: none;
   color: #fff; text-align: left; font-size: 15px; line-height: 1.15; letter-spacing: .01em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -70,7 +71,7 @@
 
 .pcard-wrap .p-stats {
   grid-area: stats; margin: 0; display: grid; grid-template-columns: repeat(3, 46px);
-  background: none; border: 0; border-radius: 0;
+  background: none; border: 0;
 }
 .pcard-wrap .p-stats div { padding: 2px 0; }
 .pcard-wrap .p-stats div + div { border-left: 1px solid rgba(255, 255, 255, .08); }
@@ -85,13 +86,12 @@
   padding: 7px 10px; height: auto; overflow: visible; font-size: 11px;
 }
 .pcard-wrap .p-back > * { grid-column: 1; min-width: 0; }
-.pcard-wrap .p-back > div:not(.row):not(.pline) { grid-column: 2; }
+.pcard-wrap .p-back > div:not(.row):not(.pline) { grid-column: 2; grid-row: span 2; align-self: start; }
 .pcard-wrap .p-back > .dim { grid-column: 1 / -1; margin: 0 !important; }
 /* Header: keep the position · number · height · age line, drop the repeated photo and name. */
 .pcard-wrap .p-back > .row:first-child { grid-column: 1 / -1; gap: 0; }
-.pcard-wrap .p-back > .row:first-child > :first-child,
-.pcard-wrap .p-back > .row:first-child b,
-.pcard-wrap .p-back > .row:first-child > svg { display: none; }
+.pcard-wrap .p-back > .row:first-child > :not(div),
+.pcard-wrap .p-back > .row:first-child b { display: none; }
 .pcard-wrap .p-back > .row:first-child > div > div { font-size: 10px !important; }
 .pcard-wrap .p-back > .row:nth-child(2) { gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
 .pcard-wrap .p-back > .row:nth-child(2) > :first-child { transform: scale(.85); transform-origin: left center; }
@@ -104,7 +104,7 @@
 .pcard-wrap .p-back > div:last-child[style*="margin-top: auto"] { display: none; }
 
 /* Phones: the right half drops under the left half. */
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .pcard-wrap .pcard { grid-template-columns: minmax(0, 1fr); }
   .pcard-wrap .pface.back { border-left: 0; border-top: 1px solid rgba(255, 255, 255, .06); }
   .pcard-wrap .pface:not(.back) .pinner { grid-template-columns: 46px minmax(0, 1fr) auto; }
