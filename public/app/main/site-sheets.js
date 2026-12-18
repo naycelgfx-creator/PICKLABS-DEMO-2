@@ -80,5 +80,14 @@ html.pl-embed .dp-export.pl-quick{display:flex!important}
     });
     return el;
   }
-  setInterval(() => { const ex = box(); if (ex && !ex.parentElement.querySelector(":scope > .pl-quick")) ex.after(panel()); if (!busy) document.querySelector(".pl-quick")?.__fill?.(); }, 1500);
+  // The box belongs to the Daily Top Picks page only. When another screen replaces that page the box goes with it,
+  // so it never shows (or runs) on Players, Teams or any other screen.
+  const sync = () => {
+    const ex = box(); const onDaily = !!(ex && document.querySelector(".daily-wrap, .daily-card"));
+    document.querySelectorAll(".pl-quick").forEach((q) => { if (!onDaily || q.previousElementSibling !== ex) { if (!busy) q.remove(); } });
+    if (onDaily && !ex.parentElement.querySelector(":scope > .pl-quick")) ex.after(panel());
+    if (!busy) document.querySelector(".pl-quick")?.__fill?.();
+  };
+  setInterval(sync, 1500);
+  new MutationObserver(() => { if (!busy && document.querySelector(".pl-quick") && !document.querySelector(".daily-wrap, .daily-card")) sync(); }).observe(document.documentElement, { childList: true, subtree: true });
 })();

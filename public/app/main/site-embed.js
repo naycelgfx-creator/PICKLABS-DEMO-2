@@ -273,28 +273,6 @@
       if (/^\s*✓?\s*results\s*$/i.test(b.textContent || "") || /^results$/i.test((b.innerText || "").trim())) { ev.preventDefault(); ev.stopImmediatePropagation(); show(); }
     }, true);
   }
-  // Player cards: ten card templates to choose from (Players screen). The choice is remembered on this device.
-  if (embedded) {
-    const KEY = "pl.cardStyle";
-    const STYLES = [["chrome", "Chrome"], ["carbon", "Carbon"], ["rays", "Rays"], ["gold", "Gold"], ["hex", "Hex"], ["blade", "Blade"], ["shield", "Shield"], ["arena", "Arena"], ["holo", "Holo"], ["stealth", "Stealth"], ["fire", "Stripes"]];
-    const get = () => { try { const v = localStorage.getItem(KEY); return STYLES.some(([id]) => id === v) ? v : "chrome"; } catch { return "chrome"; } };
-    const apply = (id) => { document.documentElement.dataset.pcard = id; document.querySelectorAll(".pl-cardstyles [data-s]").forEach((b) => { const on = b.dataset.s === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); };
-    const mount = () => {
-      document.querySelectorAll(".p-name").forEach((n) => { const long = (n.textContent || "").trim().length > 18; if (n.classList.contains("long") !== long) n.classList.toggle("long", long); });
-      const first = document.querySelector(".pcard-wrap"); const have = document.querySelector(".pl-cardstyles");
-      if (!first) { have?.remove(); return; }
-      if (have) return;
-      const row = first.closest(".row") ?? first.parentElement; const host = row?.parentElement; if (!host) return;
-      const bar = document.createElement("div"); bar.className = "pl-cardstyles"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Card style");
-      bar.innerHTML = `<span class="lbl">Card style</span>` + STYLES.map(([id, name]) => `<button type="button" data-s="${id}" aria-pressed="false">${name}</button>`).join("");
-      bar.addEventListener("click", (ev) => { const b = ev.target.closest("[data-s]"); if (!b) return; try { localStorage.setItem(KEY, b.dataset.s); } catch {} apply(b.dataset.s); });
-      const anchor = [...host.children].find((c) => c.contains(first)) ?? row;
-      let before = anchor; const prev = anchor.previousElementSibling; if (prev && !prev.querySelector(".pcard-wrap") && prev.querySelector?.("img, h2, h3, b")) before = prev;
-      host.insertBefore(bar, before); apply(get());
-    };
-    apply(get());
-    let q = false; new MutationObserver(() => { if (!q) { q = true; setTimeout(() => { q = false; mount(); }, 200); } }).observe(document.documentElement, { childList: true, subtree: true });
-  }
   // Website on phones and tablets: no bottom tab bar; the three-line menu button sits at the top, left of the logo.
   if (location.pathname.includes("/live/")) {
     const moveMenu = () => {
