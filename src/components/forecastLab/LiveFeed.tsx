@@ -1,0 +1,84 @@
+import {useState,useEffect} from 'react'
+
+const leagues='nba wnba nfl mlb nhl epl mls ucl laliga seriea bundesliga ligue1 nwsl wsl ligamx uel worldcup portugal eredivisie'.split(' ')
+type Feed={at:number;events:{id:string;date:string;name:string;scores:string;status:string;weather:string;venue:string}[];report:null|{injuries:string[];starters:string[];markets:string[];conditions:string}}
+function snapshot(key:string,value?:Feed){
+  return new Promise<Feed|undefined>((resolve,reject)=>{
+    const request=indexedDB.open('picklabs-feeds',1)
+    request.onupgradeneeded=()=>request.result.createObjectStore('days')
+    request.onerror=()=>reject()
+    request.onsuccess=()=>{
+      const db=request.result
+      const tx=db.transaction('days',value?'readwrite':'readonly')
+      const store=tx.objectStore('days')
+      const read=store.get(key)
+      if(value){
+        store.put(value,key)
+        const keys=store.getAllKeys()
+        keys.onsuccess=()=>{
+          const rest=keys.result.filter(k=>k!==key)
+          while(rest.length>=100)store.delete(rest.shift()!)
+        }
+      }
+      tx.oncomplete=()=>{db.close();resolve(read.result)}
+      tx.onabort=()=>{db.close();reject()}
+    }
+  })
+}
+export function LiveFeed(){
+ const [league,setLeague]=useState('nba')
+ const [day,setDay]=useState(new Date().toISOString().slice(0,10))
+ const [id,setId]=useState('')
+ const [feed,setFeed]=useState<Feed>()
+ const [note,setNote]=useState('')
+ const [tick,setTick]=useState(0)
+ useEffect(()=>{
+   if(!day)return
+   const key=new URLSearchParams({league,day:day.replace(/-/g,''),...(id?{event:id}:{})}).toString()
+   let active=true,busy=false
+   const controller=new AbortController()
+   async function sync(){
+     if(busy)return
+     busy=true
+     try{
+       const r=await fetch('/api/feeds?'+key,{signal:controller.signal})
+       if(!r.ok)throw Error()
+       const data:Feed=await r.json()
+       if(!active||!Array.isArray(data.events))throw Error()
+       setFeed(data);setNote('Updated')
+       try{await snapshot(key,data)}catch{if(active)setNote('Updated · device storage unavailable')}
+     }catch{
+       if(!active)return
+       const saved=await snapshot(key).catch(()=>undefined)
+       if(active){setFeed(saved);setNote(saved?'Offline copy · may be outdated':'Feed unavailable. Retry or use CSV below.')}
+     }finally{busy=false}
+   }
+   void sync()
+   const timer=setInterval(()=>{if(!document.hidden)void sync()},120000)
+   return ()=>{active=false;controller.abort();clearInterval(timer)}
+ },[league,day,id,tick])
+ const game=feed?.events.find(e=>e.id===id)
+ const report=feed?.report
+ const style='rounded-lg bg-slate-900 p-2 border border-white/15 max-w-full'
+ function clear(){setFeed(undefined);setNote('');setId('')}
+ return <section className="p-4 space-y-3 rounded-xl border border-white/15 text-sm">
+  <h2 className="font-bold">Game reports · ESPN</h2>
+  <div className="flex gap-2 flex-wrap">
+    <select className={style} value={league} aria-label="League" onChange={e=>{clear();setLeague(e.target.value)}}>{leagues.map(l=><option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
+    <input className={style} type="date" aria-label="Game date" value={day} onChange={e=>{clear();setDay(e.target.value)}}/>
+    <button className="text-emerald-400" onClick={()=>setTick(t=>t+1)}>Refresh</button>
+  </div>
+  <p role="status">{day?note||'Loading…':'Select a date'} {feed&&new Date(feed.at).toLocaleString()}</p>
+  {feed&&<select className={style+' w-full'} aria-label="Match" value={id} onChange={e=>{setId(e.target.value);setNote('Loading report…');setFeed({...feed,report:null})}}>
+    <option value="">{feed.events.length?'Select a game':'No games returned'}</option>
+    {feed.events.map(e=><option key={e.id} value={e.id}>{e.name} · {e.status}</option>)}
+  </select>}
+  {game&&<><p>{game.scores} · {game.status} · {game.venue||'Venue unavailable'}</p>
+  <p>Conditions · {game.weather||report?.conditions||'Unavailable'}</p>
+  {report?Object.entries({Injuries:report.injuries,Starters:report.starters,Lines:report.markets}).map(([name,items])=><details key={name}>
+    <summary className="cursor-pointer">{name} · {items.length||'No records supplied'}</summary>
+    {items.map((x,i)=><p key={i}>{x}</p>)}
+  </details>):<p>Detailed report unavailable or loading.</p>}</>}
+  <p className="text-xs">Refreshes every two minutes while visible. Snapshots stay on this device. Reports can be incomplete and line timestamps are unknown. Verify entries before using them in a forecast.</p>
+ </section>
+}

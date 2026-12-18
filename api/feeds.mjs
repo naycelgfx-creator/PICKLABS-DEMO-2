@@ -1,0 +1,53 @@
+const leagues={nba:'basketball/nba',wnba:'basketball/wnba',mlb:'baseball/mlb',nhl:'hockey/nhl',nfl:'football/nfl',epl:'soccer/eng.1',mls:'soccer/usa.1',ucl:'soccer/uefa.champions',laliga:'soccer/esp.1',seriea:'soccer/ita.1',bundesliga:'soccer/ger.1',ligue1:'soccer/fra.1',nwsl:'soccer/usa.nwsl',wsl:'soccer/eng.w.1',ligamx:'soccer/mex.1',uel:'soccer/uefa.europa',worldcup:'soccer/fifa.world',portugal:'soccer/por.1',eredivisie:'soccer/ned.1'}
+const list=x=>Array.isArray(x)?x:[]
+const str=x=>typeof x==='string'?x.slice(0,160):''
+function normalize(e){
+ const c=e.competitions?.[0],teams=list(c?.competitors),w=c?.weather||e.weather
+ const scores=teams.map(t=>[str(t.team?.abbreviation),str(t.score)].join(' ')).join(' · ')
+ return {id:String(e.id),name:str(e.name),date:str(e.date),status:str(e.status?.type?.shortDetail),scores,venue:str(c?.venue?.fullName),
+ weather:c?.venue?.indoor===true?'Indoor': [str(w?.displayValue),Number.isFinite(w?.temperature)?w.temperature+' °F':''].filter(Boolean).join(' · ')}
+}
+function details(d){
+ const injuries=[],starters=[],markets=[]
+ for(const g of list(d.injuries))for(const i of list(g.injuries)){
+ const name=str(i.athlete?.displayName)
+ if(name)injuries.push([str(g.team?.displayName),name,str(i.status)||str(i.status?.name)||'Unknown status'].filter(Boolean).join(' · '))
+ }
+ for(const g of [...list(d.rosters),...list(d.boxscore?.players)]){
+ for(const p of [...list(g.roster),...list(g.statistics).flatMap(s=>list(s.athletes))]){
+ if(p.starter===true&&str(p.athlete?.displayName))starters.push([str(g.team?.displayName),str(p.athlete.displayName)].filter(Boolean).join(' · '))
+ }}
+ for(const m of list(d.pickcenter)){
+ const parts=[str(m.details),Number.isFinite(m.overUnder)?'Total '+m.overUnder:''].filter(Boolean)
+ if(parts.length&&str(m.provider?.name))markets.push([str(m.provider.name),...parts].join(' · '))
+ }
+ return {injuries,starters:[...new Set(starters)],markets,conditions:str(d.gameInfo?.weather?.displayValue)}
+}
+export default async function handler(req,res){
+ if(req.method!=='GET')return res.status(405).end()
+ const {league,day,event}=req.query
+ if(typeof league!=='string'||!Object.hasOwn(leagues,league)||typeof day!=='string'||!/^\d{8}$/.test(day)||
+ (event!==undefined&&(typeof event!=='string'||!/^\d{1,14}$/.test(event))))return res.status(400).json({error:'Invalid request'})
+ const date=Date.parse(day.slice(0,4)+'-'+day.slice(4,6)+'-'+day.slice(6))
+ if(!Number.isFinite(date)||Math.abs(Date.now()-date)>367*86400000)return res.status(400).json({error:'Date outside range'})
+ const base='https://site.api.espn.com/apis/site/v2/sports/'+leagues[league]
+ const get=async path=>{
+ const r=await fetch(base+path,{redirect:'error',signal:AbortSignal.timeout(6500)})
+ if(!r.ok)throw Error()
+ return r.json()
+ }
+ try{
+ const board=await get('/scoreboard?dates='+day+'&limit=100')
+ if(!Array.isArray(board.events))throw Error()
+ const events=board.events.filter(e=>e?.id&&e.name).map(normalize)
+ let report=null
+ if(event&&events.some(e=>e.id===event)){
+ try{
+ const data=await get('/summary?event='+event)
+ if(String(data.header?.id)===event)report=details(data)
+ }catch{/* Keep the schedule available during a summary outage. */}
+ }
+ res.setHeader('Cache-Control','public, max-age=15, s-maxage=90')
+ return res.status(200).json({events,report,at:Date.now()})
+ }catch{return res.status(502).json({error:'Schedule unavailable'})}
+}

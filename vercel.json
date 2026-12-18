@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/((?!app/|assets/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/feeds$|app/|assets/).*)", "destination": "/index.html" }
   ]
 }
