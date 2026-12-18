@@ -283,113 +283,96 @@ html { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !import
 .pl-cardstyles button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @media (max-width: 860px) { .pl-cardstyles button { min-height: 44px !important; flex: 1 1 30%; } .pl-cardstyles .lbl { flex: 1 1 100%; } }
 
-/* 2 Chrome: brushed-metal frame, team-colour photo panel, metal name plate */
-html[data-pcard="chrome"] body .pface { background: linear-gradient(135deg, #f4f6f8 0%, #8f98a3 22%, #e9edf1 45%, #6f7883 68%, #dfe4ea 100%) !important; padding: 7px !important; }
-html[data-pcard="chrome"] body .pinner { background: #101317 !important; border: 1px solid #2b3037 !important; }
-html[data-pcard="chrome"] body .pinner:before { background: none !important; }
-html[data-pcard="chrome"] body .p-top span { background: linear-gradient(180deg, #f1f4f7, #9aa3ad) !important; color: #101317 !important; text-shadow: none !important; }
-html[data-pcard="chrome"] body .p-photo { background: linear-gradient(160deg, var(--tc1) 0%, color-mix(in srgb, var(--tc1) 55%, #000) 100%) !important; border-bottom: 3px solid var(--tc2); }
-html[data-pcard="chrome"] body .p-numpos { background: #181c21 !important; border-top: 0 !important; }
-html[data-pcard="chrome"] body .p-name { background: linear-gradient(180deg, #ffffff, #b4bcc6) !important; color: #0b0e12 !important; }
-html[data-pcard="chrome"] body .p-team { background: var(--tc1) !important; color: #fff !important; }
-html[data-pcard="chrome"] body .p-stats { background: linear-gradient(180deg, #e9edf1, #aab2bc) !important; border: 0 !important; }
-html[data-pcard="chrome"] body .p-stats small { color: #3b424b !important; } html[data-pcard="chrome"] body .p-stats b { color: #0b0e12 !important; }
-html[data-pcard="chrome"] body .p-stats div + div { border-left-color: rgba(0,0,0,.2) !important; }
 
-/* 3 Slash: diagonal team-colour slashes behind the player */
-html[data-pcard="slash"] body .pface { background: #0b0e12 !important; padding: 4px !important; border: 2px solid var(--tc1); box-sizing: border-box; }
-html[data-pcard="slash"] body .pinner { background: #0b0e12 !important; border: 0 !important; }
-html[data-pcard="slash"] body .pinner:before { background: none !important; }
-html[data-pcard="slash"] body .p-photo { background: linear-gradient(115deg, transparent 0 18%, var(--tc1) 18% 44%, transparent 44% 50%, var(--tc2) 50% 62%, transparent 62% 68%, var(--tc1) 68% 74%, transparent 74%), #12161b !important; }
-html[data-pcard="slash"] body .p-top span { background: var(--tc1) !important; color: #fff !important; }
-html[data-pcard="slash"] body .p-numpos { background: #12161b !important; border-top: 0 !important; }
-html[data-pcard="slash"] body .p-name { background: linear-gradient(100deg, var(--tc1) 0 12%, #f2f4f6 12% 100%) !important; color: #0b0e12 !important; padding-left: 16% !important; }
-html[data-pcard="slash"] body .p-team { background: transparent !important; color: var(--tc2) !important; border: 1px solid var(--tc2) !important; }
-html[data-pcard="slash"] body .p-stats { background: #12161b !important; border: 0 !important; border-top: 2px solid var(--tc2) !important; }
-
-/* 4 Blackout: matte black, one thin team keyline, quiet type */
-html[data-pcard="blackout"] body .pface { background: #050607 !important; padding: 1px !important; border: 1px solid color-mix(in srgb, var(--tc1) 80%, #fff); box-sizing: border-box; }
-html[data-pcard="blackout"] body .pinner { background: #050607 !important; border: 0 !important; }
-html[data-pcard="blackout"] body .pinner:before { background: none !important; }
-html[data-pcard="blackout"] body .p-top span { background: transparent !important; color: #6b737c !important; text-shadow: none !important; letter-spacing: .3em !important; }
-html[data-pcard="blackout"] body .p-photo { background: #0b0d10 !important; }
-html[data-pcard="blackout"] body .p-photo img.head { filter: grayscale(1) contrast(1.1) !important; }
-html[data-pcard="blackout"] body .p-numpos { background: transparent !important; border-top: 1px solid var(--tc1) !important; color: #fff !important; }
-html[data-pcard="blackout"] body .p-name { background: transparent !important; color: #fff !important; }
-html[data-pcard="blackout"] body .p-team { background: transparent !important; color: color-mix(in srgb, var(--tc1) 60%, #fff) !important; }
-html[data-pcard="blackout"] body .p-stats { background: transparent !important; border: 0 !important; border-top: 1px solid #1c2127 !important; }
-html[data-pcard="blackout"] body .p-stats small { color: #6b737c !important; }
-
-/* 5 Spotlight: arena light behind the player, dark edges */
-html[data-pcard="spotlight"] body .pface { background: #06080b !important; padding: 5px !important; }
-html[data-pcard="spotlight"] body .pinner { background: #0a0d11 !important; border: 1px solid color-mix(in srgb, var(--tc2) 45%, transparent) !important; }
-html[data-pcard="spotlight"] body .pinner:before { background: none !important; }
-html[data-pcard="spotlight"] body .p-photo { background: radial-gradient(70% 85% at 50% 18%, #fff 0%, color-mix(in srgb, var(--tc2) 70%, #fff) 12%, var(--tc1) 40%, #06080b 88%) !important; }
-html[data-pcard="spotlight"] body .p-top span { background: transparent !important; color: #fff !important; border: 1px solid rgba(255,255,255,.35); }
-html[data-pcard="spotlight"] body .p-numpos { background: #0a0d11 !important; border-top: 0 !important; }
-html[data-pcard="spotlight"] body .p-name { background: var(--tc1) !important; color: #fff !important; }
-html[data-pcard="spotlight"] body .p-team { background: transparent !important; color: #c9d1d9 !important; }
-html[data-pcard="spotlight"] body .p-stats { background: #10141a !important; border: 0 !important; }
-
-/* 6 Split: the two team colours meet on a diagonal */
-html[data-pcard="split"] body .pface { background: linear-gradient(120deg, var(--tc1) 0 50%, var(--tc2) 50% 100%) !important; padding: 6px !important; }
-html[data-pcard="split"] body .pinner { background: #0b0e12 !important; border: 0 !important; }
-html[data-pcard="split"] body .pinner:before { background: none !important; }
-html[data-pcard="split"] body .p-photo { background: linear-gradient(120deg, var(--tc1) 0 50%, var(--tc2) 50% 100%) !important; }
-html[data-pcard="split"] body .p-top span { background: #0b0e12 !important; color: #fff !important; }
-html[data-pcard="split"] body .p-numpos { background: #0b0e12 !important; border-top: 0 !important; }
-html[data-pcard="split"] body .p-name { background: #fff !important; color: #0b0e12 !important; }
-html[data-pcard="split"] body .p-team { background: linear-gradient(120deg, var(--tc1) 0 50%, var(--tc2) 50% 100%) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
-html[data-pcard="split"] body .p-stats { background: #12161b !important; border: 0 !important; }
-
-/* 7 Big Number: the jersey number as a giant mark behind the player */
-html[data-pcard="bignum"] body .pface { background: var(--tc1) !important; padding: 5px !important; }
-html[data-pcard="bignum"] body .pinner { background: color-mix(in srgb, var(--tc1) 30%, #0b0e12) !important; border: 0 !important; position: relative; }
-html[data-pcard="bignum"] body .pinner:before { background: none !important; }
-html[data-pcard="bignum"] body .p-photo { background: transparent !important; z-index: 1; }
-html[data-pcard="bignum"] body .p-numpos { position: static !important; background: transparent !important; border-top: 2px solid var(--tc2) !important; }
-html[data-pcard="bignum"] body .p-numpos > span:first-child { position: absolute; left: 6px; top: 18px; z-index: 0; font-size: 150px !important; line-height: .8; color: color-mix(in srgb, var(--tc2) 55%, transparent) !important; letter-spacing: -.04em; pointer-events: none; }
-html[data-pcard="bignum"] body .p-top span { background: transparent !important; color: #fff !important; }
-html[data-pcard="bignum"] body .p-name { background: var(--tc2) !important; color: #0b0e12 !important; }
-html[data-pcard="bignum"] body .p-team { background: transparent !important; color: #fff !important; }
-html[data-pcard="bignum"] body .p-stats { background: rgba(0,0,0,.45) !important; border: 0 !important; }
-@media (max-width: 520px) { html[data-pcard="bignum"] body .p-numpos > span:first-child { font-size: 92px !important; top: 14px; } }
-
-/* 8 Pinstripe: classic uniform stripes */
-html[data-pcard="pinstripe"] body .pface { background: var(--tc2) !important; padding: 5px !important; }
-html[data-pcard="pinstripe"] body .pinner { background: var(--tc1) !important; border: 2px solid #fff !important; }
-html[data-pcard="pinstripe"] body .pinner:before { background: repeating-linear-gradient(90deg, transparent 0 13px, rgba(255,255,255,.22) 13px 14px) !important; }
-html[data-pcard="pinstripe"] body .p-photo { background: transparent !important; }
-html[data-pcard="pinstripe"] body .p-top span { background: #fff !important; color: var(--tc1) !important; text-shadow: none !important; }
-html[data-pcard="pinstripe"] body .p-numpos { background: #fff !important; color: var(--tc1) !important; border-top: 0 !important; }
-html[data-pcard="pinstripe"] body .p-numpos span { color: var(--tc1) !important; }
-html[data-pcard="pinstripe"] body .p-name { background: transparent !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
-html[data-pcard="pinstripe"] body .p-team { background: var(--tc2) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-html[data-pcard="pinstripe"] body .p-stats { background: rgba(0,0,0,.5) !important; border: 1px solid rgba(255,255,255,.5) !important; }
-html[data-pcard="pinstripe"] body .p-stats small { color: #e8ecf1 !important; }
-
-/* 9 Gold: gold frame, dark panel, team colour only as an accent */
-html[data-pcard="gold"] body .pface { background: linear-gradient(135deg, #f8e7a0 0%, #b8892a 28%, #fff3c4 50%, #9a6e16 74%, #e9c65b 100%) !important; padding: 7px !important; }
-html[data-pcard="gold"] body .pinner { background: #0c0b08 !important; border: 1px solid #5d4712 !important; }
-html[data-pcard="gold"] body .pinner:before { background: none !important; }
-html[data-pcard="gold"] body .p-photo { background: radial-gradient(80% 70% at 50% 25%, color-mix(in srgb, var(--tc1) 85%, #fff) 0%, color-mix(in srgb, var(--tc1) 40%, #0c0b08) 70%, #0c0b08 100%) !important; }
-html[data-pcard="gold"] body .p-top span { background: linear-gradient(180deg, #fff3c4, #c79a34) !important; color: #2a1f05 !important; text-shadow: none !important; }
-html[data-pcard="gold"] body .p-numpos { background: #14110a !important; border-top: 1px solid #c79a34 !important; color: #f8e7a0 !important; }
-html[data-pcard="gold"] body .p-numpos span { color: #f8e7a0 !important; }
-html[data-pcard="gold"] body .p-name { background: linear-gradient(180deg, #fff3c4, #c79a34) !important; color: #2a1f05 !important; }
-html[data-pcard="gold"] body .p-team { background: transparent !important; color: #e9c65b !important; }
-html[data-pcard="gold"] body .p-stats { background: #14110a !important; border: 1px solid #5d4712 !important; }
-html[data-pcard="gold"] body .p-stats small { color: #c79a34 !important; } html[data-pcard="gold"] body .p-stats b { color: #fff3c4 !important; }
-
-/* 10 Vintage: cream card stock, team band, dark ink */
-html[data-pcard="vintage"] body .pface { background: #efe6d2 !important; padding: 8px !important; }
-html[data-pcard="vintage"] body .pinner { background: #f7f0df !important; border: 2px solid var(--tc1) !important; }
-html[data-pcard="vintage"] body .pinner:before { background: none !important; }
-html[data-pcard="vintage"] body .p-photo { background: color-mix(in srgb, var(--tc2) 35%, #f7f0df) !important; border-bottom: 2px solid var(--tc1); }
-html[data-pcard="vintage"] body .p-top span { background: var(--tc1) !important; color: #f7f0df !important; text-shadow: none !important; }
-html[data-pcard="vintage"] body .p-numpos { background: var(--tc1) !important; border-top: 0 !important; color: #f7f0df !important; }
-html[data-pcard="vintage"] body .p-name { background: transparent !important; color: #1d1a14 !important; }
-html[data-pcard="vintage"] body .p-team { background: transparent !important; color: var(--tc1) !important; }
-html[data-pcard="vintage"] body .p-stats { background: transparent !important; border: 0 !important; border-top: 2px solid var(--tc1) !important; }
-html[data-pcard="vintage"] body .p-stats small { color: #6a6253 !important; } html[data-pcard="vintage"] body .p-stats b { color: #1d1a14 !important; }
-html[data-pcard="vintage"] body .p-stats div + div { border-left-color: rgba(0,0,0,.18) !important; }
+/* ---------- Trading-card templates: angled metal frame, cut corners, mesh, slanted plates, stat strip ---------- */
+html[data-pcard] body .pcard-wrap {
+  --c: 14px; --ink: #14171b; --plate-ink: #14171b;
+  --metal: linear-gradient(135deg, #fdfdfe 0%, #9aa3ad 18%, #eef1f4 36%, #6d7680 55%, #dfe4ea 72%, #8a939d 88%, #f4f6f8 100%);
+  --frame: var(--metal); --plate: linear-gradient(180deg, #f7f9fb 0%, #c3cad2 55%, #9aa3ad 100%);
+  --mesh: radial-gradient(circle at 2px 2px, rgba(255,255,255,.16) 1px, transparent 1.6px) 0 0 / 6px 6px, #15181c;
+  --panel: linear-gradient(135deg, var(--tc1) 0 20%, transparent 20.2%), linear-gradient(315deg, var(--tc1) 0 14%, transparent 14.2%), linear-gradient(135deg, transparent 0 21%, color-mix(in srgb, var(--tc2) 80%, #fff) 21% 22.2%, transparent 22.4%);
+  --rays: repeating-conic-gradient(from 200deg at 50% 60%, color-mix(in srgb, var(--tc1) 85%, #fff) 0 7deg, color-mix(in srgb, var(--tc1) 65%, #000) 7deg 16deg);
+  --photo-cut: polygon(0 14%, 14% 0, 100% 0, 100% 86%, 86% 100%, 0 100%);
+  --name-bg: linear-gradient(180deg, color-mix(in srgb, var(--tc1) 78%, #fff) 0%, var(--tc1) 45%, color-mix(in srgb, var(--tc1) 70%, #000) 100%); --name-ink: #fff;
+}
+html[data-pcard] body .pface { padding: 6px !important; background: var(--frame) !important; box-shadow: none !important;
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)) !important; }
+html[data-pcard] body .pinner { position: relative; background: var(--mesh) !important; border: 0 !important;
+  display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; grid-template-rows: 28px minmax(0, 1fr) 20px 38px 30px !important;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px) !important; }
+html[data-pcard] body .pinner:before { content: ""; position: absolute; inset: 0; z-index: 0; background: var(--panel) !important; pointer-events: none; }
+html[data-pcard] body .pinner > * { position: relative; z-index: 1; min-width: 0; }
+html[data-pcard] body .p-top { grid-row: 1; grid-column: 1 / -1; height: auto !important; justify-content: flex-start !important; padding-left: 8px; align-items: center; }
+html[data-pcard] body .p-top span { background: var(--plate) !important; color: var(--plate-ink) !important; text-shadow: none !important; padding: 3px 18px 3px 10px !important; font-size: 11px !important;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%) !important; }
+html[data-pcard] body .p-photo { grid-row: 2; grid-column: 1 / -1; margin: 2px 6px 0; height: auto; background: var(--rays) !important; clip-path: var(--photo-cut) !important; }
+html[data-pcard] body .p-photo .tlogo { right: 6px !important; top: 6px !important; background: rgba(10,12,15,.72); padding: 3px; box-sizing: content-box; }
+html[data-pcard] body .p-team { grid-row: 3; grid-column: 1 / -1; justify-self: start !important; align-self: end !important; margin: 0 0 0 14px !important; height: 18px; display: flex !important; align-items: center;
+  background: var(--plate) !important; color: var(--plate-ink) !important; border: 0 !important; padding: 0 16px 0 10px !important; font-size: 9.5px !important; letter-spacing: .12em !important; text-shadow: none !important; max-width: 80% !important;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%) !important; }
+html[data-pcard] body .p-numpos { grid-row: 4; grid-column: 1; height: auto !important; margin: 0 0 0 6px; padding: 0 12px 0 14px !important; gap: 7px !important; font-size: 17px !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc1) 55%, #000), color-mix(in srgb, var(--tc1) 30%, #000)) !important; color: #fff !important; border: 0 !important;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%) !important; }
+html[data-pcard] body .p-numpos > :not(span) { display: none !important; }
+html[data-pcard] body .p-numpos > span + * + span { border-left: 2px solid rgba(255,255,255,.55); padding-left: 7px; }
+html[data-pcard] body .p-numpos span { color: #fff !important; position: static !important; font-size: inherit !important; }
+html[data-pcard] body .p-name { grid-row: 4; grid-column: 2; height: auto !important; margin: 0 6px 0 0 !important; padding: 0 16px 0 10px !important; justify-content: flex-start !important; text-align: left;
+  background: var(--name-bg) !important; color: var(--name-ink) !important; font-size: 17px !important; line-height: 1 !important; letter-spacing: .01em; text-shadow: 0 1px 0 rgba(0,0,0,.35);
+  border-top: 2px solid color-mix(in srgb, var(--tc2) 70%, #fff); border-bottom: 2px solid color-mix(in srgb, var(--tc1) 40%, #000);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%) !important; }
+html[data-pcard] body .p-stats { grid-row: 5; grid-column: 1 / -1; margin: 3px 6px 4px 26px !important; display: flex !important; align-items: center; justify-content: space-around; gap: 6px;
+  background: var(--plate) !important; border: 0 !important; padding: 0 10px 0 16px;
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%) !important; }
+html[data-pcard] body .p-stats div { display: flex; align-items: baseline; gap: 5px; padding: 0 !important; border: 0 !important; }
+html[data-pcard] body .p-stats small { display: inline !important; color: color-mix(in srgb, var(--plate-ink) 70%, transparent) !important; font-size: 10px !important; letter-spacing: .06em !important; font-weight: 700; }
+html[data-pcard] body .p-stats b { color: var(--plate-ink) !important; font-size: 16px !important; }
+@media (max-width: 520px) {
+  html[data-pcard] body .pcard-wrap { --c: 9px; }
+  html[data-pcard] body .pinner { grid-template-rows: 22px minmax(0, 1fr) 16px 30px 24px !important; }
+  html[data-pcard] body .p-top span { font-size: 9px !important; padding: 2px 12px 2px 6px !important; }
+  html[data-pcard] body .p-team { font-size: 8px !important; height: 15px; margin-left: 8px !important; padding: 0 10px 0 7px !important; }
+  html[data-pcard] body .p-numpos { font-size: 12px !important; padding: 0 7px 0 10px !important; gap: 4px !important; margin-left: 4px; }
+  html[data-pcard] body .p-name { font-size: 11.5px !important; padding: 0 12px 0 6px !important; margin-right: 4px !important; }
+  html[data-pcard] body .p-stats { margin: 2px 4px 3px 14px !important; padding: 0 4px 0 10px; gap: 2px; }
+  html[data-pcard] body .p-stats small { font-size: 8px !important; } html[data-pcard] body .p-stats b { font-size: 11.5px !important; }
+  html[data-pcard] body .p-stats div { gap: 3px; }
+}
+/* the ten templates: each changes frame, mesh, panels, light and photo window */
+html[data-pcard="carbon"] body .pcard-wrap { --frame: linear-gradient(135deg, #4a5058, #15181c 30%, #5a616a 52%, #101215 76%, #3a3f46); --plate: linear-gradient(180deg, #3a4048, #1a1d21); --plate-ink: #f2f4f6;
+  --mesh: repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 2px, transparent 2px 4px), #0d0f12;
+  --panel: linear-gradient(135deg, transparent 0 17%, var(--tc2) 17% 18.4%, transparent 18.6% 21%, var(--tc1) 21% 22.4%, transparent 22.6%), linear-gradient(315deg, transparent 0 11%, var(--tc1) 11% 12.4%, transparent 12.6%);
+  --rays: radial-gradient(80% 70% at 50% 30%, color-mix(in srgb, var(--tc1) 90%, #fff), color-mix(in srgb, var(--tc1) 35%, #000) 75%); }
+html[data-pcard="rays"] body .pcard-wrap { --frame: linear-gradient(135deg, color-mix(in srgb, var(--tc1) 60%, #fff), var(--tc1) 30%, color-mix(in srgb, var(--tc1) 45%, #000) 60%, var(--tc1) 85%, color-mix(in srgb, var(--tc1) 60%, #fff));
+  --rays: repeating-conic-gradient(from 0deg at 50% 100%, color-mix(in srgb, var(--tc2) 85%, #fff) 0 5deg, var(--tc1) 5deg 11deg, color-mix(in srgb, var(--tc1) 55%, #000) 11deg 15deg);
+  --panel: none; --photo-cut: polygon(0 0, 100% 0, 100% 84%, 50% 100%, 0 84%); }
+html[data-pcard="gold"] body .pcard-wrap { --frame: linear-gradient(135deg, #fff3c4, #b8892a 20%, #fff7d6 40%, #8a6212 60%, #f0cf6a 80%, #a67c1e); --plate: linear-gradient(180deg, #fff7d6, #e0b84e 55%, #a67c1e); --plate-ink: #2a1f05;
+  --mesh: radial-gradient(circle at 2px 2px, rgba(248,231,160,.2) 1px, transparent 1.6px) 0 0 / 6px 6px, #100d06;
+  --panel: linear-gradient(135deg, #c79a34 0 3%, transparent 3.2% 19%, var(--tc1) 19% 20.4%, transparent 20.6%), linear-gradient(315deg, var(--tc1) 0 13%, transparent 13.2%);
+  --rays: radial-gradient(85% 75% at 50% 28%, #fff3c4 0%, color-mix(in srgb, var(--tc1) 85%, #fff) 22%, color-mix(in srgb, var(--tc1) 40%, #000) 80%); }
+html[data-pcard="hex"] body .pcard-wrap { --c: 22px;
+  --mesh: radial-gradient(circle at 50% 50%, transparent 0 4px, rgba(255,255,255,.13) 4px 5px, transparent 5.4px) 0 0 / 14px 12px, radial-gradient(circle at 50% 50%, transparent 0 4px, rgba(255,255,255,.13) 4px 5px, transparent 5.4px) 7px 6px / 14px 12px, #14171b;
+  --panel: linear-gradient(180deg, var(--tc1) 0 9%, transparent 9.2%), linear-gradient(0deg, color-mix(in srgb, var(--tc1) 60%, #000) 0 4%, transparent 4.2%);
+  --photo-cut: polygon(12% 0, 88% 0, 100% 50%, 88% 100%, 12% 100%, 0 50%);
+  --rays: linear-gradient(160deg, color-mix(in srgb, var(--tc1) 85%, #fff), color-mix(in srgb, var(--tc1) 40%, #000)); }
+html[data-pcard="blade"] body .pcard-wrap { --panel: linear-gradient(118deg, var(--tc1) 0 30%, transparent 30.2% 36%, var(--tc2) 36% 41%, transparent 41.2%), linear-gradient(298deg, var(--tc1) 0 20%, transparent 20.2% 25%, var(--tc2) 25% 28%, transparent 28.2%);
+  --rays: linear-gradient(118deg, color-mix(in srgb, var(--tc1) 30%, #000) 0 35%, color-mix(in srgb, var(--tc1) 90%, #fff) 35% 62%, color-mix(in srgb, var(--tc2) 80%, #000) 62% 70%, color-mix(in srgb, var(--tc1) 45%, #000) 70%);
+  --photo-cut: polygon(0 0, 100% 0, 100% 78%, 78% 100%, 0 100%); }
+html[data-pcard="shield"] body .pcard-wrap { --photo-cut: polygon(8% 0, 92% 0, 100% 10%, 100% 68%, 50% 100%, 0 68%, 0 10%);
+  --panel: linear-gradient(180deg, color-mix(in srgb, var(--tc1) 85%, #000) 0 46%, transparent 46.2%), linear-gradient(135deg, transparent 0 82%, var(--tc2) 82% 84%, transparent 84.2%);
+  --rays: radial-gradient(70% 60% at 50% 35%, color-mix(in srgb, var(--tc2) 70%, #fff), var(--tc1) 45%, color-mix(in srgb, var(--tc1) 35%, #000)); }
+html[data-pcard="arena"] body .pcard-wrap { --photo-cut: ellipse(62% 100% at 50% 100%);
+  --panel: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--tc1) 85%, #fff) 0 30%, transparent 30.3%), linear-gradient(0deg, var(--tc1) 0 6%, transparent 6.2%);
+  --rays: radial-gradient(60% 45% at 50% 12%, #fff 0%, color-mix(in srgb, var(--tc2) 60%, #fff) 14%, var(--tc1) 46%, #0b0e12 100%); }
+html[data-pcard="holo"] body .pcard-wrap { --frame: linear-gradient(125deg, #ff9ad5, #ffe08a 16%, #9affc7 32%, #8ad4ff 48%, #c4a1ff 64%, #ff9ad5 80%, #ffe08a);
+  --plate: linear-gradient(110deg, #ffd6ef, #fff3c4 25%, #d1ffe6 50%, #cfeaff 75%, #e4d6ff); 
+  --mesh: repeating-linear-gradient(115deg, rgba(255,255,255,.1) 0 3px, transparent 3px 9px), #121418;
+  --rays: linear-gradient(125deg, color-mix(in srgb, var(--tc1) 70%, #ff9ad5), var(--tc1) 35%, color-mix(in srgb, var(--tc1) 60%, #8ad4ff) 65%, color-mix(in srgb, var(--tc1) 60%, #9affc7)); }
+html[data-pcard="stealth"] body .pcard-wrap { --frame: linear-gradient(135deg, #2a2e34, #050607 35%, #3a3f46 55%, #050607 80%, #1d2126); --plate: linear-gradient(180deg, #1d2126, #0b0d10); --plate-ink: #e8ecf1;
+  --mesh: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, transparent 1px 5px), #08090b;
+  --panel: linear-gradient(135deg, transparent 0 19%, var(--tc1) 19% 20%, transparent 20.2%), linear-gradient(315deg, transparent 0 13%, var(--tc1) 13% 14%, transparent 14.2%);
+  --rays: radial-gradient(75% 65% at 50% 30%, #2a2f36, #08090b 80%); --name-bg: linear-gradient(180deg, #14171b, #08090b); }
+html[data-pcard="stealth"] body .p-name { border-top-color: var(--tc1) !important; border-bottom-color: var(--tc1) !important; }
+html[data-pcard="fire"] body .pcard-wrap { --frame: linear-gradient(135deg, var(--tc2), var(--tc1) 30%, color-mix(in srgb, var(--tc1) 40%, #000) 55%, var(--tc1) 78%, var(--tc2));
+  --mesh: radial-gradient(circle at 2px 2px, rgba(255,255,255,.12) 1px, transparent 1.6px) 0 0 / 5px 5px, color-mix(in srgb, var(--tc1) 22%, #0b0e12);
+  --panel: linear-gradient(100deg, var(--tc2) 0 5%, transparent 5.2%), linear-gradient(280deg, var(--tc2) 0 5%, transparent 5.2%);
+  --rays: repeating-linear-gradient(100deg, color-mix(in srgb, var(--tc1) 90%, #fff) 0 10px, color-mix(in srgb, var(--tc1) 60%, #000) 10px 22px); --photo-cut: polygon(10% 0, 100% 0, 90% 100%, 0 100%); }

@@ -167,7 +167,7 @@
   document.addEventListener("DOMContentLoaded", run);
   // Daily Top Picks sheets are 1080 wide; on the website they shrink to fit the screen instead of being cropped.
   if (embedded) {
-    const fit = () => document.querySelectorAll(".daily-wrap").forEach((w) => { for (const c of w.children) { c.style.zoom = ""; const nat = c.offsetWidth; if (nat) c.style.zoom = String(Math.min(1, w.clientWidth / nat)); } });
+    const fit = () => document.querySelectorAll(".daily-wrap").forEach((w) => { for (const c of w.children) { c.style.zoom = ""; if (window.innerWidth <= 860 && c.matches(".daily-card:not(.sheet)")) continue; const nat = c.offsetWidth; if (nat) c.style.zoom = String(Math.min(1, w.clientWidth / nat)); } });
     let q = false; const later = () => { if (!q) { q = true; setTimeout(() => { q = false; fit(); }, 150); } };
     new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
     window.addEventListener("resize", later);
@@ -276,8 +276,8 @@
   // Player cards: ten card templates to choose from (Players screen). The choice is remembered on this device.
   if (embedded) {
     const KEY = "pl.cardStyle";
-    const STYLES = [["classic", "Classic"], ["chrome", "Chrome"], ["slash", "Slash"], ["blackout", "Blackout"], ["spotlight", "Spotlight"], ["split", "Split"], ["bignum", "Big Number"], ["pinstripe", "Pinstripe"], ["gold", "Gold"], ["vintage", "Vintage"]];
-    const get = () => { try { const v = localStorage.getItem(KEY); return STYLES.some(([id]) => id === v) ? v : "classic"; } catch { return "classic"; } };
+    const STYLES = [["chrome", "Chrome"], ["carbon", "Carbon"], ["rays", "Rays"], ["gold", "Gold"], ["hex", "Hex"], ["blade", "Blade"], ["shield", "Shield"], ["arena", "Arena"], ["holo", "Holo"], ["stealth", "Stealth"], ["fire", "Stripes"]];
+    const get = () => { try { const v = localStorage.getItem(KEY); return STYLES.some(([id]) => id === v) ? v : "chrome"; } catch { return "chrome"; } };
     const apply = (id) => { document.documentElement.dataset.pcard = id; document.querySelectorAll(".pl-cardstyles [data-s]").forEach((b) => { const on = b.dataset.s === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); };
     const mount = () => {
       const first = document.querySelector(".pcard-wrap"); const have = document.querySelector(".pl-cardstyles");
