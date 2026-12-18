@@ -60,6 +60,15 @@
       const frame = document.createElement("iframe");
       frame.className = "pl-ext-frame"; frame.title = "PickLabs"; frame.allow = "fullscreen; clipboard-write; web-share"; frame.allowFullscreen = true;
       main.prepend(frame);
+      // One Light/Dark switch for the whole site: the PickLabs screens follow the LIVE theme.
+      const syncTheme = () => {
+        const want = document.documentElement.dataset.theme, fd = frame.contentDocument, fw = frame.contentWindow;
+        if (!want || !fd?.documentElement || fd.documentElement.dataset.theme === want) return;
+        const b = fd.querySelector('.topbar button[aria-label="Toggle theme"], .topbar button[title="Toggle theme"]'); if (!b) return;
+        for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) b.dispatchEvent(new fw.MouseEvent(t, { bubbles: true, cancelable: true, view: fw }));
+      };
+      new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      frame.addEventListener("load", () => { for (const ms of [500, 1500, 4000]) setTimeout(syncTheme, ms); });
       let started = false;
       const startFrame = () => { if (!started) { started = true; frame.src = "../main/"; } };
       const ITEMS_KEY = "pl.menu.items";

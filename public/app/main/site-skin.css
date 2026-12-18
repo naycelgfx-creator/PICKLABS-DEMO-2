@@ -247,3 +247,7 @@ html { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !import
 @supports (width: 1cqw) {
   /* back of the card: one readable sheet, sized to the card{ margin: 2.6cqw !important; height: calc(100% - 5.2cqw) !important; padding: 4.4cqw !important; font-size: 4.3cqw !important; line-height: 1.3; display: flex; flex-direction: column; gap: 2.2cqw; overflow-y: auto; }
 }
+
+/* Inside the website, the website's menu replaces this app's sidebar and the website's Light/Dark switch sets the
+   theme for both halves, so this app's own sidebar and theme buttons would do nothing there. */
+html.pl-embed .topbar button:is([aria-label^="Toggle sidebar"], [title^="Toggle sidebar"], [aria-label="Toggle theme"], [title="Toggle theme"]) { display: none !important; }
