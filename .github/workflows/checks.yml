@@ -1,0 +1,34 @@
+name: Checks
+
+# Runs on every push and pull request: the site must build and the smoke tests must pass.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Known vulnerabilities in what ships to visitors
+        run: npm audit --omit=dev --audit-level=high
+      - name: Build
+        run: ./node_modules/.bin/vite build
+      - name: Install test browser
+        run: npx playwright install --with-deps chromium
+      - name: Smoke tests
+        run: npx playwright test

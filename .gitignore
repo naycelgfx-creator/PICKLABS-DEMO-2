@@ -41,3 +41,6 @@ new build/
 !.env.example
 *.db
 __pycache__/
+
+test-results/
+playwright-report/
