@@ -9,6 +9,7 @@
     if (mh) {
       const page = mh.closest(".stack") || mh.parentElement;
       if (page && !page.classList.contains("pl-matchup")) page.classList.add("pl-matchup");
+      const tabs = page?.querySelector(".tabs"); if (tabs && !tabs.classList.contains("pl-mtabs")) tabs.classList.add("pl-mtabs");
       for (const card of document.querySelectorAll(".card:not(.pl-last5)")) {
         const h = card.querySelector(":scope > .card-h");
         if (h && /^\s*last five/i.test(h.textContent || "")) card.classList.add("pl-last5");

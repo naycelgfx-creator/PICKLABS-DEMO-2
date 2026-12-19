@@ -74,7 +74,7 @@
 }
 .mh-team > div:first-child:not(.stack), .mh-team > div:last-child:not(.stack) {
   width: 92px; height: 92px; flex: none; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 50% 35%, #232736, #0d0f14); border: 2px solid #a3fe00; box-shadow: 0 6px 22px rgba(0, 0, 0, .55);
+  background: radial-gradient(circle at 50% 35%, #232736, #0d0f14) !important; border: 2px solid #a3fe00 !important; box-shadow: 0 0 0 4px rgba(163, 254, 0, .12), 0 6px 22px rgba(0, 0, 0, .55) !important;
 }
 html body :is(.mh, #pl-round) .mh-team > div:first-child:not(.stack), html body :is(.mh, #pl-round) .mh-team > div:last-child:not(.stack) { border-radius: 50% !important; overflow: hidden; }
 .mh-team > div:not(.stack) img { width: 64% !important; height: 64% !important; object-fit: contain !important; }
@@ -87,12 +87,11 @@ html body :is(.mh, #pl-round) .mh-team > div:first-child:not(.stack), html body 
 .mh .form b.L { background: rgba(255, 92, 92, .14); color: #ff6b6b; border: 1px solid rgba(255, 92, 92, .5); }
 
 /* The game page's section tabs: one segmented bar */
-.pl-matchup > .tabs, .pl-matchup .tabs:first-of-type {
-  display: flex; gap: 0 !important; background: #0a0c11; border: 1px solid #262a36; padding: 3px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #262a36 !important;
-}
-.pl-matchup .tabs:first-of-type::-webkit-scrollbar { display: none; }
-.pl-matchup .tabs:first-of-type > * { flex: none; border: 0 !important; padding: 9px 16px !important; font-size: 12px !important; letter-spacing: .08em; color: #9aa1b2 !important; background: transparent !important; box-shadow: none !important; }
-.pl-matchup .tabs:first-of-type > .on, .pl-matchup .tabs:first-of-type > [aria-selected="true"] { background: #eef1f6 !important; color: #0b0d12 !important; }
+.pl-mtabs { display: flex !important; gap: 0 !important; background: #0a0c11 !important; border: 1px solid #262a36 !important; padding: 3px !important; overflow-x: auto; scrollbar-width: none; }
+.pl-mtabs::-webkit-scrollbar { display: none; }
+.pl-mtabs > * { flex: none; border: 0 !important; padding: 10px 16px !important; font-size: 12px !important; letter-spacing: .08em; color: #9aa1b2 !important; background: transparent !important; box-shadow: none !important; }
+.pl-mtabs > *:hover { color: #fff !important; }
+.pl-mtabs > .on, .pl-mtabs > .active, .pl-mtabs > [aria-selected="true"] { background: #eef1f6 !important; color: #0b0d12 !important; }
 
 /* Last five: date, opponent, a score box and a round tick or cross */
 .pl-last5 .card-h { font-family: var(--display, "Barlow Condensed"), sans-serif; font-style: italic; font-weight: 800; font-size: 18px !important; color: #fff !important; letter-spacing: .02em !important; }
