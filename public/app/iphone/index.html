@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PickLabs" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https: http:; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>PickLabs</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+  <link rel="stylesheet" href="./app.css?v=202612190143" />
+</head>
+<body>
+  <header class="bar">
+    <img src="./icons/mark-192.png" alt="" class="logo" />
+    <h1 id="title">Daily Top Picks</h1>
+    <button id="refresh" class="icon-btn" aria-label="Refresh"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 4a8 8 0 1 0 7.700 10h-2.600A5.500 5.500 0 1 1 12 6.500c1.500 0 2.900.6 3.900 1.600L13 11h8V3l-3.300 3.300A8 8 0 0 0 12 4Z"/></svg></button>
+  </header>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+  <main id="view" tabindex="-1"></main>
+
+  <nav class="tabs" aria-label="Sections">
+    <button data-tab="picks" aria-current="page"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.2 2c.6 3.4-1 5.2-2.7 7C8.8 10.8 7 12.7 7 15.5A5.5 5.5 0 0 0 12.5 21 5.5 5.5 0 0 0 18 15.5c0-2.3-1-4-2.2-5.5-.3 1.600-1 2.600-2.100 3.2.5-3.900-.2-8-.5-11.2Z"/></svg></span>Picks</button>
+    <button data-tab="results"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h18v18H3Zm14.600 5.3-7.100 7.2-3.3-3.3-1.7 1.7 5 5 8.8-8.900Z" fill-rule="evenodd"/></svg></span>Results</button>
+    <button data-tab="scores"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 5h20v14H2Zm2.5 2.5v9h6.250v-2.2a2.400 2.400 0 0 1 0-4.600V7.5Zm8.750 0v2.2a2.400 2.400 0 0 1 0 4.600v2.2h6.250v-9Z" fill-rule="evenodd"/></svg></span>Games</button>
+    <button data-tab="props"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 13h4v8H3Zm7-10h4v18h-4Zm7 6h4v12h-4Z"/></svg></span>Props</button>
+    <button data-tab="more"><span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5h18v3H3Zm0 5.5h18v3H3ZM3 16h18v3H3Z"/></svg></span>More</button>
+  </nav>
+  <script src="./app.js?v=202612190143"></script>
+</body>
+</html>
