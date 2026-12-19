@@ -1,3 +1,6 @@
+import {lazy,Suspense} from 'react'
+import {WorkspaceErrorBoundary} from '../localResearch/WorkspaceErrorBoundary'
+const LocalTools=import.meta.env.DEV&&import.meta.env.MODE==='local-research'?lazy(()=>import('../localResearch/LocalResearchPanel').then(m=>({default:m.LocalResearchPanel}))):null
 import {LiveFeed} from './LiveFeed'
 import {Scenarios,PaperDesk} from './PaperDesk'
 import {AuditPanel} from './AuditPanel'
@@ -16,7 +19,8 @@ export function PopularBetsView(){
       <p className="uppercase text-xs tracking-widest text-primary">PickLabs / Forecast Lab</p>
       <h1 className="font-bold text-2xl">Match & player forecast</h1>
       <p>Use one player or team and one exact market, including the line. Two outcomes only. Exclude pushes, voids, parlays and three-way soccer results. Use pregame information only.</p>
-      <LiveFeed csv={csv} update={update}/>
+      <WorkspaceErrorBoundary><LiveFeed csv={csv} update={update}/></WorkspaceErrorBoundary>
+      {LocalTools&&<WorkspaceErrorBoundary><Suspense fallback="Loading local tools…"><LocalTools/></Suspense></WorkspaceErrorBoundary>}
       <Scenarios/>
       <PaperDesk key={result?result.key+result.targetDate:'idle'} result={result}/>
       <Soccer/>

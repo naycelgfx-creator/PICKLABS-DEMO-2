@@ -1,0 +1,70 @@
+import {useState} from 'react'
+import {localResearch,type Scoreboard} from '../../lib/localResearch'
+
+type Report=Awaited<ReturnType<typeof localResearch.context>>
+export function EventContext({csv,update}:{csv:string;update:(value:string)=>void}){
+  const [league,setLeague]=useState('epl')
+  const [day,setDay]=useState(new Date().toISOString().slice(0,10))
+  const [games,setGames]=useState<Scoreboard['events']>([])
+  const [event,setEvent]=useState('')
+  const [coords,setCoords]=useState('')
+  const [report,setReport]=useState<Report>()
+  const [busy,setBusy]=useState(false)
+  const [notice,setNotice]=useState('')
+  function clear(){setGames([]);setEvent('');setCoords('');setReport(undefined);setNotice('')}
+  async function load(summary:boolean){
+    setBusy(true);setNotice('');setReport(undefined)
+    try{
+      if(!summary){
+        clear()
+        const board=await localResearch.scores(league,day.replace(/-/g,''))
+        setGames(board.events)
+        setNotice((board.stale?'Cached schedule · ':'')+(board.events.length?'Select an event':'No events returned'))
+      }else{
+        const parts=coords.split(',').map(v=>v.trim())
+        if(coords && (parts.length!==2||parts.some(v=>!v||!Number.isFinite(Number(v)))))throw Error('Enter latitude, longitude')
+        setReport(await localResearch.context(league,event.split(':').pop()!,coords?parts.map(Number):[]))
+      }
+    }catch(e){setNotice(e instanceof Error?e.message:'Event unavailable')}
+    finally{setBusy(false)}
+  }
+  function apply(){
+    if(!report?.weather)return
+    const lines=csv.trim().split(/\r?\n/)
+    const cells=lines[lines.length-1].split(',')
+    const start=new Date(report.start)
+    if(start.getTime()<=Date.now()||cells[0]!==start.toISOString().slice(0,10)||cells[1]?.toLowerCase()!==league||cells[5]!=='open'||cells[18]!=='?'||cells.slice(13,16).some(Boolean)){
+      setNotice('Use a future event and an open-air target with matching UTC day and league code, blank weather and ? outcome.')
+      return
+    }
+    cells.splice(13,3,...report.weather.map(String))
+    lines[lines.length-1]=cells.join(',')
+    update(lines.join('\n'));setNotice('Weather added. Verify the event and venue before running.')
+  }
+  return <fieldset disabled={busy} className="rounded-xl border border-white/15 p-4 space-y-3 text-sm">
+    <legend className="font-bold px-2">Game conditions</legend>
+    <div className="flex flex-wrap gap-3">
+      <label>League <input className="bg-neutral-900 p-2 w-24" list="codes" value={league} onChange={e=>{clear();setLeague(e.target.value.toLowerCase())}}/></label>
+      <datalist id="codes">{'epl mls ucl laliga seriea bundesliga ligue1 nwsl wsl nba wnba nfl nhl mlb'.split(' ').map(x=><option key={x}>{x}</option>)}</datalist>
+      <input aria-label="Schedule date" type="date" className="bg-neutral-900 p-2" value={day} onChange={e=>{clear();setDay(e.target.value)}}/>
+      <button disabled={!day||!league} className="text-emerald-400" onClick={()=>load(false)}>Find games</button>
+    </div>
+    {!!games.length&&<select className="w-full p-2 bg-neutral-900" aria-label="Game" value={event} onChange={e=>{setEvent(e.target.value);setCoords('');setReport(undefined);setNotice('')}}>
+      <option value="">Choose game</option>{games.map(g=><option key={g.id} value={g.id}>{g.name} · {g.date}</option>)}</select>}
+    {event&&<div className="flex flex-wrap gap-3"><input aria-label="Optional venue coordinates" className="bg-neutral-900 p-2 max-w-full" placeholder="Optional latitude, longitude" value={coords} onChange={e=>{setCoords(e.target.value);setReport(undefined)}}/>
+      <button className="text-emerald-400" onClick={()=>load(true)}>Load game report</button></div>}
+    <p role="status">{busy?'Checking sources…':notice}</p>
+    {report&&<>
+      <p>ESPN · {report.venue||'Venue unavailable'} · {report.start}</p>
+      <p>{report.indoor?'Indoor venue':report.weather?report.weather[0]+' °C · '+report.weather[1]+' km/h · '+report.weather[2]+'% precipitation':'Weather unavailable. Try stadium coordinates for a future outdoor event.'}</p>
+      {report.weather&&<p><a href="https://open-meteo.com/" className="underline">Open-Meteo</a> · <button className="text-emerald-400" onClick={apply}>Apply to matching target after verifying game</button></p>}
+      <details><summary>Reported sportsbook lines ({report.markets?.length??0})</summary>
+        <p>American moneylines from the event summary. Price time unknown. Check market rules and current availability.</p>
+        {report.markets?.map((x,i)=><p key={i}>{x.book} · Home {x.home??"—"} · Away {x.away??"—"} · Draw {x.draw??"—"} · Line {x.line??"—"} · Total {x.total??"—"}</p>)}
+      </details>
+      <details><summary>Injury reports ({report.reports.length})</summary>{report.reports.map(x=><p key={x}>{x}</p>)}</details>
+      <details><summary>Provider-listed starters ({report.starters.length})</summary>{report.starters.map(x=><p key={x}>{x}</p>)}</details>
+      <p>Lists may be incomplete. Verify official lineups and enter confirmed absences manually.</p>
+    </>}
+  </fieldset>
+}

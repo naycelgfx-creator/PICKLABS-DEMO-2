@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "policy": "Optional local tools; verify licenses and upstream access. Registry entries do not imply installed or working integrations.",
+  "sources": [
+    {
+      "name": "nba_api",
+      "url": "https://github.com/swar/nba_api",
+      "status": "adapter"
+    },
+    {
+      "name": "MLB-StatsAPI",
+      "url": "https://github.com/toddrob99/MLB-StatsAPI",
+      "status": "adapter"
+    },
+    {
+      "name": "nflverse",
+      "url": "https://github.com/nflverse/nfldata",
+      "status": "adapter"
+    },
+    {
+      "name": "StatsBomb",
+      "url": "https://github.com/statsbomb/open-data",
+      "status": "adapter"
+    },
+    {
+      "name": "OpenFootball",
+      "url": "https://github.com/openfootball/football.json",
+      "status": "adapter"
+    },
+    {
+      "name": "pybaseball",
+      "url": "https://github.com/jldbc/pybaseball",
+      "status": "dependency"
+    },
+    {
+      "name": "soccerdata",
+      "url": "https://github.com/probberechts/soccerdata",
+      "status": "dependency"
+    },
+    {
+      "name": "SportsDataverse",
+      "url": "https://github.com/sportsdataverse",
+      "status": "candidate"
+    },
+    {
+      "name": "hockeyR",
+      "url": "https://github.com/danmorse314/hockeyR",
+      "status": "candidate"
+    },
+    {
+      "name": "penaltyblog",
+      "url": "https://github.com/andrewderango/penaltyblog",
+      "status": "candidate"
+    },
+    {
+      "name": "xgboost",
+      "url": "https://github.com/dmlc/xgboost",
+      "status": "dependency"
+    },
+    {
+      "name": "LightGBM",
+      "url": "https://github.com/microsoft/LightGBM",
+      "status": "dependency"
+    },
+    {
+      "name": "catboost",
+      "url": "https://github.com/catboost/catboost",
+      "status": "dependency"
+    },
+    {
+      "name": "ollama",
+      "url": "https://github.com/ollama/ollama",
+      "status": "dependency"
+    },
+    {
+      "name": "optuna",
+      "url": "https://github.com/optuna/optuna",
+      "status": "dependency"
+    },
+    {
+      "name": "shap",
+      "url": "https://github.com/shap/shap",
+      "status": "dependency"
+    },
+    {
+      "name": "duckdb",
+      "url": "https://github.com/duckdb/duckdb",
+      "status": "dependency"
+    },
+    {
+      "name": "polars",
+      "url": "https://github.com/pola-rs/polars",
+      "status": "dependency"
+    },
+    {
+      "name": "fastapi",
+      "url": "https://github.com/fastapi/fastapi",
+      "status": "dependency"
+    },
+    {
+      "name": "mlflow",
+      "url": "https://github.com/mlflow/mlflow",
+      "status": "dependency"
+    },
+    {
+      "name": "scikit-learn",
+      "url": "https://github.com/scikit-learn/scikit-learn",
+      "status": "dependency"
+    },
+    {
+      "name": "coremltools",
+      "url": "https://github.com/apple/coremltools",
+      "status": "candidate"
+    },
+    {
+      "name": "Playwright",
+      "url": "https://github.com/microsoft/playwright",
+      "status": "candidate"
+    }
+  ],
+  "unverified": [
+    "OddsWrap",
+    "OddsPapi",
+    "Odds API.net",
+    "MCP Sports Hub",
+    "cbbdata",
+    "cfbscrapR",
+    "worldfootballR",
+    "nfl_data_py"
+  ]
+}
