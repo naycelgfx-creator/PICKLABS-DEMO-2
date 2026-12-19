@@ -7,7 +7,7 @@
   const GROUPS = [
     { label: "Picks", items: ["Today's Best", "Daily Top Picks", "Precision Hub", "Sports AI"] },
     { label: "Games", items: ["Games", "Live Games", "Live Board"] },
-    { label: "Players & Props", items: ["Players", "Props", "Insights"] },
+    { label: "Players & Props", items: ["Players", "Player Props", "Props", "Insights"] },
     { label: "Teams", items: ["Teams"] },
     { label: "Injuries", items: ["Injuries & Lineups", "Alerts"] },
     { label: "Odds", items: ["Odds Screen", "EV+", "Arbitrage", "Middle Bets", "Boosts", "Calculator"] },
@@ -16,7 +16,7 @@
     { label: "My Bets", items: ["My Picks", "Live Tracker", "Parlay"] },
   ];
   // Shorter tab names where the screen's own name repeats the group's.
-  const TAB_NAME = { "Injuries & Lineups": "Injuries & Lineups", "Odds Screen": "All books", "Live Board": "Board", "Live Games": "Live now", "Games": "Schedule", "Players": "Players", "Mathematical Audit": "Audit" };
+  const TAB_NAME = { "Injuries & Lineups": "Injuries & Lineups", "Odds Screen": "All books", "Live Board": "Board", "Live Games": "Live now", "Games": "Schedule", "Players": "Players", "Mathematical Audit": "Audit", "Player Props": "Prop research", "Props": "Prop prices" };
   const norm = (s) => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
   const label = (b) => norm((b.querySelector("span")?.innerText || b.innerText || "").split("\n")[0]);
   const LAST_KEY = "pl.menu.last";
