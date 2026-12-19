@@ -1,6 +1,6 @@
 import {useState} from 'react'
 type Game={date:string;home:string;away:string;home_score:number;away_score:number}
-const sources={'en.1':'England','es.1':'Spain','it.1':'Italy','de.1':'Germany','fr.1':'France',nfl:'NFL'}
+const sources={'en.1':'England','es.1':'Spain','it.1':'Italy','de.1':'Germany','fr.1':'France',nfl:'NFL',nba:'NBA',mlb:'MLB',nhl:'NHL',wnba:'WNBA'}
 function parse(data:unknown):Game[]{
  const records=Array.isArray(data)?data:(data as {games:unknown[]})?.games
  if(!Array.isArray(records)||!records.length||records.length>20000)throw Error('Select 1–20,000 games.')
@@ -20,14 +20,16 @@ function parse(data:unknown):Game[]{
 }
 export function SportsArchive(){
  const [league,setLeague]=useState('en.1'),[season,setSeason]=useState('2024'),[games,setGames]=useState<Game[]>([]),[team,setTeam]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false)
+ const daily=['nba','mlb','nhl','wnba'].includes(league)
+ const [date,setDate]=useState(()=>new Date(Date.now()-86400000).toISOString().slice(0,10))
  function reset(){setGames([]);setTeam('');setNote('')}
  async function load(file?:File){
   reset();setBusy(true)
   try{
    if(file&&file.size>10000000)throw Error('Maximum 10 MB')
-   const data=file?JSON.parse(await file.text()):await (await fetch('/api/archive?league='+league+'&season='+season)).json()
+   const data=file?JSON.parse(await file.text()):await (await fetch('/api/archive?league='+league+(daily?'&date='+date:'&season='+season))).json()
    if(data.error)throw Error(String(data.error))
-   setGames(parse(data));setNote(file?'Local file · '+file.name:data.source+' · '+season)
+   setGames(parse(data));setNote(file?'Local file · '+file.name:data.source+' · '+(daily?date:season))
   }catch(e){setNote(String(e))}finally{setBusy(false)}
  }
  const selected=games.filter(g=>!team||g.home===team||g.away===team)
@@ -35,12 +37,12 @@ export function SportsArchive(){
  const wins=selected.filter(g=>g.home===team?g.home_score>g.away_score:g.away_score>g.home_score).length
  const style='rounded-lg p-2 bg-slate-900 max-w-full'
  return <details className="rounded-xl border border-white/15 p-4 text-sm">
-  <summary className="font-bold cursor-pointer">Sports Archive · GitHub data</summary>
+  <summary className="font-bold cursor-pointer">Sports Archive · Scores</summary>
   <fieldset disabled={busy} className="mt-3 space-y-3">
-   <p>Historical scores from <a className="underline" href="https://github.com/openfootball/football.json">OpenFootball</a> and <a className="underline" href="https://github.com/nflverse/nfldata">nflverse</a>. Soccer seasons use their starting year.</p>
+   <p>Historical scores from <a className="underline" href="https://github.com/openfootball/football.json">OpenFootball</a> and <a className="underline" href="https://github.com/nflverse/nfldata">nflverse</a>. NBA, MLB, NHL and WNBA show completed games by date from ESPN. Soccer seasons use their starting year.</p>
    <div className="flex flex-wrap gap-2">
     <select className={style} aria-label="Archive league" value={league} onChange={e=>{reset();setLeague(e.target.value)}}>{Object.entries(sources).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
-    <select className={style} aria-label="Season" value={season} onChange={e=>{reset();setSeason(e.target.value)}}>{[2025,2024,2023,2022,2021,2020].map(y=><option key={y}>{y}</option>)}</select>
+    {daily?<input className={style} type="date" aria-label="Game date" value={date} onChange={e=>{reset();setDate(e.target.value)}}/>:<select className={style} aria-label="Season" value={season} onChange={e=>{reset();setSeason(e.target.value)}}>{[2025,2024,2023,2022,2021,2020].map(y=><option key={y}>{y}</option>)}</select>}
     <button className="text-emerald-400" onClick={()=>load()}>Load scores</button>
    </div>
    <p>Or open a StatsBomb match JSON or PickLabs export from nba_api, MLB-StatsAPI or nflverse. Files stay in your browser.</p>

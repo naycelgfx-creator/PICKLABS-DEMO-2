@@ -99,20 +99,21 @@
       forecast.addEventListener("click", () => { window.top.location.href = "/forecast"; });
       const tail = [...mirrors, forecast, account];
       tail.forEach((m) => nav.append(m));
+      let navigation=0;
       const open = async (labelText, btn) => {
+        const token=++navigation;
         startFrame();
         document.documentElement.classList.add("pl-ext-open");
         side.querySelectorAll("button.on").forEach((x) => { if (x !== btn && !x.dataset.plExt) x.classList.add("pl-was-on"); });
         side.querySelectorAll('[data-pl-ext="screen"]').forEach((x) => x.classList.toggle("on", x === btn));
         let w = frame.contentWindow; for (let i = 0; i < 300 && !(w = frame.contentWindow)?.__plGo; i++) await new Promise((r) => setTimeout(r, 100));
+        if(token!==navigation)return;
         await w?.__plGo?.(labelText);
+        if(token!==navigation)return;
         try { history.replaceState(null, "", "#pl=" + encodeURIComponent(labelText)); } catch {}
-        // If the app jumps back to its start page while it finishes loading, put the chosen screen back.
-        for (const ms of [1500, 4000, 9000]) setTimeout(() => {
-          if (btn.classList.contains("on") && w?.__plCurrent && norm(w.__plCurrent() || "") !== norm(labelText)) w.__plGo?.(labelText);
-        }, ms);
       };
       const close = () => {
+        navigation++;
         document.documentElement.classList.remove("pl-ext-open");
         side.querySelectorAll('[data-pl-ext="screen"].on').forEach((x) => x.classList.remove("on"));
         side.querySelectorAll(".pl-was-on").forEach((x) => x.classList.remove("pl-was-on"));
@@ -142,14 +143,7 @@
         if (onNow) [...nav.querySelectorAll('[data-pl-ext="screen"]')].find((b) => b.innerText.trim() === onNow)?.classList.add("on");
         const want = decodeURIComponent((/[#&]pl=([^&]+)/.exec(location.hash) || [])[1] || "");
         const hit = want && [...nav.querySelectorAll('[data-pl-ext="screen"]')].find((b) => norm(b.innerText) === norm(want));
-        if (hit) {
-          open(want, hit);
-          // The app may return to its start page once its data loads; put the asked-for screen back if so.
-          for (const ms of [2500, 6000, 12000]) setTimeout(() => {
-            const w = frame.contentWindow;
-            if (hit.classList.contains("on") && w?.__plCurrent && norm(w.__plCurrent() || "") !== norm(want)) w.__plGo?.(want);
-          }, ms);
-        }
+        if (hit && !onNow && navigation===0) open(want, hit);
       });
       return true;
     };
