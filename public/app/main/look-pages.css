@@ -1,0 +1,130 @@
+/* Player props page and game page: one bold header band, clean tab rows, hit-rate tiles, and a calmer chart area.
+   PickLabs colours: lime for good / over, orange for under, purple for labels and the selected stat. */
+
+/* ───────────────────────── Player props ───────────────────────── */
+.pp-card { background: #0d0f14; border: 1px solid #22252d; }
+.pp-card + .pp-card { margin-top: 14px; }
+
+/* Header band */
+.pp-head {
+  position: relative; gap: 22px !important; padding: 22px 24px 18px !important; align-items: center !important;
+  background:
+    radial-gradient(520px 220px at 12% -30%, rgba(163, 254, 0, .16), transparent 70%),
+    radial-gradient(700px 260px at 70% -60%, rgba(155, 79, 246, .38), transparent 70%),
+    linear-gradient(180deg, #151826, #0d0f14) !important;
+  border-bottom: 1px solid #22252d !important;
+}
+.pp-ph { width: 118px !important; height: 118px !important; background: radial-gradient(circle at 50% 30%, #262a38, #10121a) !important; border: 1px solid #2f3342 !important; }
+.pp-ph > img.headshot { width: 116px !important; height: 116px !important; object-fit: cover; object-position: top; }
+.pp-name { font-family: var(--display, "Barlow Condensed"), sans-serif !important; font-size: 34px !important; font-weight: 800 !important; font-style: italic; letter-spacing: .01em !important; line-height: 1; }
+.pp-pos { background: rgba(155, 79, 246, .22) !important; color: #d9c6ff !important; font-weight: 800; }
+
+/* Stat tabs: a clean row with an underline, like a scoreboard menu */
+.pp-tabs { gap: 2px !important; margin: 12px 0 10px !important; border-bottom: 1px solid #262a36; flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+.pp-tabs::-webkit-scrollbar { display: none; }
+.pp-tabs button { background: transparent !important; color: #9aa1b2 !important; font-size: 12.5px !important; letter-spacing: .06em !important; padding: 8px 12px 9px !important; border-bottom: 2px solid transparent !important; flex: none; }
+.pp-tabs button:hover { color: #fff !important; }
+.pp-tabs button.on { color: #fff !important; background: transparent !important; border-bottom-color: #a3fe00 !important; }
+
+/* Line and fair prices as pills */
+.pp-sub { gap: 8px !important; }
+.pp-sub > span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; background: rgba(255, 255, 255, .04); border: 1px solid #2a2e3a; font-size: 12px; color: #a9afbf; }
+.pp-sub > span:first-child { border-color: #a3fe00; color: #e9ffd0; background: rgba(163, 254, 0, .08); font-weight: 700; }
+.pp-sub b { font-family: var(--display, "Barlow Condensed"), sans-serif; font-style: italic; font-size: 16px; }
+.pp-line { padding: 4px 10px; border: 1px dashed #3a3f50; font-size: 11px; letter-spacing: .1em; color: #9aa1b2; }
+.pp-line input { background: #0b0d12 !important; border-color: #3a3f50 !important; font-weight: 700; }
+
+/* Window picker (L5 / L10 / L20 / H2H / season): one segmented control */
+.pp-ranges { padding: 14px 24px !important; gap: 16px !important; flex-wrap: wrap; border-bottom: 1px solid #22252d !important; }
+.pp-rtabs { gap: 0 !important; background: #0a0c11; border: 1px solid #262a36; padding: 3px; }
+.pp-rtabs button { font-size: 12.5px !important; padding: 8px 16px !important; color: #9aa1b2 !important; border: 0 !important; background: transparent !important; }
+.pp-rtabs button.on { background: #eef1f6 !important; color: #0b0d12 !important; }
+/* Hit rates for every window as small tiles */
+.pp-rates { gap: 6px !important; margin-left: auto; }
+.pp-rates > * { display: inline-flex; flex-direction: column; align-items: center; min-width: 58px; padding: 6px 10px; background: #12151d; border: 1px solid #262a36; font-size: 10px !important; letter-spacing: .12em; text-transform: uppercase; color: #a68cff !important; }
+.pp-rates b { font-family: var(--display, "Barlow Condensed"), sans-serif; font-style: italic; font-size: 18px !important; margin: 2px 0 0 !important; letter-spacing: 0; }
+
+/* Title row with the big hit rate */
+.pp-title { padding: 18px 24px 6px !important; gap: 14px !important; }
+.pp-title > :first-child { font-family: var(--display, "Barlow Condensed"), sans-serif; font-style: italic; font-weight: 800; font-size: 20px; letter-spacing: .02em; }
+.pp-big { font-family: var(--display, "Barlow Condensed"), sans-serif !important; font-size: 44px !important; line-height: 1; margin-left: auto; }
+.pp-big em { font-family: Inter, system-ui, sans-serif; font-size: 12px !important; letter-spacing: .08em; text-transform: uppercase; }
+
+/* Chart style choices are tucked behind one toggle (see look-pages.js) */
+.pp-card:not(.pl-chartopts) .pp-types { display: none !important; }
+.pl-chartbtn { margin-left: 4px; padding: 6px 11px; font: 800 11px/1 Inter, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9aa1b2; background: #12151d; border: 1px solid #2a2e3a; cursor: pointer; }
+.pl-chartbtn[aria-pressed="true"] { color: #0b0d12; background: #a3fe00; border-color: #a3fe00; }
+.pp-types { padding: 6px 24px !important; }
+.pp-chart { padding: 10px 24px 14px !important; margin: 6px 24px 10px; background: linear-gradient(180deg, #10131b, #0b0d12); border: 1px solid #1f232d; }
+
+/* Team table under the chart */
+.pp-rt-h { padding: 16px 24px !important; font-family: var(--display, "Barlow Condensed"), sans-serif; font-style: italic; font-size: 18px; text-transform: uppercase; }
+.pp-rt-r { padding: 11px 24px !important; }
+.pp-rt-hd { color: #a68cff !important; }
+.pp-rt-r.sel { background: linear-gradient(90deg, rgba(155, 79, 246, .18), transparent 60%) !important; box-shadow: inset 3px 0 #a3fe00 !important; }
+
+/* ───────────────────────── Game page ───────────────────────── */
+.mh {
+  position: relative; padding: 26px 28px !important; gap: 20px;
+  background:
+    radial-gradient(520px 240px at 20% -40%, rgba(163, 254, 0, .14), transparent 70%),
+    radial-gradient(760px 280px at 80% -60%, rgba(155, 79, 246, .40), transparent 70%),
+    linear-gradient(180deg, #151826, #0d0f14) !important;
+  border: 1px solid #22252d;
+}
+.mh-team > div:first-child:not(.stack), .mh-team > div:last-child:not(.stack) {
+  width: 92px; height: 92px; flex: none; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 35%, #232736, #0d0f14); border: 2px solid #a3fe00; box-shadow: 0 6px 22px rgba(0, 0, 0, .55);
+}
+html body :is(.mh, #pl-round) .mh-team > div:first-child:not(.stack), html body :is(.mh, #pl-round) .mh-team > div:last-child:not(.stack) { border-radius: 50% !important; overflow: hidden; }
+.mh-team > div:not(.stack) img { width: 64% !important; height: 64% !important; object-fit: contain !important; }
+.mh-name { font-family: var(--display, "Barlow Condensed"), sans-serif !important; font-style: italic; font-weight: 800 !important; font-size: 30px !important; text-transform: uppercase; letter-spacing: .01em; line-height: 1; }
+.mh .label { color: #a68cff !important; letter-spacing: .16em; }
+.mh > div:nth-child(2) .dim { font-family: var(--display, "Barlow Condensed"), sans-serif; font-style: italic; font-weight: 800; font-size: 34px !important; color: #6f7690 !important; }
+.mh .badge { font-weight: 800; background: rgba(255, 255, 255, .07) !important; border: 1px solid #2f3342; }
+.mh .form b { display: inline-grid; place-items: center; width: 20px; height: 20px; font-size: 10.5px; font-weight: 900; }
+.mh .form b.W { background: rgba(163, 254, 0, .16); color: #a3fe00; border: 1px solid rgba(163, 254, 0, .5); }
+.mh .form b.L { background: rgba(255, 92, 92, .14); color: #ff6b6b; border: 1px solid rgba(255, 92, 92, .5); }
+
+/* The game page's section tabs: one segmented bar */
+.pl-matchup > .tabs, .pl-matchup .tabs:first-of-type {
+  display: flex; gap: 0 !important; background: #0a0c11; border: 1px solid #262a36; padding: 3px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #262a36 !important;
+}
+.pl-matchup .tabs:first-of-type::-webkit-scrollbar { display: none; }
+.pl-matchup .tabs:first-of-type > * { flex: none; border: 0 !important; padding: 9px 16px !important; font-size: 12px !important; letter-spacing: .08em; color: #9aa1b2 !important; background: transparent !important; box-shadow: none !important; }
+.pl-matchup .tabs:first-of-type > .on, .pl-matchup .tabs:first-of-type > [aria-selected="true"] { background: #eef1f6 !important; color: #0b0d12 !important; }
+
+/* Last five: date, opponent, a score box and a round tick or cross */
+.pl-last5 .card-h { font-family: var(--display, "Barlow Condensed"), sans-serif; font-style: italic; font-weight: 800; font-size: 18px !important; color: #fff !important; letter-spacing: .02em !important; }
+.pl-last5 .stack > div > div:first-child { font-family: var(--display, "Barlow Condensed"), sans-serif; font-style: italic; font-weight: 800; font-size: 17px; text-transform: uppercase; margin: 6px 0 4px; color: #e9ecf3; }
+.pl-last5 table.t td { padding: 9px 8px !important; border-bottom: 1px solid #1c1f28; }
+.pl-last5 table.t td:nth-child(2) { font-weight: 700; color: #e9ecf3; }
+.pl-last5 table.t td.num { text-align: right; }
+.pl-last5 table.t td.num { font-variant-numeric: tabular-nums; }
+.pl-last5 table.t td.num::before { content: ""; }
+.pl-last5 .badge { font-size: 0 !important; width: 22px; height: 22px; padding: 0 !important; display: inline-grid !important; place-items: center; }
+html body :is(.pl-last5, #pl-round) .badge { border-radius: 50% !important; }
+.pl-last5 .badge.pos { background: #a3fe00 !important; color: #0b0d12 !important; }
+.pl-last5 .badge.neg, .pl-last5 .badge:not(.pos) { background: #ff5c5c !important; color: #fff !important; }
+.pl-last5 .badge.pos::before { content: "\2713"; font-size: 13px; font-weight: 900; }
+.pl-last5 .badge:not(.pos)::before { content: "\2715"; font-size: 11px; font-weight: 900; }
+.pl-last5 table.t td.num span, .pl-last5 table.t td.num { font-weight: 700; }
+
+/* ───────────────────────── Phones ───────────────────────── */
+@media (max-width: 760px) {
+  .pp-head { padding: 16px !important; gap: 14px !important; }
+  .pp-ph { width: 84px !important; height: 84px !important; }
+  .pp-ph > img.headshot { width: 82px !important; height: 82px !important; }
+  .pp-name { font-size: 26px !important; }
+  .pp-ranges { padding: 12px 14px !important; }
+  .pp-rates { margin-left: 0; width: 100%; }
+  .pp-rates > * { flex: 1 1 0; min-width: 0; }
+  .pp-rtabs { width: 100%; }
+  .pp-rtabs button { flex: 1 1 0; padding: 8px 4px !important; }
+  .pp-title { padding: 14px 14px 4px !important; }
+  .pp-big { font-size: 36px !important; }
+  .pp-chart { margin: 6px 10px 10px; padding: 8px 8px 10px !important; }
+  .mh { padding: 18px 14px !important; }
+  .mh-team > div:first-child:not(.stack), .mh-team > div:last-child:not(.stack) { width: 64px; height: 64px; }
+  .mh-name { font-size: 20px !important; }
+}
