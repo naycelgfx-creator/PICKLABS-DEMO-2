@@ -47,7 +47,7 @@
   // The desktop PickLabs screens load once in a frame inside LIVE's content area; their menu items (labels and icons)
   // are copied from PickLabs' own sidebar, so every PickLabs screen appears in LIVE's menu.
   // PickLabs screens LIVE already has, or that are turned off on the website, are not added again.
-  const SKIP_MAIN = new Set(["live games", "settings & api", "my sports data center", "player props", "upcoming games", "video center", "sports news", "formula 1"]);
+  const SKIP_MAIN = new Set(["live games", "settings & api", "my sports data center", "upcoming games", "video center", "sports news", "formula 1"]);
   const liveSide = () => document.querySelector(".pv-side");
   if (location.pathname.includes("/live/")) {
     const setup = () => {
@@ -129,7 +129,8 @@
       // The menu shows at once: from the last visit (with icons), or the built-in list of screen names on a first visit.
       const BLANK = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/></svg>';
       let saved = null; try { saved = JSON.parse(localStorage.getItem(ITEMS_KEY) || "null"); } catch {}
-      build((Array.isArray(saved) && saved.length ? saved : ["Live Board", "Sports AI", "Precision Hub", "Today's Best", "Daily Top Picks", "Dashboard", "Teams", "Players", "Injuries & Lineups", "Performance Analytics", "Analytics Studio", "Quantitative Lab", "Model Performance", "Mathematical Audit"].map((text) => ({ text, icon: BLANK }))).filter((x) => x.text && !SKIP_MAIN.has(norm(x.text))));
+      if (Array.isArray(saved) && saved.length && !saved.some((x) => norm(x.text) === "player props")) saved.push({ text: "Player Props", icon: BLANK });
+      build((Array.isArray(saved) && saved.length ? saved : ["Live Board", "Sports AI", "Precision Hub", "Today's Best", "Daily Top Picks", "Dashboard", "Teams", "Players", "Player Props", "Injuries & Lineups", "Performance Analytics", "Analytics Studio", "Quantitative Lab", "Model Performance", "Mathematical Audit"].map((text) => ({ text, icon: BLANK }))).filter((x) => x.text && !SKIP_MAIN.has(norm(x.text))));
       frame.addEventListener("load", async () => {
         if (!started) return;
         const w = frame.contentWindow; for (let i = 0; i < 100 && !(w?.__plReady?.()); i++) await new Promise((r) => setTimeout(r, 100));
