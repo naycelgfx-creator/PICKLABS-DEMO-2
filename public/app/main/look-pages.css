@@ -115,6 +115,9 @@ html body :is(.pl-last5, #pl-round) .badge { border-radius: 50% !important; }
   .pp-ph { width: 84px !important; height: 84px !important; }
   .pp-ph > img.headshot { width: 82px !important; height: 82px !important; }
   .pp-name { font-size: 26px !important; }
+  .pp-id { flex: 1 1 100% !important; }
+  .pp-sub > span { padding: 6px 9px; }
+  .pp-head > :not(.pp-ph):not(.pp-id) { flex: 1 1 100%; }
   .pp-ranges { padding: 12px 14px !important; }
   .pp-rates { margin-left: 0; width: 100%; }
   .pp-rates > * { flex: 1 1 0; min-width: 0; }
