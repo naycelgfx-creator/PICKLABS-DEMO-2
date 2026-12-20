@@ -209,7 +209,12 @@
     const hideApi = () => {
       const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; const hits = [];
       while ((n = tw.nextNode())) if (RX.test(n.nodeValue)) hits.push(n);
-      for (const t of hits) { const el = t.parentElement; if (!el || el.closest("script,style")) continue; if (el.childNodes.length === 1) el.style.display = "none"; else t.nodeValue = t.nodeValue.replace(RX, "").replace(/^\s*·\s*|\s*·\s*$/g, ""); }
+      // When loading failed, an empty list is not "no teams": say the list will fill in once data loads.
+      if (document.querySelector(".notice.neg")) { const tw2 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let m; while ((m = tw2.nextNode())) if (/^No (teams|players|games)( available)? for this league\.?$/i.test(m.nodeValue.trim())) m.nodeValue = "Nothing to show until the data loads."; }
+      for (const t of hits) { const el = t.parentElement; if (!el || el.closest("script,style")) continue;
+        // Inside an error box, keep the message but say it in plain words instead of hiding it (an empty red box helps nobody).
+        if (el.closest(".notice.neg")) { const why = (t.nodeValue.replace(RX, "").replace(/^[\s:·-]+/, "").trim()); t.nodeValue = `Sports data didn't load${why ? ` (${why})` : ""}. Check your connection and try again in a moment.`; continue; }
+        if (el.childNodes.length === 1) el.style.display = "none"; else t.nodeValue = t.nodeValue.replace(RX, "").replace(/^\s*·\s*|\s*·\s*$/g, ""); }
     };
     let q = false; const later = () => { if (!q) { q = true; setTimeout(() => { q = false; if (document.body) hideApi(); }, 200); } };
     new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
