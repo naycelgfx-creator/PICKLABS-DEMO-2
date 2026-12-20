@@ -594,3 +594,32 @@
 .pb-list { isolation: isolate; }
 .sp-sum__h span > i { justify-self: start; display: inline-block; width: auto; margin-left: 4px; }
 .sp-sum__h span > b { display: inline; }
+
+/* ───────── Charts section ───────── */
+.hp-charts { background: radial-gradient(900px 420px at 80% 10%, rgba(139,92,246,.18), transparent 70%), radial-gradient(700px 380px at 10% 60%, rgba(163,254,0,.07), transparent 70%), var(--bg2); }
+.ch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.ch-card { position: relative; display: grid; gap: 14px; align-content: start; padding: 20px; border-radius: 20px !important; background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)), var(--s1); border: 1px solid var(--line2); box-shadow: var(--sh); overflow: hidden; }
+.ch-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(163,254,0,.5), transparent); }
+.ch-card.wide { grid-column: 1 / -1; }
+.ch-head { display: flex; align-items: center; gap: 12px; }
+.ch-head b { display: block; font: italic 900 20px 'Barlow Condensed', sans-serif; text-transform: uppercase; } .ch-head small { color: var(--mut); font-size: 13px; }
+.ch-plot { position: relative; height: 230px; }
+.ch-plot.tall { height: 300px; }
+.ch-plot.halftone { background-image: radial-gradient(rgba(163,254,0,.12) 1px, transparent 1.4px); background-size: 7px 7px; -webkit-mask-image: none; border-radius: 12px !important; }
+.ch-legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-legend span, .ch-legend button { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px !important; border: 1px solid var(--line2); background: rgba(255,255,255,.03); color: var(--tx2); font: 600 13px 'Barlow', sans-serif; }
+.ch-legend button { cursor: pointer; } .ch-legend button[aria-pressed="false"] { opacity: .4; text-decoration: line-through; }
+.ch-legend i { width: 10px; height: 10px; border-radius: 3px !important; }
+.ch-tip { display: grid; gap: 4px; min-width: 150px; padding: 10px 12px; border-radius: 12px !important; background: rgba(10,11,14,.95); border: 1px solid var(--line2); box-shadow: 0 16px 34px rgba(0,0,0,.6); font-size: 13px; color: var(--tx); }
+.ch-tip b { font-size: 12px; color: var(--tx2); margin-bottom: 2px; }
+.ch-tip span { display: flex; align-items: center; gap: 7px; } .ch-tip i { width: 8px; height: 8px; border-radius: 50% !important; } .ch-tip em { margin-left: auto; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ch-donut { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.ch-donut svg { width: 100%; max-width: 230px; height: auto; justify-self: center; image-rendering: pixelated; filter: drop-shadow(0 0 18px rgba(163,254,0,.15)); }
+.ch-donut circle { cursor: pointer; }
+.ch-donut__v { font: italic 900 34px 'Barlow Condensed', sans-serif; fill: #eef1ef; } .ch-donut__l { font: 600 11px 'Barlow', sans-serif; fill: #7f8893; }
+.ch-pick { display: grid; gap: 6px; }
+.ch-pick button { height: 34px; padding: 0 12px; border-radius: 10px !important; border: 1px solid var(--line2); background: rgba(255,255,255,.03); color: var(--tx2); font: 600 13px 'Barlow', sans-serif; cursor: pointer; text-align: left; white-space: nowrap; }
+.ch-pick button[aria-pressed="true"] { background: var(--lime); color: #06070a; border-color: var(--lime); }
+.ch-src { grid-column: 1 / -1; text-align: center; color: var(--mut) !important; font-size: 13px; }
+.ch-card .recharts-surface { overflow: visible; }
+@media (max-width: 900px) { .ch-grid { grid-template-columns: minmax(0, 1fr); } .ch-donut { grid-template-columns: minmax(0, 1fr); } .ch-pick { grid-auto-flow: column; overflow-x: auto; } .ch-plot.tall { height: 240px; } }

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
  * the scene shows a dash instead of a number.
  */
 
-export interface Game { date: string; opp: string; atVs: string; pts: number; reb: number; ast: number }
+export interface Game { date: string; opp: string; atVs: string; pts: number; reb: number; ast: number; fg3: number; stl: number; blk: number; min: number }
 export interface Player { id: string; name: string; short: string; headshot: string; team: string; teamLogo: string; games: Game[] }
 
 /** Players shown on the homepage (NBA). */
@@ -25,6 +25,8 @@ async function getJson(u: string) {
 function parseLog(p: { names?: string[]; events?: Record<string, { gameDate?: string; atVs?: string; opponent?: { abbreviation?: string } }>; seasonTypes?: { displayName?: string; categories?: { events?: { eventId: string | number; stats?: string[] }[] }[] }[] }): Game[] {
     const names = p.names ?? [];
     const iP = names.indexOf('points'), iR = names.indexOf('totalRebounds'), iA = names.indexOf('assists');
+    const i3 = names.indexOf('threePointFieldGoalsMade-threePointFieldGoalsAttempted'), iS = names.indexOf('steals'), iB = names.indexOf('blocks'), iM = names.indexOf('minutes');
+    const n0 = (v: string | undefined) => { const x = Number(String(v ?? '').split('-')[0]); return Number.isFinite(x) ? x : 0; };
     const seen = new Set<string>(); const out: Game[] = [];
     for (const st of p.seasonTypes ?? []) {
         if (!/regular/i.test(st.displayName ?? '')) continue;
@@ -33,7 +35,7 @@ function parseLog(p: { names?: string[]; events?: Record<string, { gameDate?: st
             const m = p.events?.[id] ?? {}; const s = e.stats ?? [];
             const pts = Number(s[iP]), reb = Number(s[iR]), ast = Number(s[iA]);
             if (!m.gameDate || !Number.isFinite(pts)) continue;
-            out.push({ date: m.gameDate, opp: m.opponent?.abbreviation ?? '', atVs: m.atVs ?? '', pts, reb, ast });
+            out.push({ date: m.gameDate, opp: m.opponent?.abbreviation ?? '', atVs: m.atVs ?? '', pts, reb, ast, fg3: n0(s[i3]), stl: n0(s[iS]), blk: n0(s[iB]), min: n0(s[iM]) });
         }
     }
     return out.sort((a, b) => (a.date < b.date ? -1 : 1));

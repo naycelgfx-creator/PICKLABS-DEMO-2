@@ -1,4 +1,18 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+const ChartsSection = lazy(() => import('./charts'));
+
+/** Loads the chart code only when the visitor scrolls near the charts, so the first page load stays light. */
+function ChartsGate() {
+    const ref = useRef<HTMLDivElement>(null);
+    const [near, setNear] = useState(false);
+    useEffect(() => {
+        const el = ref.current; if (!el) return;
+        const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: '600px 0px' });
+        io.observe(el); return () => io.disconnect();
+    }, []);
+    const skel = <div className="ch-grid"><div className="ch-card wide"><div className="sc-skel"><span /><span /><span /></div></div></div>;
+    return <div ref={ref}>{near ? <Suspense fallback={skel}><ChartsSection /></Suspense> : skel}</div>;
+}
 import './home.css';
 import { WHOP, FREE_DISCORD, PLANS } from '../../lib/plans';
 import { SportsSection } from './sports';
@@ -133,7 +147,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                 <div className="hp-wrap">
                     <div className="hp-pill">
                         <a href="/" aria-label="PickLabs home" className="hp-brand"><img src="/picklabs-full-logo.svg" alt="PickLabs" /></a>
-                        <nav className="hp-nav" aria-label="Sections"><a href="#sports">Sports</a><a href="#product">Product</a><a href="#compare">Free vs Pro</a><a href="#pricing">Pricing</a><a href={FREE_DISCORD} {...ext}>Discord</a></nav>
+                        <nav className="hp-nav" aria-label="Sections"><a href="#sports">Sports</a><a href="#charts">Charts</a><a href="#product">Product</a><a href="#compare">Free vs Pro</a><a href="#pricing">Pricing</a><a href={FREE_DISCORD} {...ext}>Discord</a></nav>
                         <div className="hp-top__end">
                             <button className="hp-btn quiet sm" onClick={() => onNavigate('login')}>Log in</button>
                             <button className="hp-btn sm" onClick={() => onNavigate('create')}>Get started <span aria-hidden="true">→</span></button>
@@ -179,6 +193,13 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     <div className="hp-wrap">
                         <div className="hp-head"><h2>Support for your <i>favorite sports</i></h2><p>One account covers 20+ leagues and tours: NBA, WNBA, NFL, MLB, NHL, college basketball and football, the top soccer leagues, UFC, tennis and more.</p></div>
                         <SportsSection />
+                    </div>
+                </section>
+
+                <section id="charts" className="hp-sec hp-charts">
+                    <div className="hp-wrap">
+                        <div className="hp-head"><h2>The numbers, <i>charted</i></h2><p>Every chart below is drawn from this season's real box scores. Hover or tap for the game.</p></div>
+                        <ChartsGate />
                     </div>
                 </section>
 
