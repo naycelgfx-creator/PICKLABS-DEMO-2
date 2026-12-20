@@ -19,8 +19,6 @@ const embedded = async (page: Page) => {
   await page.goto('/__wrap');
   return liveFrame(page);
 };
-const menu = (f: Frame) => f.evaluate(() => [...document.querySelectorAll<HTMLElement>('.pv-side nav button')]
-  .filter((b) => !b.closest('.pl-folded') && b.style.display !== 'none').map((b) => b.innerText.trim().split('\n')[0]));
 
 test.beforeEach(async ({ page }) => { await offline(page); });
 

@@ -96,8 +96,9 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-background-dark text-text-main">
       {!FULL_BLEED.has(page) && !(page === 'pricing' && !user) && <SiteHeader page={page} onNavigate={go} isAdmin={!!user && isAdminEmail(user.email)} onSignOut={signOut} />}
+      {/* One loading boundary for page and footer, so the footer doesn't jump down when the page arrives. */}
+      <Suspense fallback={<main className="flex-1" id="main"><Loading /></main>}>
       <main className="flex-1" id="main">
-        <Suspense fallback={<Loading />}>
           {page === 'landing' && <LandingPageView onNavigate={go} />}
           {page === 'login' && <AuthPage key="signin" onNavigate={go} initialMode="signin" />}
           {page === 'create' && <AuthPage key="create" onNavigate={go} initialMode="create" />}
@@ -109,9 +110,9 @@ export default function App() {
           {page === 'players' && <PickLabsAppView screen="Players" />}
           {page === 'account' && user && <AccountPage email={user.email} onSignOut={signOut} />}
           {page === 'admin' && user && <div className="site-container py-8"><AdminPanel currentUserEmail={user.email} onClose={() => go('app')} /></div>}
-        </Suspense>
       </main>
       {!FULL_BLEED.has(page) && <SiteFooter onNavigate={go} />}
+      </Suspense>
     </div>
   );
 }

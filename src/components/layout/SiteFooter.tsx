@@ -2,7 +2,7 @@ export function SiteFooter({ onNavigate }: { onNavigate: (p: string) => void }) 
     return (
         <footer className="site-footer">
             <div className="site-container site-footer__row">
-                <p>© {new Date().getFullYear()} PickLabs. Scores, rosters and stats from ESPN. Prices from sources you connect.</p>
+                <p>© {new Date().getFullYear()} PickLabs. Scores, rosters and stats from public sports data feeds. Prices from sources you connect.</p>
                 <nav aria-label="Footer">
                     <button onClick={() => onNavigate('pricing')}>Plans</button>
                     <button onClick={() => onNavigate('account')}>Account</button>

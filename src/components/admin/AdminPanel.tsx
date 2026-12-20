@@ -41,6 +41,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUserEmail, onClos
         setPayments(getAllPendingPayments());
     }, []);
     useEffect(() => { if (isUnlocked) refresh(); }, [isUnlocked, refresh]);
+    // The icon font is only needed on this admin page, so it loads here instead of on every page.
+    useEffect(() => {
+        if (document.getElementById('pl-material-symbols')) return;
+        const l = document.createElement('link'); l.id = 'pl-material-symbols'; l.rel = 'stylesheet';
+        l.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap';
+        document.head.appendChild(l);
+    }, []);
 
     const showToast = (msg: string) => {
         setToast(msg);

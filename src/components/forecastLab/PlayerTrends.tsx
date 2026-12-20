@@ -47,7 +47,7 @@ export function PlayerTrends({league,people,start}:{league:string;people:Person[
     {basketball&&<label>Minutes scenario <input className={style+' w-24'} type="number" min="0" max="60" value={limit} onChange={e=>setLimit(e.target.value)}/></label>}
    </div>
    {!sample.length&&<p>Stat unavailable</p>}
-   {[5,10,20].filter((n,i)=>sample.length>(i===0?0:i===1?5:10)).map(n=>{
+   {[5,10,20].filter((_n,i)=>sample.length>(i===0?0:i===1?5:10)).map(n=>{
      const games=sample.slice(0,n),values=games.map(x=>Number(x[metric])),total=values.reduce((a,b)=>a+b,0),mins=games.reduce((a,b)=>a+b.MIN,0)
      return <p key={n}>Last {games.length} · Average {(total/games.length).toFixed(2)}
        {line!==''&&Number.isFinite(+line)&&' · Over '+values.filter(v=>v>+line).length+' / Under '+values.filter(v=>v<+line).length+' / Push '+values.filter(v=>v===+line).length}
