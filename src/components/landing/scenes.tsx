@@ -67,8 +67,6 @@ function Team({ abbr, name }: { abbr: string; name: string }) {
     return <span className="sc-team"><img src={logo(abbr)} alt="" loading="lazy" width={30} height={30} /><b>{name}</b></span>;
 }
 
-/** Small label so nobody mistakes a drawing for live data. */
-export function Illustration() { return <span className="sc-illus">Illustration · example numbers</span>; }
 
 
 /* ───────────── Real player chart: last 10 games against his season-average line ───────────── */
@@ -289,7 +287,6 @@ export function TabletScene() {
             <div className="sc-chart">
                 <b>Win chance by game</b>
                 <div className="sc-cbars">{bars.map((h, i) => <span key={i} style={{ height: on ? `${((h + ((tick + i) % 3) * 4) % 90) + 10}%` : '8%' }} className={i % 2 ? 'v' : ''} />)}</div>
-                <small>Example numbers</small>
             </div>
         </div>
     );
@@ -387,7 +384,6 @@ export function WinChanceCard() {
                 <path d="M0 55 C 30 50, 45 70, 75 62 S 120 30, 150 40 S 200 64, 230 42 S 290 24, 320 30" className="draw" />
             </svg>
             <div className="sc-tiles">{[['Win chance', 58], ['Fair ML', -138], ['Proj total', 226]].map(([k, v]) => <span key={k as string}><small>{k}</small><b>{k === 'Win chance' ? <Num to={v as number} on={on} suffix="%" /> : v}</b></span>)}</div>
-            <Illustration />
         </div>
     );
 }

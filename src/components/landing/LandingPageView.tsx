@@ -16,7 +16,7 @@ function ChartsGate() {
 import './home.css';
 import { WHOP, FREE_DISCORD, PLANS } from '../../lib/plans';
 import { SportsSection } from './sports';
-import { PhoneScene, AndroidScene, TabletScene, ChatScene, PropChartCard, TicketCard, WinChanceCard, Illustration, PropsBoardCard, PickBuilderCard } from './scenes';
+import { PhoneScene, AndroidScene, TabletScene, ChatScene, PropChartCard, TicketCard, WinChanceCard, PropsBoardCard, PickBuilderCard } from './scenes';
 
 interface LandingPageViewProps { onNavigate: (page: string) => void; }
 
@@ -170,10 +170,9 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                             </div>
                             <StoreSoon />
                         </div>
-                        <div className="hp-stage" aria-label="Illustration of the PickLabs app on an iPhone and an Android phone">
+                        <div className="hp-stage" aria-label="The PickLabs app on an iPhone and an Android phone">
                             <div className="hp-dev hp-dev--and"><div className="hp-dev__screen"><span className="hp-punch" /><AndroidScene /></div></div>
                             <div className="hp-dev hp-dev--ios"><div className="hp-dev__screen"><span className="hp-island" /><PhoneScene /></div></div>
-                            <Illustration />
                         </div>
                     </div>
                     <div className="hp-rows" aria-hidden="false">
@@ -238,14 +237,14 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                 <section id="every-screen" className="hp-sec">
                     <div className="hp-wrap hp-devices">
                         <div className="hp-head left"><h2>On your phone, tablet <i>and computer</i></h2><p>PickLabs works in any browser today. The iPhone app is on its way to the App Store, with Android after it.</p><StoreSoon /></div>
-                        <div className="hp-dev hp-dev--tab"><div className="hp-dev__screen"><TabletScene /></div><Illustration /></div>
+                        <div className="hp-dev hp-dev--tab"><div className="hp-dev__screen"><TabletScene /></div></div>
                     </div>
                 </section>
 
                 <section id="community" className="hp-sec alt">
                     <div className="hp-wrap hp-story">
                         <div className="hp-story__copy"><h2>Join the Discord <i>free</i></h2><p>Free picks, lineup alerts and graded results land in the free channels. Pro members also get the VIP channels for each sport.</p><div className="hp-actions"><a className="hp-btn lg" href={FREE_DISCORD} {...ext}><DiscordIcon /> Join the free Discord</a></div></div>
-                        <div className="hp-win"><div className="hp-win__bar"><i /><i /><i /><span>PickLabs community</span></div><ChatScene /><Illustration /></div>
+                        <div className="hp-win"><div className="hp-win__bar"><i /><i /><i /><span>PickLabs community</span></div><ChatScene /></div>
                     </div>
                 </section>
 
@@ -315,7 +314,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                 </div>
                 <div className="hp-wrap hp-legal">
                     <p><span className="hp-21">21+</span> PickLabs is research software, not a sportsbook. Numbers are model estimates from public data, not guarantees and not betting advice. If gambling is a problem for you or someone you know, call 1-800-GAMBLER.</p>
-                    <p>© {new Date().getFullYear()} PickLabs. League logos and sportsbook icons belong to their owners; PickLabs is not affiliated with them. App screens on this page are illustrations with example numbers.</p>
+                    <p>© {new Date().getFullYear()} PickLabs. League logos and sportsbook icons belong to their owners; PickLabs is not affiliated with them. Phone, tablet and chat screens are design previews; player cards and charts use real data.</p>
                 </div>
             </footer>
         </div>
