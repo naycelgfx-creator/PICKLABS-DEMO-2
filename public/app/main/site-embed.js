@@ -309,3 +309,23 @@
     if (!moveMenu()) { const t = setInterval(() => { if (moveMenu()) clearInterval(t); }, 200); setTimeout(() => clearInterval(t), 15000); }
   }
 })();
+
+// 1220 Phones: the top bar's extra controls (date, Easy/Pro/Expert, language, theme) fold behind one "Filters" button,
+// so the page starts with the content instead of a screen of controls. Sport and search stay in view.
+(() => {
+  const mq = window.matchMedia("(max-width: 860px)");
+  const ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+  const setup = () => {
+    const tb = document.querySelector(".topbar");
+    if (!tb || tb.querySelector(".pl-filters-btn")) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn pl-filters-btn"; b.setAttribute("aria-expanded", "false");
+    b.innerHTML = ICON + "<span>Filters</span>";
+    b.addEventListener("click", () => { const open = tb.classList.toggle("pl-filters-open"); b.setAttribute("aria-expanded", String(open)); });
+    const sel = tb.querySelector("select.select:not(.lang-sel)");
+    (sel && sel.nextSibling) ? tb.insertBefore(b, sel.nextSibling) : tb.appendChild(b);
+  };
+  const run = () => { if (mq.matches) setup(); };
+  new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
+  mq.addEventListener?.("change", run); run();
+})();
