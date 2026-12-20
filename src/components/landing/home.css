@@ -623,3 +623,59 @@
 .ch-src { grid-column: 1 / -1; text-align: center; color: var(--mut) !important; font-size: 13px; }
 .ch-card .recharts-surface { overflow: visible; }
 @media (max-width: 900px) { .ch-grid { grid-template-columns: minmax(0, 1fr); } .ch-donut { grid-template-columns: minmax(0, 1fr); } .ch-pick { grid-auto-flow: column; overflow-x: auto; } .ch-plot.tall { height: 240px; } }
+
+/* ───────── Phones and tablets: one aligned column, nothing overlapping ───────── */
+.hp-foot nav button { padding: 0 !important; justify-self: start; height: auto; }
+.hp-cmp__nt { font-weight: inherit; }
+@media (max-width: 900px) {
+  /* sports: tabs in one swipeable row; logos, then the two player cards, then the chips */
+  .sp-tabs { display: flex; flex-wrap: nowrap; justify-content: flex-start; width: 100%; overflow-x: auto; scrollbar-width: none; border-radius: 999px !important; scroll-snap-type: x mandatory; }
+  .sp-tabs::-webkit-scrollbar { display: none; }
+  .sp-tabs button { flex: none; scroll-snap-align: start; }
+  .sp-stage { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding-top: 0; }
+  .sp-field { display: none; }
+  .sp-center { order: 1; width: 100%; max-width: none; }
+  .sp-left { order: 2; } .sp-right { order: 3; } .sp-chips { order: 4; margin-top: 6px; }
+  .sp-left, .sp-right { display: block; width: 100%; }
+  .sp-card, .sp-left .sp-card, .sp-right .sp-card { position: relative; inset: auto; width: 100%; max-width: none; transform: none; animation: none; }
+  /* pricing toggle: one swipeable row */
+  .hp-pr__toggle { flex-wrap: nowrap; justify-content: flex-start; width: 100%; overflow-x: auto; scrollbar-width: none; border-radius: 999px !important; }
+  .hp-pr__toggle::-webkit-scrollbar { display: none; }
+  .hp-pr__toggle button { flex: none; }
+  /* charts: tighter plot, legend stays one line where it can */
+  .ch-card { padding: 16px; } .ch-plot { height: 210px; }
+}
+@media (max-width: 560px) {
+  .hp-wrap { padding: 0 18px; }
+  .hp h1 { font-size: clamp(40px, 11.5vw, 52px); }
+  .hp h2, .hp .hp-duo__h { font-size: clamp(30px, 8.6vw, 40px); }
+  .hp-actions .hp-btn { width: 100%; }
+  .hp-stores { width: 100%; } .hp-stores .hp-store { flex: 1 1 0; justify-content: center; }
+  /* props board: full-width rows, two stat boxes, circle hugs the row */
+  .pb { height: auto; min-height: 380px; }
+  .pb-list { position: relative; top: 0; padding-top: 140px; }
+  .pb-row { grid-template-columns: auto minmax(0, 1fr) auto; padding: 10px 12px; }
+  .pb-circle { left: -52px; top: -10px; width: calc(100% + 64px); }
+  /* pick builder: app icons sit in a row under the ticket instead of covering the buttons */
+  .pk { height: auto; display: grid; gap: 14px; }
+  .pk-ticket { position: relative; inset: auto; left: 0; right: 0; }
+  .pk-app { position: static; transform: none !important; animation: none; width: 46px; height: 46px; }
+  .pk { grid-template-columns: repeat(6, auto); justify-content: center; }
+  .pk-ticket { grid-column: 1 / -1; grid-row: 1; }
+  /* compare table: icons only in the Free column */
+  .hp-cmp__nt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .hp-cmp__row > span:first-child { font-size: 14px; }
+  .hp-pr__card { padding: 22px; }
+  .hp-pr__inc div { font-size: 15px; }
+  .hp-foot__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) { .hp h1 { font-size: 38px; } .sp-tabs button { padding: 0 12px; } }
+@media (max-width: 560px) { .pk { display: flex; flex-wrap: wrap; justify-content: center; } .pk-ticket { flex: 1 1 100%; order: -1; } .pk-app { width: 42px; height: 42px; } }
+@media (max-width: 560px) {
+  .pb-row.r1, .pb-row.r2, .pb-row.r3 { width: 100%; }
+  .pb-stats { grid-template-columns: repeat(2, 50px); gap: 5px; }
+  .pb-stats b { font-size: 15px; padding: 5px 0; }
+  .pb-who b { white-space: normal; font-size: 16px; line-height: 1.15; }
+  .pb-face, .pb-row > :first-child { flex: none; }
+  .hp-cmp__row > span:not(:first-child) { font-size: 12.5px; line-height: 1.25; }
+}

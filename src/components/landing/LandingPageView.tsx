@@ -267,7 +267,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                             {COMPARE.map(([f, d, free, pro]) => (
                                 <div className="hp-cmp__row" role="row" key={f}>
                                     <span role="cell"><i className="hp-cmp__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></i>{f}</span>
-                                    <span role="cell" className={free ? 'yes' : 'no'}>{free ? <><Check />{free}</> : <><Cross />Not included</>}</span>
+                                    <span role="cell" className={free ? 'yes' : 'no'}>{free ? <><Check />{free}</> : <><Cross /><b className="hp-cmp__nt">Not included</b></>}</span>
                                     <span role="cell" className="pro yes"><Check />{pro}</span>
                                 </div>
                             ))}
