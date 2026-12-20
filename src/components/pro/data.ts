@@ -6,15 +6,15 @@
  */
 import { loadPlayer, type Player } from '../landing/realData';
 
-export interface League { id: string; label: string; path: string; odds: string; props?: boolean; groups?: string }
+export interface League { id: string; label: string; path: string; odds: string; logo: string; props?: boolean; groups?: string }
 export const LEAGUES: League[] = [
-    { id: 'nba', label: 'NBA', path: 'basketball/nba', odds: 'basketball_nba', props: true },
-    { id: 'nfl', label: 'NFL', path: 'football/nfl', odds: 'americanfootball_nfl' },
-    { id: 'ncaaf', label: 'NCAAF', path: 'football/college-football', odds: 'americanfootball_ncaaf', groups: '80' },
-    { id: 'ncaab', label: 'NCAAMB', path: 'basketball/mens-college-basketball', odds: 'basketball_ncaab', groups: '50' },
-    { id: 'nhl', label: 'NHL', path: 'hockey/nhl', odds: 'icehockey_nhl' },
-    { id: 'mlb', label: 'MLB', path: 'baseball/mlb', odds: 'baseball_mlb' },
-    { id: 'soccer', label: 'Soccer', path: 'soccer/eng.1', odds: 'soccer_epl' },
+    { id: 'nba', label: 'NBA', logo: '/leagues/nba.png', path: 'basketball/nba', odds: 'basketball_nba', props: true },
+    { id: 'nfl', label: 'NFL', logo: '/leagues/nfl.png', path: 'football/nfl', odds: 'americanfootball_nfl' },
+    { id: 'ncaaf', label: 'NCAAF', logo: '/leagues/ncaaf.png', path: 'football/college-football', odds: 'americanfootball_ncaaf', groups: '80' },
+    { id: 'ncaab', label: 'NCAAMB', logo: '/leagues/ncaab.png', path: 'basketball/mens-college-basketball', odds: 'basketball_ncaab', groups: '50' },
+    { id: 'nhl', label: 'NHL', logo: '/leagues/nhl.png', path: 'hockey/nhl', odds: 'icehockey_nhl' },
+    { id: 'mlb', label: 'MLB', logo: '/leagues/mlb.png', path: 'baseball/mlb', odds: 'baseball_mlb' },
+    { id: 'soccer', label: 'Soccer', logo: '/leagues/epl.png', path: 'soccer/eng.1', odds: 'soccer_epl' },
 ];
 
 const relay = (u: string) => `/api/espn?u=${encodeURIComponent(u)}`;
@@ -24,7 +24,7 @@ async function getJson(u: string) {
     return r.json();
 }
 
-export interface Side { id: string; abbr: string; name: string; logo: string; record: string; score: string; home: boolean; leaders: { stat: string; id: string; name: string; value: string }[] }
+export interface Side { id: string; abbr: string; name: string; logo: string; record: string; homeRec: string; roadRec: string; score: string; home: boolean; leaders: { stat: string; id: string; name: string; value: string; jersey?: string }[]; color: string }
 export interface Game { id: string; date: string; state: 'pre' | 'in' | 'post'; detail: string; away: Side; home: Side }
 
 const ymd = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
@@ -42,11 +42,12 @@ export function loadGames(lg: League, day: Date): Promise<Game[]> {
                 const c = e.competitions?.[0] ?? {};
                 const side = (k: any): Side => ({
                     id: String(k.team?.id ?? ''), abbr: k.team?.abbreviation ?? '', name: k.team?.displayName ?? '',
-                    logo: k.team?.logo ?? k.team?.logos?.[0]?.href ?? '', record: k.records?.[0]?.summary ?? '', score: k.score ?? '',
-                    home: k.homeAway === 'home',
-                    leaders: (k.leaders ?? []).flatMap((l: any) => {
+                    logo: k.team?.logo ?? k.team?.logos?.[0]?.href ?? '', record: k.records?.[0]?.summary ?? '', homeRec: k.records?.find((r: any) => /home/i.test(r.type ?? r.name ?? ''))?.summary ?? '', roadRec: k.records?.find((r: any) => /road|away/i.test(r.type ?? r.name ?? ''))?.summary ?? '', score: k.score ?? '',
+                    home: k.homeAway === 'home', color: k.team?.color ? `#${k.team.color}` : '#3a3f4d',
+                    // NBA and NHL list leaders per team; the NFL lists them per game with each player's team.
+                    leaders: [...(k.leaders ?? []), ...(c.leaders ?? []).map((l: any) => ({ ...l, leaders: (l.leaders ?? []).filter((a: any) => String(a.team?.id ?? '') === String(k.team?.id ?? '')) }))].flatMap((l: any) => {
                         const a = l.leaders?.[0]; if (!a?.athlete?.id) return [];
-                        return [{ stat: l.abbreviation ?? l.shortDisplayName ?? l.name, id: String(a.athlete.id), name: a.athlete.shortName ?? a.athlete.displayName, value: a.displayValue ?? '' }];
+                        return [{ stat: l.abbreviation ?? l.shortDisplayName ?? l.name, jersey: a.athlete.jersey ?? '', id: String(a.athlete.id), name: a.athlete.shortName ?? a.athlete.displayName, value: a.displayValue ?? '' }];
                     }),
                 });
                 const cs = c.competitors ?? [];
