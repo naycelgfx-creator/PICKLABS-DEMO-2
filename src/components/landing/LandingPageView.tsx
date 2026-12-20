@@ -1,11 +1,9 @@
-import { useRef, useState } from 'react';
-import './landing.css';
-import { DiscordIcon, Tilt, LineupMock, LockScreen, DottedSurface, useSpotlight, DeviceVideo, IPhoneFrame, AndroidFrame, TabletFrame, BrowserFrame, CountUp } from './LandingParts';
+import { useState } from 'react';
+import './home.css';
+import { WHOP, FREE_DISCORD, PLANS, PRO } from '../../lib/plans';
+import { PhoneScene, AndroidScene, TabletScene, ChatScene, PropChartCard, TicketCard, WinChanceCard, Illustration } from './scenes';
 
 interface LandingPageViewProps { onNavigate: (page: string) => void; }
-
-// Real plans and prices from whop.com/picklabs (checked Dec 20 2026). Paying happens on Whop.
-import { WHOP, FREE_DISCORD, PLANS, PRO } from '../../lib/plans';
 
 // League logos and sportsbook icons (each site's own icon) for the sliding rows.
 const LEAGUES: [string, string][] = [
@@ -38,255 +36,192 @@ function Android() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path fi
 /** "Coming soon" store buttons. They link nowhere until the apps are live. */
 function StoreSoon({ small = false }: { small?: boolean }) {
     return (
-        <div className={`lpx-stores${small ? ' sm' : ''}`} role="group" aria-label="Mobile apps">
-            <span className="lpx-store" aria-label="iPhone app, coming soon"><Apple /><span><small>Coming soon on</small><b>iPhone</b></span></span>
-            <span className="lpx-store" aria-label="Android app, coming soon"><Android /><span><small>Coming soon on</small><b>Android</b></span></span>
+        <div className={`hp-stores${small ? ' sm' : ''}`} role="group" aria-label="Mobile apps">
+            <span className="hp-store" aria-label="iPhone app, coming soon"><Apple /><span><small>Coming soon on</small><b>iPhone</b></span></span>
+            <span className="hp-store" aria-label="Android app, coming soon"><Android /><span><small>Coming soon on</small><b>Android</b></span></span>
         </div>
     );
 }
 
 /** Sliding row of real logos. Two copies so the loop is seamless. */
 function Marquee({ items, reverse = false, label }: { items: [string, string][]; reverse?: boolean; label: string }) {
-    const row = items.map(([n, src]) => <span className="lpx-logo" key={n} title={n}><img src={src} alt="" loading="lazy" /></span>);
+    const row = items.map(([n, src]) => <span className="hp-logo" key={n} title={n}><img src={src} alt="" loading="lazy" /></span>);
     return (
-        <div className="lpx-marquee" aria-label={label} role="img">
-            <div className={`lpx-track${reverse ? ' rev' : ''}`}>{row}{row}</div>
+        <div className="hp-marquee" aria-label={label} role="img">
+            <div className={`hp-track${reverse ? ' rev' : ''}`}>{row}{row}</div>
         </div>
     );
 }
 
 
-function Ticket() {
-    return (
-        <div className="lpx-ticket" aria-label="Example ticket">
-            <div className="lpx-ticket__head"><b>PICKLABS</b><span>LIVE</span></div>
-            {[['Over 24.5 points', 21, 24.5, 84], ['Over 9.5 rebounds', 9, 9.5, 90], ['Home team to win', 0, 0, 62]].map(([t, n, l, w]) => (
-                <div className="lpx-leg" key={t as string}>
-                    <b>{t}</b>
-                    <div className="lpx-rail"><i style={{ width: `${w}%` }} />{(n as number) > 0 && <em style={{ left: `${w}%` }}>{n}</em>}</div>
-                    {(l as number) > 0 && <small>{l}</small>}
-                </div>
-            ))}
-        </div>
-    );
+function DiscordIcon() {
+    return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.300 5.300A16.600 16.600 0 0 0 15.200 4l-.5 1a15.300 15.300 0 0 0-5.400 0l-.5-1a16.500 16.500 0 0 0-4.100 1.300C2.100 9.200 1.400 13 1.700 16.800a16.700 16.700 0 0 0 5 2.500l1.100-1.700a10.700 10.700 0 0 1-1.700-.8l.4-.3a11.900 11.900 0 0 0 11 0l.4.300a10.700 10.700 0 0 1-1.700.8l1.100 1.700a16.600 16.600 0 0 0 5-2.500c.4-4.400-.7-8.200-3-11.500ZM8.500 14.500c-1 0-1.800-.9-1.800-2s.8-2 1.800-2 1.800.9 1.800 2-.8 2-1.800 2Zm7 0c-1 0-1.800-.9-1.800-2s.8-2 1.800-2 1.800.9 1.800 2-.8 2-1.800 2Z" /></svg>;
 }
+
+function Check() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.5 4.5L19 7.5" /></svg>; }
+
+const FEATURES: [string, string, string][] = [
+    ['Daily Top Picks', 'The teams most likely to win today, each with its win chance, fair line and the reasons behind it.', 'M4 19V9m6 10V5m6 14v-7m4 7H2'],
+    ['Player props', 'Hit rates over the last 5, 10 and 20 games, season and head-to-head, charted against the line.', 'M3 17l6-6 4 4 8-8M15 7h6v6'],
+    ['Live tracking', 'Every leg of your ticket counts up during the game and is graded when it goes final.', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
+    ['Game center', 'Lineups, play-by-play, team stats and a live win-chance line for each game.', 'M3 5h18v14H3zM12 5v14M3 12h18'],
+    ['Injury and lineup alerts', 'Know when a starter is questionable before you lock anything in.', 'M12 9v4m0 4h.01M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z'],
+    ['Results you can check', 'Every PickLabs pick is graded against the final box score, with the record by sport.', 'M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
+];
 
 export function LandingPageView({ onNavigate }: LandingPageViewProps) {
     const [faq, setFaq] = useState<number | null>(0);
-    const root = useRef<HTMLDivElement>(null);
-    useSpotlight(root);
+    const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
     return (
-        <div className="lpx" ref={root}>
-            <a className="lpx-announce" href={FREE_DISCORD} target="_blank" rel="noopener noreferrer"><DiscordIcon /><span>Join our <b>free Discord</b>: game-day chat and free picks</span><em aria-hidden="true">→</em></a>
-            <header className="lpx-top">
-                <div className="lpx-wrap lpx-top__row">
-                    <a href="/" aria-label="PickLabs home"><img src="/picklabs-full-logo.svg" alt="PickLabs" className="lpx-logo-img" /></a>
-                    <nav className="lpx-nav" aria-label="Sections">
-                        <a href="#features">Features</a><a href="#game-center">Game center</a><a href="#sports">Sports</a><a href="#pricing">Pricing</a><a href={FREE_DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>
-                    </nav>
-                    <div className="lpx-top__end">
-                        <StoreSoon small />
-                        <button className="lpx-btn ghost" onClick={() => onNavigate('login')}>Log in</button>
-                        <button className="lpx-btn glow" onClick={() => onNavigate('create')}>Get started</button>
+        <div className="hp">
+            <a className="hp-bar" href={FREE_DISCORD} {...ext}><DiscordIcon /><span>Join the <b>free PickLabs Discord</b> for game-day chat and free picks</span><em aria-hidden="true">→</em></a>
+            <header className="hp-top">
+                <div className="hp-wrap hp-top__row">
+                    <a href="/" aria-label="PickLabs home" className="hp-brand"><img src="/picklabs-full-logo.svg" alt="PickLabs" /></a>
+                    <nav className="hp-nav" aria-label="Sections"><a href="#product">Product</a><a href="#every-screen">Apps</a><a href="#community">Community</a><a href="#pricing">Pricing</a></nav>
+                    <div className="hp-top__end">
+                        <button className="hp-btn quiet" onClick={() => onNavigate('login')}>Log in</button>
+                        <button className="hp-btn" onClick={() => onNavigate('create')}>Get started</button>
                     </div>
                 </div>
             </header>
 
-            <section className="lpx-hero">
-                <DottedSurface />
-                <div className="lpx-orb a" aria-hidden="true" /><div className="lpx-orb b" aria-hidden="true" />
-                <div className="lpx-wrap lpx-hero__grid">
-                    <div className="lpx-hero__copy">
-                        <a className="lpx-pill" href={FREE_DISCORD} target="_blank" rel="noopener noreferrer"><DiscordIcon /> Join our free Discord <span aria-hidden="true">→</span></a>
-                        <h1>Know which props <i>hit</i> before you lock in</h1>
-                        <p>Hit rates, matchups, projections and live tracking for every game, built from real game logs. One screen for the NBA, NFL, NHL, MLB, soccer and more.</p>
-                        <div className="lpx-actions">
-                            <button className="lpx-btn lg glow" onClick={() => onNavigate('create')}>Get started free</button>
-                            <a className="lpx-btn lg ghost" href={FREE_DISCORD} target="_blank" rel="noopener noreferrer"><DiscordIcon /> Join Discord free</a>
-                        </div>
-                        <StoreSoon />
-                    </div>
-                    <Tilt className="lpx-stage" max={8}>
-                        <div className="lpx-stage__inner">
-                            <div className="lpx-stage__android"><AndroidFrame><DeviceVideo name="android" w={540} h={1126} label="PickLabs results and player props screens, recorded from the app" /></AndroidFrame></div>
-                            <div className="lpx-stage__iphone"><IPhoneFrame><DeviceVideo name="iphone" w={540} h={1218} label="The PickLabs iPhone app: daily top picks, games, results and player props, recorded on an iPhone 17 Pro" /></IPhoneFrame></div>
-                        </div>
-                    </Tilt>
-                </div>
-                <p className="lpx-wrap lpx-example">The phone, tablet and Discord screens on this page are real recordings from Dec 20, 2026. Player photos are blurred. Cards marked as examples show the layout only.</p>
-                <div className="lpx-wrap lpx-devices">
-                    <div className="lpx-devices__copy">
-                        <span className="lpx-kicker">Every screen</span>
-                        <h2>One account on your <i>phone, tablet and computer</i></h2>
-                        <p>The live board on picklabs.bet works in any browser today, with live scores, win chances and model lines for every game. The iPhone app is coming to the App Store, and Android is next.</p>
-                    </div>
-                    <Tilt className="lpx-devices__tablet" max={5}><TabletFrame><DeviceVideo name="tablet" w={1280} h={668} label="The PickLabs live board on picklabs.bet, recorded in a browser" /></TabletFrame></Tilt>
-                </div>
-                <div className="lpx-rows">
-                    <Marquee items={BOOKS.map(([n, d]) => [n, icon(d)])} label="Sportsbooks and apps you can track" />
-                    <Marquee items={LEAGUES} reverse label="Leagues covered" />
-                </div>
-                <div className="lpx-wrap lpx-stats">
-                    <div className="lpx-spot"><CountUp to={20} suffix="+" /><span>leagues and tours</span></div>
-                    <div className="lpx-spot"><CountUp to={BOOKS.length} /><span>books & apps to track</span></div>
-                    <div className="lpx-spot"><CountUp to={5} /><span>hit-rate windows: L5, L10, L20, SZN, H2H</span></div>
-                    <div className="lpx-spot"><b>$0</b><span>to start in your browser</span></div>
-                </div>
-            </section>
-
-            <section id="features" className="lpx-band">
-                <div className="lpx-wrap lpx-split">
-                    <div className="lpx-split__copy">
-                        <span className="lpx-kicker">Player analysis</span>
-                        <h2>Every prop, with its <i>history</i></h2>
-                        <p>See how often a player cleared the line over his last 5, 10 and 20 games, this season and against tonight's opponent. The last 10 games are drawn against the line, so a streak or a slump shows at a glance.</p>
-                        <ul className="lpx-ticks"><li>Hit rates for L5, L10, L20, season and head-to-head</li><li>PickLabs projection and how far it sits from the line</li><li>Averages, highs and a HOT or COLD form tag</li></ul>
-                    </div>
-                    <Tilt className="lpx-split__art lpx-split__phone" max={6}><IPhoneFrame><img className="lpx-vid" src="/showcase/props.webp" width={540} height={1218} loading="lazy" decoding="async" alt="PickLabs player props screen in the iPhone app: passing yards projection, last-10 chart against the line and L5, L10, L20 and season hit rates" /></IPhoneFrame></Tilt>
-                </div>
-            </section>
-
-            <section className="lpx-band alt">
-                <div className="lpx-wrap lpx-split rev">
-                    <div className="lpx-split__copy">
-                        <span className="lpx-kicker">Live ticket tracker</span>
-                        <h2>Watch your ticket <i>go live</i></h2>
-                        <p>Build a ticket from any picks. During the game each leg counts up live, with a bar to the line and what it still needs. When the game ends, PickLabs grades it against the final box score.</p>
-                        <ul className="lpx-ticks"><li>Live stat for every leg, refreshed during games</li><li>Graded automatically when games go final</li><li>Your record kept by sport</li></ul>
-                    </div>
-                    <Tilt className="lpx-split__art" max={8}><div className="lpx-exwrap"><span className="lpx-extag">Example</span><Ticket /></div></Tilt>
-                </div>
-            </section>
-
-            <section id="game-center" className="lpx-band">
-                <div className="lpx-wrap">
-                    <span className="lpx-kicker">Game center</span>
-                    <h2>Inside every <i>game</i></h2>
-                    <div className="lpx-gc">
-                        <div className="lpx-gc__card lpx-spot"><span className="lpx-extag">Example</span><h3>Lineups</h3><p>Both teams on the pitch in their formation, with player photos, goals, cards and subs.</p><LineupMock /></div>
-                        <div className="lpx-gc__card lpx-spot"><span className="lpx-extag">Example</span><h3>On your Lock Screen</h3><p>In the iPhone app (coming soon), a followed game's score stays on your Lock Screen and in the Dynamic Island.</p><LockScreen /></div>
-                        <div className="lpx-gc__card lpx-spot"><span className="lpx-extag">Example</span><h3>Timeline & plays</h3><p>Goals, cards and subs as they happen, play-by-play for basketball, hockey and baseball, and drives for football.</p>
-                            <ol className="lpx-tl">{[["63'", 'Goal', 'Example Forward', 'g'], ["58'", 'Sub', 'Example Mid on', 'v'], ["41'", 'Card', 'Example Back', 'y'], ["12'", 'Goal', 'Example Wing', 'g']].map(([m, k, n, c]) => <li key={m}><span>{m}</span><i className={c} /><b>{n}</b><small>{k}</small></li>)}</ol>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section className="lpx-band alt">
-                <div className="lpx-wrap">
-                    <span className="lpx-kicker">Everything in one place</span>
-                    <h2>Built for game day</h2>
-                    <div className="lpx-bento">
-                        {[
-                            ['Daily Top Picks', 'The teams most likely to win today, each with its win chance, fair line and the reason behind it.'],
-                            ['Matchups', 'Team rankings, records, strength of schedule and injuries side by side.'],
-                            ['Favorites', 'Star your teams and players. Their games show first and get a star.'],
-                            ['Prices you trust', 'Compare sportsbook prices from your own Odds API key, with the vig removed.'],
-                            ['Results & record', 'Every saved pick graded against the final box score, with your record by sport.'],
-                            ['Works everywhere', 'In your browser on any phone or computer today. iPhone and Android apps coming soon.'],
-                        ].map(([t, b], i) => <div key={t} className={`lpx-tile lpx-spot t${i}`}><h3>{t}</h3><p>{b}</p></div>)}
-                    </div>
-                </div>
-            </section>
-
-            <section className="lpx-band">
-                <div className="lpx-wrap">
-                    <span className="lpx-kicker">How it works</span>
-                    <h2>From slate to <i>slip</i> in three steps</h2>
-                    <ol className="lpx-steps">
-                        {[['Pick a game or a player', 'Today’s slate loads with live scores, rosters and injuries.'], ['Check the history and the price', 'Hit rates, recent form, matchup splits and the line on one screen.'], ['Track it live', 'Save it, watch it count up during the game, and see how it graded.']].map(([t, b], i) => (
-                            <li key={t} className="lpx-spot"><span className="lpx-steps__n">{i + 1}</span><h3>{t}</h3><p>{b}</p></li>
-                        ))}
-                    </ol>
-                </div>
-            </section>
-
-            <section id="sports" className="lpx-band alt">
-                <div className="lpx-wrap">
-                    <span className="lpx-kicker">Sports</span>
-                    <h2>Your leagues, all <i>covered</i></h2>
-                    <div className="lpx-leagues">
-                        {LEAGUES.map(([n, src]) => <div key={n} className="lpx-spot"><span className="lpx-logo"><img src={src} alt="" loading="lazy" /></span><b>{n}</b></div>)}
-                    </div>
-                </div>
-            </section>
-
-            <section className="lpx-band">
-                <div className="lpx-wrap lpx-split">
-                    <div className="lpx-split__copy">
-                        <span className="lpx-kicker">Community</span>
-                        <h2>Join the <i>Discord</i> free</h2>
-                        <p>Talk through the slate with other bettors in the free game-day chat. Pro members also get the VIP channels for each sport.</p>
-                        <div className="lpx-actions"><a className="lpx-btn lg glow" href={FREE_DISCORD} target="_blank" rel="noopener noreferrer"><DiscordIcon /> Join our free Discord</a></div>
-                    </div>
-                    <Tilt className="lpx-split__art" max={6}><BrowserFrame url="discord.com · PickLabs"><DeviceVideo name="discord" w={1080} h={1066} label="The PickLabs Discord vip-picks channel with the daily top picks posts" /></BrowserFrame></Tilt>
-                </div>
-            </section>
-
-            <section className="lpx-band alt">
-                <div className="lpx-wrap lpx-data">
-                    <div><span className="lpx-kicker">Trust</span><h2>Where every number <i>comes from</i></h2><p>If PickLabs can't source a number, it doesn't show one. When a feed is late, the screen says so instead of filling the gap.</p></div>
-                    <div className="lpx-sources">
-                        {[['Scores, rosters, injuries, box scores and game logs', 'Public sports data feeds'], ['Sportsbook prices', 'Your own The Odds API key, or prices you enter'], ['Hit rates, projections and fair lines', 'Calculated by PickLabs from the data above']].map(([w, f]) => <div key={w} className="lpx-spot"><b>{w}</b><span>{f}</span></div>)}
-                    </div>
-                </div>
-            </section>
-
-            <section id="pricing" className="lpx-band">
-                <div className="lpx-wrap">
-                    <span className="lpx-kicker">Pricing</span>
-                    <h2>Start free. Go <i>Pro</i> when you're ready.</h2>
-                    <div className="lpx-pricing">
-                        <div className="lpx-plan lpx-spot">
-                            <h3>Free</h3><div className="lpx-price">$0</div>
-                            <ul className="lpx-ticks"><li>Free account in your browser</li><li>Today's games and scores</li><li>Free Game Day Chat on Discord</li></ul>
-                            <button className="lpx-btn ghost" onClick={() => onNavigate('create')}>Create a free account</button>
-                            <a className="lpx-btn ghost" href={FREE_DISCORD} target="_blank" rel="noopener noreferrer"><DiscordIcon /> Join Discord free</a>
-                        </div>
-                        <div className="lpx-plan pro lpx-spot">
-                            <h3>PickLabs Pro</h3>
-                            <ul className="lpx-ticks">{PRO.map(p => <li key={p}>{p}</li>)}</ul>
-                            <div className="lpx-planlist">
-                                {PLANS.map(p => <a key={p.key} href={p.url} target="_blank" rel="noopener noreferrer" className={p.key === 'yearly' ? 'best' : ''}><span><b>{p.name}</b>{p.note && <small>{p.note}</small>}</span><em>{p.price}<small>{p.per}</small></em></a>)}
+            <main>
+                <section className="hp-hero">
+                    <div className="hp-grid-floor" aria-hidden="true" />
+                    <div className="hp-wrap hp-hero__grid">
+                        <div className="hp-hero__copy">
+                            <span className="hp-eyebrow"><i className="hp-pulse" />Live scores, props and picks</span>
+                            <h1>Know which props <i>hit</i> before you lock in</h1>
+                            <p className="hp-lead">Hit rates, matchups, projections and live tracking for every game, built from real game logs. One place for the NBA, NFL, NHL, MLB, soccer and more.</p>
+                            <div className="hp-actions">
+                                <button className="hp-btn lg" onClick={() => onNavigate('create')}>Get started free</button>
+                                <a className="hp-btn lg quiet" href={FREE_DISCORD} {...ext}><DiscordIcon /> Join the free Discord</a>
                             </div>
-                            <a className="lpx-btn glow" href={WHOP} target="_blank" rel="noopener noreferrer">Join PickLabs Pro on Whop</a>
-                            <p className="lpx-fine">Paying and cancelling happen on Whop. Promo codes are entered there.</p>
+                            <StoreSoon />
+                        </div>
+                        <div className="hp-stage" aria-label="Illustration of the PickLabs app on an iPhone and an Android phone">
+                            <div className="hp-dev hp-dev--and"><div className="hp-dev__screen"><span className="hp-punch" /><AndroidScene /></div></div>
+                            <div className="hp-dev hp-dev--ios"><div className="hp-dev__screen"><span className="hp-island" /><PhoneScene /></div></div>
+                            <Illustration />
                         </div>
                     </div>
-                </div>
-            </section>
-
-            <section id="faq" className="lpx-band alt">
-                <div className="lpx-wrap lpx-faqwrap">
-                    <h2>Questions</h2>
-                    <div className="lpx-faq">
-                        {FAQ.map(([q, a], i) => (
-                            <div key={q} className={`lpx-q${faq === i ? ' open' : ''}`}>
-                                <button aria-expanded={faq === i} onClick={() => setFaq(faq === i ? null : i)}>{q}<span aria-hidden="true">+</span></button>
-                                {faq === i && <p>{a}</p>}
-                            </div>
-                        ))}
+                    <div className="hp-rows" aria-hidden="false">
+                        <Marquee items={LEAGUES} label="Leagues covered" />
+                        <Marquee items={BOOKS.map(([n, d]) => [n, icon(d)])} reverse label="Sportsbooks and apps you can compare" />
                     </div>
-                </div>
-            </section>
+                </section>
 
-            <section className="lpx-cta">
-                <div className="lpx-bars" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 8) * 0.15}s`, height: `${30 + ((i * 37) % 60)}%` }} />)}</div>
-                <div className="lpx-wrap lpx-cta__row">
-                    <div><h2>Start with today's <i>slate</i></h2><p>Free in your browser now. The iPhone and Android apps are coming soon.</p><StoreSoon /></div>
-                    <div className="lpx-cta__btns"><button className="lpx-btn lg glow" onClick={() => onNavigate('create')}>Get started free</button><a className="lpx-btn lg ghost" href={FREE_DISCORD} target="_blank" rel="noopener noreferrer"><DiscordIcon /> Join Discord free</a></div>
-                </div>
-            </section>
+                <section id="product" className="hp-sec">
+                    <div className="hp-wrap">
+                        <div className="hp-head"><h2>Research a prop in <i>seconds</i></h2><p>Every number on a card comes from game logs and box scores. When a number isn't available, PickLabs shows a dash instead of guessing.</p></div>
+                        <div className="hp-story">
+                            <div className="hp-story__copy"><h3>The history behind every line</h3><p>See how often a player cleared the line in his last 5, 10 and 20 games, this season and against tonight's opponent. Each of the last 10 games is drawn against the line, so a streak or a slump is obvious.</p><ul className="hp-ticks"><li><Check />Hit rates for L5, L10, L20, season and head-to-head</li><li><Check />PickLabs projection and its gap to the line</li><li><Check />Hot and cold form, minutes and matchup</li></ul></div>
+                            <PropChartCard />
+                        </div>
+                        <div className="hp-story rev">
+                            <div className="hp-story__copy"><h3>Watch your ticket go live</h3><p>Build a ticket from any picks. During the game each leg counts up toward its line, and it's graded against the final box score when the game ends.</p><ul className="hp-ticks"><li><Check />Live stat and what each leg still needs</li><li><Check />Graded automatically at the final</li><li><Check />Your record, kept by sport</li></ul></div>
+                            <TicketCard />
+                        </div>
+                        <div className="hp-story">
+                            <div className="hp-story__copy"><h3>Inside every game</h3><p>A live win-chance line, team stats side by side, lineups and play-by-play. Fair lines show what the PickLabs model thinks a price should be.</p><ul className="hp-ticks"><li><Check />Win chance that moves with the game</li><li><Check />Fair moneyline, spread and total</li><li><Check />Lineups, injuries and play-by-play</li></ul></div>
+                            <WinChanceCard />
+                        </div>
+                    </div>
+                </section>
 
-            <footer className="lpx-foot">
-                <div className="lpx-wrap lpx-foot__grid">
-                    <div><img src="/picklabs-full-logo.svg" alt="PickLabs" className="lpx-logo-img" /><StoreSoon small /></div>
-                    <nav aria-label="Product"><b>Product</b><a href="#features">Features</a><a href="#game-center">Game center</a><a href="#sports">Sports</a><a href="#pricing">Pricing</a></nav>
-                    <nav aria-label="Community"><b>Community</b><a href={FREE_DISCORD} target="_blank" rel="noopener noreferrer">Free Discord</a><a href={WHOP} target="_blank" rel="noopener noreferrer">Whop</a><a href="#faq">FAQ</a></nav>
+                <section className="hp-sec alt">
+                    <div className="hp-wrap">
+                        <div className="hp-head"><h2>Everything for <i>game day</i></h2></div>
+                        <div className="hp-feats">
+                            {FEATURES.map(([t, b, d]) => (
+                                <div className="hp-feat" key={t}>
+                                    <span className="hp-feat__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                                    <h3>{t}</h3><p>{b}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                <section id="every-screen" className="hp-sec">
+                    <div className="hp-wrap hp-devices">
+                        <div className="hp-head left"><h2>On your phone, tablet <i>and computer</i></h2><p>PickLabs works in any browser today. The iPhone app is on its way to the App Store, with Android after it.</p><StoreSoon /></div>
+                        <div className="hp-dev hp-dev--tab"><div className="hp-dev__screen"><TabletScene /></div><Illustration /></div>
+                    </div>
+                </section>
+
+                <section id="community" className="hp-sec alt">
+                    <div className="hp-wrap hp-story">
+                        <div className="hp-story__copy"><h2>Join the Discord <i>free</i></h2><p>Free picks, lineup alerts and graded results land in the free channels. Pro members also get the VIP channels for each sport.</p><div className="hp-actions"><a className="hp-btn lg" href={FREE_DISCORD} {...ext}><DiscordIcon /> Join the free Discord</a></div></div>
+                        <div className="hp-win"><div className="hp-win__bar"><i /><i /><i /><span>PickLabs community</span></div><ChatScene /><Illustration /></div>
+                    </div>
+                </section>
+
+                <section className="hp-sec">
+                    <div className="hp-wrap hp-trust">
+                        <div className="hp-head left"><h2>Where every number <i>comes from</i></h2><p>If PickLabs can't source a number, it doesn't show one. When a feed is late, the screen says so instead of filling the gap.</p></div>
+                        <dl className="hp-src">
+                            <div><dt>Scores, rosters, injuries, box scores, game logs</dt><dd>Public sports data feeds</dd></div>
+                            <div><dt>Sportsbook prices</dt><dd>Your own The Odds API key, or prices you enter</dd></div>
+                            <div><dt>Hit rates, projections, fair lines</dt><dd>Calculated by PickLabs from the data above</dd></div>
+                        </dl>
+                    </div>
+                </section>
+
+                <section id="pricing" className="hp-sec alt">
+                    <div className="hp-wrap">
+                        <div className="hp-head"><h2>Start free. Go <i>Pro</i> when you're ready.</h2></div>
+                        <div className="hp-pricing">
+                            <div className="hp-plan">
+                                <h3>Free</h3><div className="hp-price">$0</div>
+                                <ul className="hp-ticks"><li><Check />Free account in your browser</li><li><Check />Today's games, scores and predictions</li><li><Check />Free Game Day Chat on Discord</li></ul>
+                                <button className="hp-btn quiet block" onClick={() => onNavigate('create')}>Create a free account</button>
+                            </div>
+                            <div className="hp-plan pro">
+                                <h3>PickLabs Pro</h3>
+                                <ul className="hp-ticks">{PRO.map((p) => <li key={p}><Check />{p}</li>)}</ul>
+                                <div className="hp-planlist">{PLANS.map((p) => <a key={p.key} href={p.url} {...ext} className={p.key === 'yearly' ? 'best' : ''}><span><b>{p.name}</b>{p.note && <small>{p.note}</small>}</span><em>{p.price}<small>{p.per}</small></em></a>)}</div>
+                                <a className="hp-btn block" href={WHOP} {...ext}>Join PickLabs Pro on Whop</a>
+                                <p className="hp-fine">Paying, cancelling and promo codes are handled on Whop.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section className="hp-sec">
+                    <div className="hp-wrap hp-faqwrap">
+                        <h2>Questions</h2>
+                        <div className="hp-faq">
+                            {FAQ.map(([q, a], i) => (
+                                <div key={q} className={`hp-q${faq === i ? ' open' : ''}`}>
+                                    <button aria-expanded={faq === i} onClick={() => setFaq(faq === i ? null : i)}>{q}<span aria-hidden="true" /></button>
+                                    <div className="hp-q__a" hidden={faq !== i}><p>{a}</p></div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                <section className="hp-cta">
+                    <div className="hp-wrap hp-cta__in">
+                        <h2>Start with today's <i>slate</i></h2>
+                        <p>Free in your browser now. iPhone and Android apps are coming soon.</p>
+                        <div className="hp-actions center"><button className="hp-btn lg" onClick={() => onNavigate('create')}>Get started free</button><a className="hp-btn lg quiet" href={FREE_DISCORD} {...ext}><DiscordIcon /> Join the free Discord</a></div>
+                    </div>
+                </section>
+            </main>
+
+            <footer className="hp-foot">
+                <div className="hp-wrap hp-foot__grid">
+                    <div><img src="/picklabs-full-logo.svg" alt="PickLabs" className="hp-foot__logo" /><p>Sports research on real data.</p></div>
+                    <nav aria-label="Product"><b>Product</b><a href="#product">Features</a><a href="#every-screen">Apps</a><a href="#pricing">Pricing</a></nav>
+                    <nav aria-label="Community"><b>Community</b><a href={FREE_DISCORD} {...ext}>Free Discord</a><a href={WHOP} {...ext}>Whop</a></nav>
+                    <nav aria-label="Account"><b>Account</b><button onClick={() => onNavigate('login')}>Log in</button><button onClick={() => onNavigate('create')}>Create account</button></nav>
                 </div>
-                <div className="lpx-wrap">
-                    <p><span className="lpx-21">21+</span> PickLabs is research software, not a sportsbook. Numbers are model estimates from public data, not guarantees and not betting advice. If gambling is a problem for you or someone you know, call 1-800-GAMBLER.</p>
-                    <p className="lpx-fine">© {new Date().getFullYear()} PickLabs. League logos and sportsbook icons belong to their owners; PickLabs is not affiliated with them.</p>
+                <div className="hp-wrap hp-legal">
+                    <p><span className="hp-21">21+</span> PickLabs is research software, not a sportsbook. Numbers are model estimates from public data, not guarantees and not betting advice. If gambling is a problem for you or someone you know, call 1-800-GAMBLER.</p>
+                    <p>© {new Date().getFullYear()} PickLabs. League logos and sportsbook icons belong to their owners; PickLabs is not affiliated with them. App screens on this page are illustrations with example numbers.</p>
                 </div>
             </footer>
         </div>
