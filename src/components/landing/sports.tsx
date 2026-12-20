@@ -78,7 +78,7 @@ function PropCard({ p, s }: { p: Player | null | undefined; s: Summary | null | 
         const cur = side ?? (up ? 'Over' : 'Under');
         return (
             <div className="sp-card sp-prop">
-                <div className="sp-sum__h"><Pic src={p.headshot} logo={p.teamLogo} size={38} /><span><b>{p.name}</b> <i>{p.team}</i><small>Points: <em className={up ? 'up' : 'down'}>{line} {up ? '↑' : '↓'}</em></small></span></div>
+                <div className="sp-sum__h"><Pic src={p.headshot} logo={p.teamLogo} size={38} /><span><span><b>{p.name}</b> <i>{p.team}</i></span><small>Points: <em className={up ? 'up' : 'down'}>{line} {up ? '↑' : '↓'}</em></small></span></div>
                 <div className="pk-btns">{(['Under', 'Over'] as const).map((x) => <button key={x} type="button" aria-pressed={cur === x} className={cur === x ? `on ${x.toLowerCase()}` : ''} onClick={() => setSide(x)}>{x}</button>)}</div>
             </div>
         );
