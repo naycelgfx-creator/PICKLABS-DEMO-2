@@ -274,3 +274,8 @@ html.pl-embed .topbar button:is([aria-label^="Toggle sidebar"], [title^="Toggle 
   html:is(.pl-embed, :not(.pl-embed)) body .topbar.pl-filters-open > :is(.gcal, .seg, .lang-sel) { order: 4; flex: 1 1 100% !important; width: 100% !important; }
   html:is(.pl-embed, :not(.pl-embed)) body .topbar.pl-filters-open > :is(.btn.ghost, .badge) { order: 5; }
 }
+
+/* 1220 Player cards: one height for every card in the list (a player without enough games keeps the same size), rounded like other cards */
+html :is(.pcard, #pl-r) { min-height: 270px; grid-template-rows: auto 1fr; border-radius: 14px !important; overflow: hidden; }
+html :is(.pcard, #pl-r) > .pface.back { height: 100%; }
+@media (max-width: 860px) { html :is(.pcard, #pl-r) { min-height: 0; } }

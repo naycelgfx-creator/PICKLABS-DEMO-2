@@ -265,3 +265,8 @@ html[data-theme="light"] .pv-thead, html[data-theme="light"] .pv-main .card-h, h
 
 /* 1220: full team names on game cards (two lines when needed, same height on every card) */
 .bc-team .nm { white-space: normal !important; text-overflow: clip !important; overflow: visible !important; line-height: 1.05 !important; text-wrap: balance; min-height: 2.1em; display: flex; align-items: center; justify-content: center; text-align: center; }
+
+/* 1220 Player cards: one height for every card in the list (a player without enough games keeps the same size), rounded like other cards */
+html :is(.pcard, #pl-r) { min-height: 270px; grid-template-rows: auto 1fr; border-radius: 14px !important; overflow: hidden; }
+html :is(.pcard, #pl-r) > .pface.back { height: 100%; }
+@media (max-width: 860px) { html :is(.pcard, #pl-r) { min-height: 0; } }
