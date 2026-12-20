@@ -381,3 +381,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .hp-dev--tab, .sc-fcard, .hp-win { animation: none !important; } }
 .sc-row { animation: none; }
+.hp a.hp-btn { color: #06070a; } .hp a.hp-btn.quiet { color: var(--tx); }
+.hp-21 { background: #c81e32; }
