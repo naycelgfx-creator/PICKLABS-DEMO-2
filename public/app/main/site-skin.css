@@ -1,5 +1,5 @@
 /* picklabs.bet additions for PickLabs LIVE and the PickLabs screens shown inside it. The LIVE look itself is kept. */
-*, *::before, *::after { border-radius: 0 !important; }
+/* Corners follow the PickLabs design tokens (cards 14px, controls 10px, chips round). */
 [class*="spin"], .spinner { }
 /* PickLabs screens opened from the LIVE sidebar: LIVE's sidebar is the only menu */
 html.pl-embed .sidebar { display: none !important; }
@@ -78,7 +78,7 @@ html.pl-ext-open .pv-side button.pl-was-on { background: transparent !important;
 .pl-chartswitch button[aria-pressed="true"] { background: #b8f23a; color: #0b1400; }
 .pl-chartalt { background: var(--pv-row, #101418); padding: 8px 4px; }
 /* Square badges and menu items everywhere */
-.pv-side button, .pv-side button *, .badge, [class*="badge"], [class*="pill"], [class*="chip"] { border-radius: 0 !important; }
+.pv-side button { border-radius: 10px !important; }
 
 /* One list: the lower menu sections are folded into the top one */
 .pv-side .pl-folded { display: none !important; }
@@ -104,8 +104,11 @@ html.pl-ext-open .pv-side button.pl-was-on { background: transparent !important;
 .pl-linebox input { width: 64px; text-align: center; background: transparent; color: #fff; border: 0; border-left: 1px solid rgba(255,255,255,.12); font: 600 14px/32px inherit; }
 html.pl-autoline .pv-pop-in { opacity: 0 !important; }
 
-/* Square, everywhere: this outranks any rounded-corner rule in the apps (id-level specificity) */
-html :is(*, #pl-sq), html :is(*, #pl-sq)::before, html :is(*, #pl-sq)::after { border-radius: 0 !important; }
+/* 1220 design tokens for corners (id-level specificity so they win over older rules) */
+html :is(.card, .panel, .notice, .modal, .dialog, .daily-card, .bc, [class*="-card"], [class*="card-"], .pv-card, .tile, [class*="tile"], #pl-r) { border-radius: 14px !important; }
+html :is(.btn, button, input, select, textarea, .seg, .tabs, #pl-r) { border-radius: 10px !important; }
+html :is(.chip, .badge, [class*="badge"], [class*="pill"], [class*="chip"], #pl-r) { border-radius: 999px !important; }
+html :is(.num, .t td, .stat, [class*="stat"] b, #pl-r) { font-variant-numeric: tabular-nums; }
 /* Phones and tablets: the top bar wraps into neat rows instead of running off the edge */
 @media (max-width: 860px) {
   html, body { overflow-x: hidden; }
