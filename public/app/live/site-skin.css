@@ -183,7 +183,7 @@ html body .pp-tb > *, html body .pp-tb img { width: 20px !important; height: 20p
   html.pl-embed button, html.pl-embed .btn, html.pl-embed select, html.pl-embed input { min-height: 40px; }
 }
 @media (max-width: 520px) {
-  /* player cards{ aspect-ratio: 10 / 17 !important; }
+  /* player cards: aspect-ratio 10 / 17 (kept off) */
   html body .form-pill { height: 18px !important; font-size: 8.5px !important; padding: 0 5px !important; }
 }
 
