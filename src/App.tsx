@@ -7,7 +7,10 @@ import { PickLabsAppView } from './components/shared/PickLabsAppView';
 
 // Every page loads only when it is opened, so the first visit downloads as little as possible.
 const ForecastLab = lazy(() => import('./components/forecastLab/PopularBetsView').then(m => ({ default: m.PopularBetsView })));
-const LandingPageView = lazy(() => import('./components/landing/LandingPageView').then(m => ({ default: m.LandingPageView })));
+// The homepage starts downloading right away when the visitor is on it, instead of after the app code runs.
+const landingImport = () => import('./components/landing/LandingPageView');
+if (typeof window !== 'undefined' && window.location.pathname === '/') void landingImport();
+const LandingPageView = lazy(() => landingImport().then(m => ({ default: m.LandingPageView })));
 const AuthPage = lazy(() => import('./components/site/AuthPage').then(m => ({ default: m.AuthPage })));
 const PlansPage = lazy(() => import('./components/site/PlansPage').then(m => ({ default: m.PlansPage })));
 const AccountPage = lazy(() => import('./components/site/AccountPage').then(m => ({ default: m.AccountPage })));

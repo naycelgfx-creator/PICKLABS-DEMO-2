@@ -290,3 +290,67 @@
 @media (max-width: 520px) { .lpx-announce span { font-size: 13px; } .lpx-chipbig b { font-size: 26px; } .lpx-island { font-size: 12px; padding: 8px 12px; } }
 @media (prefers-reduced-motion: reduce) { .lpx-btn.glow::before { animation: none; } }
 .lpx-btn.glow, a.lpx-btn.glow { color: #07080a !important; }
+
+/* ═════ Real devices: iPhone, Android, tablet and browser frames around real recordings ═════ */
+.lpx-vid { display: block; width: 100%; height: auto; background: #07080a; }
+.dev { position: relative; background: linear-gradient(145deg, #3b3f46, #17191d 40%, #2a2d33); box-shadow: 0 40px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08) inset; }
+.dev__screen { position: relative; overflow: hidden; background: #07080a; }
+.dev--iphone { width: 290px; padding: 11px; border-radius: 54px !important; }
+.dev--iphone .dev__screen { border-radius: 44px !important; aspect-ratio: 540 / 1218; }
+.dev__btn { position: absolute; width: 3px; background: #2b2e34; border-radius: 2px !important; }
+.dev__btn.a { left: -3px; top: 118px; height: 30px; } .dev__btn.b { left: -3px; top: 166px; height: 54px; } .dev__btn.c { right: -3px; top: 180px; height: 80px; }
+.dev--android { width: 262px; padding: 8px; border-radius: 34px !important; background: linear-gradient(145deg, #23262c, #0f1013); }
+.dev--android .dev__screen { border-radius: 27px !important; aspect-ratio: 540 / 1126; }
+.dev__punch { position: absolute; z-index: 2; top: 9px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50% !important; background: #000; box-shadow: 0 0 0 2px #15171b; }
+.dev--tablet { width: 100%; padding: 14px; border-radius: 30px !important; }
+.dev--tablet .dev__screen { border-radius: 16px !important; aspect-ratio: 1280 / 668; }
+.dev--browser { width: 100%; padding: 0; border-radius: 14px !important; background: #1e1f22; overflow: hidden; }
+.dev--browser .dev__screen { aspect-ratio: 1080 / 1066; border-radius: 0 !important; }
+.dev__bar { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; background: #15161a; border-bottom: 1px solid rgba(255,255,255,.06); }
+.dev__bar i { width: 10px; height: 10px; border-radius: 50% !important; background: #3a3d45; }
+.dev__bar span { margin-left: 10px; font-size: 12px; color: #8b939e; background: rgba(255,255,255,.05); padding: 3px 10px; border-radius: 6px !important; }
+/* hero: iPhone in front, Android behind */
+.lpx-stage__inner { position: relative; display: flex; align-items: center; justify-content: center; min-height: 640px; padding: 20px 0 !important; }
+.lpx-stage__iphone { position: relative; z-index: 2; transform: rotateY(-12deg) rotateX(4deg); }
+.lpx-stage__android { position: absolute; z-index: 1; left: 50%; top: 70px; transform: translateX(-118%) rotateY(14deg) rotateX(4deg) scale(.86); opacity: .92; }
+.lpx-split__phone { justify-self: center; }
+.lpx-split__phone .dev--iphone { transform: rotateY(-8deg); }
+/* devices band: copy + tablet */
+.lpx-devices { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.6fr); gap: 40px; align-items: center; margin-top: 56px; }
+.lpx-devices__copy h2 { margin: 8px 0 12px; }
+.lpx-devices__copy p { color: var(--dim); line-height: 1.6; }
+.lpx-devices__tablet .dev--tablet { transform: rotateX(8deg) rotateY(-6deg); transform-origin: center; }
+.lpx-extag { position: absolute; top: 12px; right: 12px; z-index: 3; font: 700 11px/1 Inter, system-ui, sans-serif; letter-spacing: .04em; color: #c9ced4; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); padding: 5px 8px; border-radius: 6px !important; }
+.lpx-exwrap { position: relative; }
+.lpx-gc__card { position: relative; }
+@media (max-width: 960px) {
+  .lpx-devices { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .lpx-stage__inner { min-height: 560px; }
+  .lpx-stage__android { transform: translateX(-104%) rotateY(14deg) scale(.78); top: 60px; }
+  .dev--iphone { width: 250px; border-radius: 46px !important; } .dev--iphone .dev__screen { border-radius: 37px !important; }
+}
+@media (max-width: 520px) {
+  .lpx-stage__android { display: none; }
+  .dev--iphone { width: min(78vw, 270px); }
+  .dev--tablet { padding: 8px; border-radius: 18px !important; } .dev--tablet .dev__screen { border-radius: 10px !important; }
+}
+
+/* ═════ Calmer finish (master plan: no heavy neon or glowing borders) ═════ */
+.lpx-btn.glow { box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 6px 18px rgba(163,254,0,.18); background: var(--lime); transition: transform var(--t-fast, 150ms) ease, box-shadow var(--t-fast, 150ms) ease; }
+.lpx-btn.glow::before, .lpx-btn.glow::after { content: none; }
+.lpx-btn.glow:hover { box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 8px 24px rgba(163,254,0,.26); transform: translateY(-1px); }
+.lpx-announce { animation: none; background: linear-gradient(90deg, #4752c4, #6d4fd8); }
+.lpx-orb { animation: none; opacity: .7; }
+.lpx-nav a::after { box-shadow: 0 0 10px 1px rgba(163,254,0,.45); }
+.lpx-spot:hover { border-color: rgba(255,255,255,.18) !important; }
+.lpx-spot::before { background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.06), transparent 70%); }
+.lpx-chipbig, .lpx-island { box-shadow: 0 20px 40px rgba(0,0,0,.5); }
+.lpx-bars { opacity: .12; } .lpx-bars i { animation: none; }
+.lpx-float { animation: none; }
+.lpx-example { margin-left: auto !important; margin-right: auto !important; }
+.lpx-stage__inner { transform-style: preserve-3d; }
+.lpx-stage__android { transform: translateX(-118%) translateZ(-140px) rotateY(16deg) rotateX(4deg) scale(.9); opacity: .85; }
+.lpx-stage__iphone { transform: translateZ(40px) rotateY(-12deg) rotateX(4deg); }
+@media (max-width: 960px) { .lpx-stage__android { transform: translateX(-104%) translateZ(-140px) rotateY(16deg) scale(.82); } }
+.lpx-split__art .dev--browser { max-width: 520px; margin: 0 auto; transform: rotateY(-8deg) rotateX(3deg); }
+.lpx-dots { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 40%, transparent 75%); mask-image: linear-gradient(180deg, #000 0, #000 40%, transparent 75%); } @media (max-width: 960px) { .lpx-dots { opacity: .45; } }

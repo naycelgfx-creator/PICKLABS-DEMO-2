@@ -27,44 +27,7 @@ export function Tilt({ children, className = '', max = 10 }: { children: ReactNo
     return <div ref={ref} className={`lpx-tilt3d ${className}`}>{children}</div>;
 }
 
-/** Dynamic Island with a live score, floating in the hero. */
-export function IslandScore() {
-    return (
-        <div className="lpx-island" aria-hidden="true">
-            <span className="lpx-island__dot" /><b>NYK</b><span className="lpx-island__score">88 – 84</span><b>BOS</b><small>Q3 4:12</small>
-        </div>
-    );
-}
 
-/** A tilted desktop window with the props board, like a real dashboard. */
-export function Dashboard() {
-    const rows: [string, string, string, number[], string][] = [
-        ['Example Guard', 'PTS', '24.5', [80, 70, 65, 72, 67], 'hit'],
-        ['Example Forward', 'REB', '9.5', [60, 70, 60, 58, 50], ''],
-        ['Example Center', 'PTS+REB', '31.5', [40, 50, 55, 52, 33], 'miss'],
-        ['Example Wing', '3PM', '2.5', [80, 80, 75, 64, 100], 'hit'],
-        ['Example Point', 'AST', '7.5', [60, 60, 60, 57, 67], ''],
-        ['Example Big', 'BLK', '1.5', [40, 40, 45, 48, 50], 'miss'],
-    ];
-    const cls = (v: number) => (v >= 60 ? 'g' : v < 50 ? 'r' : '');
-    return (
-        <div className="lpx-dash" aria-label="Example of the props board">
-            <div className="lpx-dash__bar"><i /><i /><i /><span>picklabs.bet / props</span></div>
-            <div className="lpx-dash__body">
-                <aside className="lpx-dash__side">
-                    {['Picks', 'Props', 'Games', 'Live', 'Results', 'Matchups'].map((t, i) => <span key={t} className={i === 1 ? 'on' : ''}>{t}</span>)}
-                </aside>
-                <div className="lpx-dash__main">
-                    <div className="lpx-dash__head"><b>Today's props board</b><span className="lpx-dash__chips">{['NBA', 'NFL', 'NHL', 'MLB', 'EPL'].map((t, i) => <i key={t} className={i === 0 ? 'on' : ''}>{t}</i>)}</span></div>
-                    <table>
-                        <thead><tr><th>Player</th><th>Stat</th><th>Line</th><th>L5</th><th>L10</th><th>L20</th><th>SZN</th><th>H2H</th></tr></thead>
-                        <tbody>{rows.map(([n, st, l, v, f]) => <tr key={n}><td><span className={`lpx-av ${f}`} />{n}</td><td>{st}</td><td><b>{l}</b></td>{v.map((x, i) => <td key={i} className={cls(x)}>{x}%</td>)}</tr>)}</tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    );
-}
 
 /** Soccer lineup on a pitch, like the game center. */
 export function LineupMock() {
@@ -94,19 +57,6 @@ export function LockScreen() {
     );
 }
 
-/** Discord server preview using the real channel names. */
-export function DiscordMock() {
-    const free = ['free-picks', 'game-day-chat'], vip = ['vip-picks', 'vip-nba', 'vip-nfl', 'vip-nhl', 'vip-mlb', 'vip-soccer'];
-    return (
-        <div className="lpx-disc" aria-label="PickLabs Discord channels">
-            <div className="lpx-disc__head"><DiscordIcon /><b>PickLabs</b></div>
-            <div className="lpx-disc__group">Free</div>
-            {free.map(c => <div key={c} className="lpx-disc__ch"># {c}</div>)}
-            <div className="lpx-disc__group">VIP · Pro members</div>
-            {vip.map(c => <div key={c} className="lpx-disc__ch vip"># {c}</div>)}
-        </div>
-    );
-}
 
 /** Dotted surface: a field of dots rolling like a wave, drawn on a canvas behind the hero. */
 export function DottedSurface() {
@@ -131,12 +81,16 @@ export function DottedSurface() {
                 }
             }
         };
-        const loop = () => { t += 0.012; draw(); raf = requestAnimationFrame(loop); };
+        const loop = () => { t += 0.006; draw(); raf = requestAnimationFrame(loop); };
         size(); draw(); if (!still) raf = requestAnimationFrame(loop);
         const ro = new ResizeObserver(() => { size(); draw(); }); ro.observe(cv);
-        const vis = () => { cancelAnimationFrame(raf); if (!document.hidden && !still) raf = requestAnimationFrame(loop); };
+        // Only animate while the hero is on screen.
+        let onScreen = true;
+        const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; cancelAnimationFrame(raf); if (onScreen && !still && !document.hidden) raf = requestAnimationFrame(loop); });
+        io.observe(cv);
+        const vis = () => { cancelAnimationFrame(raf); if (!document.hidden && !still && onScreen) raf = requestAnimationFrame(loop); };
         document.addEventListener('visibilitychange', vis);
-        return () => { cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', vis); };
+        return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', vis); };
     }, []);
     return <canvas ref={ref} className="lpx-dots" aria-hidden="true" />;
 }
@@ -153,4 +107,41 @@ export function useSpotlight(root: React.RefObject<HTMLElement | null>) {
         el.addEventListener('pointermove', move);
         return () => el.removeEventListener('pointermove', move);
     }, [root]);
+}
+
+/**
+ * A real screen recording, played only while it is on screen. The clips in /showcase are captures of the
+ * PickLabs iPhone app (Device Hub), picklabs.bet and the PickLabs Discord taken on Dec 20, 2026.
+ * With reduced motion turned on, the still first frame is shown instead.
+ */
+export function DeviceVideo({ name, w, h, label }: { name: string; w: number; h: number; label: string }) {
+    const ref = useRef<HTMLVideoElement>(null);
+    useEffect(() => {
+        const v = ref.current; if (!v) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const io = new IntersectionObserver(([e]) => {
+            if (e.isIntersecting) { v.play().catch(() => { /* autoplay refused: the poster stays */ }); } else v.pause();
+        }, { threshold: 0.25 });
+        io.observe(v);
+        return () => io.disconnect();
+    }, []);
+    return (
+        <video ref={ref} className="lpx-vid" width={w} height={h} muted loop playsInline preload="none" poster={`/showcase/${name}.webp`} aria-label={label}>
+            <source src={`/showcase/${name}.webm`} type="video/webm" />
+            <source src={`/showcase/${name}.mp4`} type="video/mp4" />
+        </video>
+    );
+}
+
+export function IPhoneFrame({ children }: { children: ReactNode }) {
+    return <div className="dev dev--iphone"><div className="dev__screen">{children}</div><i className="dev__btn a" /><i className="dev__btn b" /><i className="dev__btn c" /></div>;
+}
+export function AndroidFrame({ children }: { children: ReactNode }) {
+    return <div className="dev dev--android"><div className="dev__screen"><span className="dev__punch" />{children}</div></div>;
+}
+export function TabletFrame({ children }: { children: ReactNode }) {
+    return <div className="dev dev--tablet"><div className="dev__screen">{children}</div></div>;
+}
+export function BrowserFrame({ children, url }: { children: ReactNode; url: string }) {
+    return <div className="dev dev--browser"><div className="dev__bar"><i /><i /><i /><span>{url}</span></div><div className="dev__screen">{children}</div></div>;
 }

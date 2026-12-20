@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import './landing.css';
-import { DiscordIcon, Tilt, IslandScore, Dashboard, LineupMock, LockScreen, DiscordMock, DottedSurface, useSpotlight } from './LandingParts';
+import { DiscordIcon, Tilt, LineupMock, LockScreen, DottedSurface, useSpotlight, DeviceVideo, IPhoneFrame, AndroidFrame, TabletFrame, BrowserFrame } from './LandingParts';
 
 interface LandingPageViewProps { onNavigate: (page: string) => void; }
 
@@ -55,27 +55,6 @@ function Marquee({ items, reverse = false, label }: { items: [string, string][];
     );
 }
 
-/** The app's prop card, drawn for the page. Labelled as an example: the app shows live numbers. */
-function PropCardExample() {
-    const last10 = [27, 20, 27, 13, 37, 22, 24, 17, 25, 28], line = 24.5;
-    return (
-        <div className="lpx-card" aria-label="Example player prop card">
-            <div className="lpx-card__top">
-                <span className="lpx-face" aria-hidden="true" />
-                <div><b>Example Player</b><small>HOME vs AWAY</small></div>
-                <span className="lpx-hot">HOT</span>
-            </div>
-            <div className="lpx-card__line"><div><b>Points · Over {line}</b><small>0.9 over the line</small></div><span className="lpx-proj"><b>25.4</b><small>PROJ</small></span></div>
-            <div className="lpx-bars" aria-hidden="true">
-                {last10.map((v, i) => <i key={i} className={v > line ? 'hit' : ''} style={{ height: `${(v / 40) * 100}%` }} />)}
-                <em style={{ bottom: `${(line / 40) * 100}%` }} />
-            </div>
-            <div className="lpx-chips">
-                {[['L5', '40%', 'miss'], ['L10', '50%', ''], ['L20', '55%', ''], ['SZN', '50%', ''], ['H2H', '67%', 'hit']].map(([k, v, c]) => <span key={k}><small>{k}</small><b className={c}>{v}</b></span>)}
-            </div>
-        </div>
-    );
-}
 
 function Ticket() {
     return (
@@ -127,25 +106,22 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                         </div>
                         <StoreSoon />
                     </div>
-                    <Tilt className="lpx-stage" max={12}>
+                    <Tilt className="lpx-stage" max={8}>
                         <div className="lpx-stage__inner">
-                            <div className="lpx-phone">
-                                <div className="lpx-phone__island" />
-                                <div className="lpx-phone__screen">
-                                    <img src="/picklabs-full-logo.svg" alt="" className="lpx-phone__logo" />
-                                    <div className="lpx-tilt"><PropCardExample /></div>
-                                    <p className="lpx-phone__hl">Know which props <i>hit</i></p>
-                                    <span className="lpx-phone__go">Get started</span>
-                                </div>
-                            </div>
-                            <div className="lpx-float f1"><IslandScore /></div>
-                            <div className="lpx-float f2"><span className="lpx-chipbig"><small>L10</small><b>8/10</b><em>Over 24.5</em></span></div>
-                            <div className="lpx-float f3"><span className="lpx-chipbig vio"><small>PROJ</small><b>27.4</b><em>points</em></span></div>
+                            <div className="lpx-stage__android"><AndroidFrame><DeviceVideo name="android" w={540} h={1126} label="PickLabs results and player props screens, recorded from the app" /></AndroidFrame></div>
+                            <div className="lpx-stage__iphone"><IPhoneFrame><DeviceVideo name="iphone" w={540} h={1218} label="The PickLabs iPhone app: daily top picks, games, results and player props, recorded on an iPhone 17 Pro" /></IPhoneFrame></div>
                         </div>
                     </Tilt>
                 </div>
-                <p className="lpx-wrap lpx-example">Players, teams and numbers on this page are examples of the layout. The app fills them with live data.</p>
-                <div className="lpx-wrap lpx-dashwrap"><Tilt className="lpx-dashtilt" max={6}><Dashboard /></Tilt></div>
+                <p className="lpx-wrap lpx-example">The phone, tablet and Discord screens on this page are real recordings from Dec 20, 2026. Player photos are blurred. Cards marked as examples show the layout only.</p>
+                <div className="lpx-wrap lpx-devices">
+                    <div className="lpx-devices__copy">
+                        <span className="lpx-kicker">Every screen</span>
+                        <h2>One account on your <i>phone, tablet and computer</i></h2>
+                        <p>The live board on picklabs.bet works in any browser today, with live scores, win chances and model lines for every game. The iPhone app is coming to the App Store, and Android is next.</p>
+                    </div>
+                    <Tilt className="lpx-devices__tablet" max={5}><TabletFrame><DeviceVideo name="tablet" w={1280} h={668} label="The PickLabs live board on picklabs.bet, recorded in a browser" /></TabletFrame></Tilt>
+                </div>
                 <div className="lpx-rows">
                     <Marquee items={BOOKS.map(([n, d]) => [n, icon(d)])} label="Sportsbooks and apps you can track" />
                     <Marquee items={LEAGUES} reverse label="Leagues covered" />
@@ -166,7 +142,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                         <p>See how often a player cleared the line over his last 5, 10 and 20 games, this season and against tonight's opponent. The last 10 games are drawn against the line, so a streak or a slump shows at a glance.</p>
                         <ul className="lpx-ticks"><li>Hit rates for L5, L10, L20, season and head-to-head</li><li>PickLabs projection and how far it sits from the line</li><li>Averages, highs and a HOT or COLD form tag</li></ul>
                     </div>
-                    <Tilt className="lpx-split__art" max={8}><div className="lpx-stack"><div className="lpx-stack__back b2" /><div className="lpx-stack__back b1" /><PropCardExample /></div></Tilt>
+                    <Tilt className="lpx-split__art lpx-split__phone" max={6}><IPhoneFrame><img className="lpx-vid" src="/showcase/props.webp" width={540} height={1218} loading="lazy" decoding="async" alt="PickLabs player props screen in the iPhone app: passing yards projection, last-10 chart against the line and L5, L10, L20 and season hit rates" /></IPhoneFrame></Tilt>
                 </div>
             </section>
 
@@ -178,7 +154,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                         <p>Build a ticket from any picks. During the game each leg counts up live, with a bar to the line and what it still needs. When the game ends, PickLabs grades it against the final box score.</p>
                         <ul className="lpx-ticks"><li>Live stat for every leg, refreshed during games</li><li>Graded automatically when games go final</li><li>Your record kept by sport</li></ul>
                     </div>
-                    <Tilt className="lpx-split__art" max={8}><Ticket /></Tilt>
+                    <Tilt className="lpx-split__art" max={8}><div className="lpx-exwrap"><span className="lpx-extag">Example</span><Ticket /></div></Tilt>
                 </div>
             </section>
 
@@ -187,9 +163,9 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     <span className="lpx-kicker">Game center</span>
                     <h2>Inside every <i>game</i></h2>
                     <div className="lpx-gc">
-                        <div className="lpx-gc__card lpx-spot"><h3>Lineups</h3><p>Both teams on the pitch in their formation, with player photos, goals, cards and subs.</p><LineupMock /></div>
-                        <div className="lpx-gc__card lpx-spot"><h3>On your Lock Screen</h3><p>In the iPhone app (coming soon), a followed game's score stays on your Lock Screen and in the Dynamic Island.</p><LockScreen /></div>
-                        <div className="lpx-gc__card lpx-spot"><h3>Timeline & plays</h3><p>Goals, cards and subs as they happen, play-by-play for basketball, hockey and baseball, and drives for football.</p>
+                        <div className="lpx-gc__card lpx-spot"><span className="lpx-extag">Example</span><h3>Lineups</h3><p>Both teams on the pitch in their formation, with player photos, goals, cards and subs.</p><LineupMock /></div>
+                        <div className="lpx-gc__card lpx-spot"><span className="lpx-extag">Example</span><h3>On your Lock Screen</h3><p>In the iPhone app (coming soon), a followed game's score stays on your Lock Screen and in the Dynamic Island.</p><LockScreen /></div>
+                        <div className="lpx-gc__card lpx-spot"><span className="lpx-extag">Example</span><h3>Timeline & plays</h3><p>Goals, cards and subs as they happen, play-by-play for basketball, hockey and baseball, and drives for football.</p>
                             <ol className="lpx-tl">{[["63'", 'Goal', 'Example Forward', 'g'], ["58'", 'Sub', 'Example Mid on', 'v'], ["41'", 'Card', 'Example Back', 'y'], ["12'", 'Goal', 'Example Wing', 'g']].map(([m, k, n, c]) => <li key={m}><span>{m}</span><i className={c} /><b>{n}</b><small>{k}</small></li>)}</ol>
                         </div>
                     </div>
@@ -243,7 +219,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                         <p>Talk through the slate with other bettors in the free game-day chat. Pro members also get the VIP channels for each sport.</p>
                         <div className="lpx-actions"><a className="lpx-btn lg glow" href={FREE_DISCORD} target="_blank" rel="noopener noreferrer"><DiscordIcon /> Join our free Discord</a></div>
                     </div>
-                    <Tilt className="lpx-split__art" max={8}><DiscordMock /></Tilt>
+                    <Tilt className="lpx-split__art" max={6}><BrowserFrame url="discord.com · PickLabs"><DeviceVideo name="discord" w={1080} h={1066} label="The PickLabs Discord vip-picks channel with the daily top picks posts" /></BrowserFrame></Tilt>
                 </div>
             </section>
 
