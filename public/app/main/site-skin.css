@@ -251,3 +251,6 @@ html { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !import
 /* Inside the website, the website's menu replaces this app's sidebar and the website's Light/Dark switch sets the
    theme for both halves, so this app's own sidebar and theme buttons would do nothing there. */
 html.pl-embed .topbar button:is([aria-label^="Toggle sidebar"], [title^="Toggle sidebar"], [aria-label="Toggle theme"], [title="Toggle theme"]) { display: none !important; }
+
+/* 1220: full team names on game cards (two lines when needed, same height on every card) */
+.bc-team .nm { white-space: normal !important; text-overflow: clip !important; overflow: visible !important; line-height: 1.05 !important; text-wrap: balance; min-height: 2.1em; display: flex; align-items: center; justify-content: center; text-align: center; }

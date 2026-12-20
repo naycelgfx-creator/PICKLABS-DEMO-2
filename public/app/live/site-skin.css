@@ -259,3 +259,6 @@ html { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !import
 .pv-main .pv-evb, .pv-main .pv-odds b, .pv-main .pv-kel { font-family: var(--display, "Barlow Condensed"), sans-serif; font-style: italic; font-weight: 800; letter-spacing: .02em; }
 .pv-main .pv-odds b { font-size: 16px; }
 html[data-theme="light"] .pv-thead, html[data-theme="light"] .pv-main .card-h, html[data-theme="light"] .pv-main th { color: #6d28d9 !important; }
+
+/* 1220: full team names on game cards (two lines when needed, same height on every card) */
+.bc-team .nm { white-space: normal !important; text-overflow: clip !important; overflow: visible !important; line-height: 1.05 !important; text-wrap: balance; min-height: 2.1em; display: flex; align-items: center; justify-content: center; text-align: center; }
