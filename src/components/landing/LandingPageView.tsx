@@ -190,7 +190,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                             <PropChartCard />
                         </div>
                         <div className="hp-story rev">
-                            <div className="hp-story__copy"><h3>Watch your ticket go live</h3><p>Build a ticket from any picks. During the game each leg counts up toward its line, and it's graded against the final box score when the game ends.</p><ul className="hp-ticks"><li><Check />Live stat and what each leg still needs</li><li><Check />Graded automatically at the final</li><li><Check />Your record, kept by sport</li></ul></div>
+                            <div className="hp-story__copy"><h3>Every pick, graded</h3><p>Build a ticket from any picks. During the game each leg counts up toward its line, and when the game ends it's graded against the final box score, like these from each player's last game.</p><ul className="hp-ticks"><li><Check />Live stat and what each leg still needs</li><li><Check />Graded automatically at the final</li><li><Check />Your record, kept by sport</li></ul></div>
                             <TicketCard />
                         </div>
                         <div className="hp-story">
