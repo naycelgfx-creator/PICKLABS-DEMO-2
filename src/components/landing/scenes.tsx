@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { HOME_PLAYERS, usePlayers, seasonLine, hitRate, teamLogo, shortDate } from './realData';
+import type { Player } from './realData';
 
 /*
  * Animated product scenes for the homepage, drawn entirely in code in the PickLabs look.
@@ -68,6 +70,63 @@ function Team({ abbr, name }: { abbr: string; name: string }) {
 /** Small label so nobody mistakes a drawing for live data. */
 export function Illustration() { return <span className="sc-illus">Illustration · example numbers</span>; }
 
+
+/* ───────────── Real player chart: last 10 games against his season-average line ───────────── */
+
+function Face({ p, size = 44 }: { p: Player; size?: number }) {
+    return (
+        <span className="sc-face" style={{ width: size, height: size }}>
+            <img src={p.headshot} alt="" loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+            {p.teamLogo && <img className="sc-face__tm" src={p.teamLogo} alt="" loading="lazy" />}
+        </span>
+    );
+}
+function Logo({ abbr, size = 18 }: { abbr: string; size?: number }) {
+    return <img className="sc-oppl" src={teamLogo(abbr)} alt="" width={size} height={size} loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />;
+}
+
+export function GameChart({ p, on, big = false }: { p: Player; on: boolean; big?: boolean }) {
+    const last = p.games.slice(-10), line = seasonLine(p.games);
+    const top = Math.max(line * 1.5, ...last.map((g) => g.pts)) * 1.08;
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((k) => Math.round(top * k));
+    return (
+        <div className={`sc-gc${big ? ' big' : ''}`}>
+            <div className="sc-gc__plot">
+                {big && <div className="sc-gc__grid">{ticks.map((t) => <span key={t} style={{ bottom: `${(t / top) * 100}%` }}><em>{t}</em></span>)}</div>}
+                <i className="sc-gc__ln" style={{ bottom: `${(line / top) * 100}%` }}><em>{line}</em></i>
+                {last.map((g, i) => {
+                    const hit = g.pts > line;
+                    return (
+                        <div className={`sc-gc__col${hit ? ' hit' : ' miss'}`} key={g.date} title={`${shortDate(g.date)} ${g.atVs} ${g.opp}: ${g.pts} PTS`}>
+                            <span className="sc-gc__bar" style={{ height: on ? `${(g.pts / top) * 100}%` : '3%', transitionDelay: `${i * 60}ms` }}><b>{g.pts}</b></span>
+                        </div>
+                    );
+                })}
+            </div>
+            <div className="sc-gc__x">{last.map((g) => <span key={g.date}><Logo abbr={g.opp} size={big ? 20 : 13} />{big && <small>{g.atVs === '@' ? '@' : 'vs'} {g.opp}</small>}</span>)}</div>
+        </div>
+    );
+}
+
+function Rates({ p, on }: { p: Player; on: boolean }) {
+    const line = seasonLine(p.games);
+    const rows: [string, number | undefined][] = [['L5', 5], ['L10', 10], ['L20', 20], ['SZN', undefined]];
+    return (
+        <div className="sc-tiles">
+            {rows.map(([k, n]) => {
+                const r = hitRate(p.games, line, n);
+                return <span key={k} className={r && r.pct < 50 ? 'lo' : ''}><small>{k}</small><b>{r ? <Num to={r.pct} on={on} suffix="%" /> : '—'}</b><i>{r ? `${r.hits}/${r.n}` : '—'}</i></span>;
+            })}
+        </div>
+    );
+}
+
+function Skeleton({ failed, rows = 3 }: { failed: boolean; rows?: number }) {
+    return failed
+        ? <div className="sc-empty">Live player data didn't load. —</div>
+        : <div className="sc-skel">{Array.from({ length: rows }, (_, i) => <span key={i} />)}</div>;
+}
+
 /* ───────────── iPhone: Top Picks → Live game → Player prop ───────────── */
 
 function PicksScreen({ on }: { on: boolean }) {
@@ -123,27 +182,21 @@ function LiveScreen({ on }: { on: boolean }) {
     );
 }
 
-const LAST10 = [27, 19, 31, 24, 29, 22, 33, 26, 18, 30];
 function PropScreen({ on }: { on: boolean }) {
-    const line = 24.5, max = 36;
+    const { list, failed } = usePlayers([HOME_PLAYERS[0]], on);
+    const p = list?.[0];
+    if (!p) return <div className="sc-scr"><div className="sc-ttl"><span>Player prop</span></div><Skeleton failed={failed} rows={4} /></div>;
+    const line = seasonLine(p.games), l10 = p.games.slice(-10), avg = l10.reduce((s2, g) => s2 + g.pts, 0) / l10.length;
     return (
         <div className="sc-scr">
             <div className="sc-ttl"><span>Player prop</span></div>
             <div className="sc-player">
-                <span className="sc-mono">G</span>
-                <div><b>Knicks guard</b><small>NYK vs BOS · Points</small></div>
-                <span className="sc-proj"><b><Num to={27.4} on={on} dp={1} /></b><small>Proj</small></span>
+                <Face p={p} />
+                <div><b>{p.name}</b><small>{p.team} · Points · line {line}</small></div>
+                <span className="sc-proj"><b><Num to={avg} on={on} dp={1} /></b><small>L10 avg</small></span>
             </div>
-            <div className="sc-card">
-                <div className="sc-cap">Last 10 vs <em>Over {line}</em></div>
-                <div className="sc-bars">
-                    <i className="ln" style={{ bottom: `${(line / max) * 100}%` }} />
-                    {LAST10.map((v, i) => <span key={i} className={v > line ? 'hit' : 'miss'} style={{ height: on ? `${(v / max) * 100}%` : '4%', transitionDelay: `${i * 60}ms` }} />)}
-                </div>
-            </div>
-            <div className="sc-tiles">
-                {[['L5', 80], ['L10', 70], ['L20', 65], ['SZN', 61]].map(([k, v]) => <span key={k as string}><small>{k}</small><b><Num to={v as number} on={on} suffix="%" /></b></span>)}
-            </div>
+            <div className="sc-card"><div className="sc-cap">Last 10 games <em>Line {line}</em></div><GameChart p={p} on={on} /></div>
+            <Rates p={p} on={on} />
         </div>
     );
 }
@@ -173,26 +226,28 @@ export function PhoneScene() {
 export function AndroidScene() {
     const [ref, live, on] = useInView<HTMLDivElement>(0.3);
     const step = useStep(2, 3800, live);
-    const rows: [string, string, string, number][] = [
-        ['Celtics forward', 'REB 8.5', 'bos', 80], ['Nuggets center', 'PTS+REB 38.5', 'den', 74],
-        ['Lakers guard', 'AST 7.5', 'lal', 70], ['Heat wing', '3PM 2.5', 'mia', 62], ['Warriors guard', 'PTS 26.5', 'gs', 58],
-    ];
-    const order = step === 0 ? rows : [...rows].reverse();
+    const { list, failed } = usePlayers(HOME_PLAYERS.slice(1), on);
+    const rows = (list ?? []).map((p) => { const line = seasonLine(p.games); return { p, line, l10: hitRate(p.games, line, 10), szn: hitRate(p.games, line) }; });
+    const key = step === 0 ? 'l10' : 'szn';
+    rows.sort((x, y) => (y[key]?.pct ?? -1) - (x[key]?.pct ?? -1));
     return (
         <div ref={ref} className={`sc-app sc-app--and${live ? ' is-on' : ''}`}>
             <div className="sc-status and"><b>9:41</b><span /></div>
             <div className="sc-head"><img src="/picklabs-full-logo.svg" alt="" /></div>
             <div className="sc-scr">
-                <div className="sc-ttl"><span>Props board</span></div>
-                <div className="sc-seg"><span className={step === 0 ? 'on' : ''}>Hit rate L10</span><span className={step === 1 ? 'on' : ''}>Over line</span></div>
-                {order.map(([who, stat, abbr, hit], i) => (
-                    <div className="sc-row" key={who} style={{ transform: `translateY(0)`, animationDelay: `${i * 70}ms` }}>
-                        <img src={logo(abbr)} alt="" loading="lazy" width={22} height={22} />
-                        <div><b>{who}</b><small>{stat}</small></div>
-                        <span className="sc-meter"><i style={{ width: on ? `${hit}%` : '0%', transitionDelay: `${i * 80}ms` }} /></span>
-                        <em>{hit}%</em>
-                    </div>
-                ))}
+                <div className="sc-ttl"><span>Points props</span></div>
+                <div className="sc-seg"><span className={step === 0 ? 'on' : ''}>Hit rate L10</span><span className={step === 1 ? 'on' : ''}>Season</span></div>
+                {!list ? <Skeleton failed={failed} rows={5} /> : rows.map(({ p, line, l10, szn }, i) => {
+                    const r = step === 0 ? l10 : szn;
+                    return (
+                        <div className="sc-row" key={p.id}>
+                            <Face p={p} size={30} />
+                            <div><b>{p.short}</b><small>PTS over {line}</small></div>
+                            <span className="sc-meter"><i style={{ width: on && r ? `${r.pct}%` : '0%', transitionDelay: `${i * 80}ms` }} /></span>
+                            <em className={r && r.pct < 50 ? 'lo' : ''}>{r ? `${r.pct}%` : '—'}</em>
+                        </div>
+                    );
+                })}
             </div>
         </div>
     );
@@ -278,38 +333,44 @@ export function ChatScene() {
 /* ───────────── Feature cards ───────────── */
 
 export function PropChartCard() {
-    const [ref, , on] = useInView<HTMLDivElement>(0.35);
-    const line = 24.5, max = 36;
+    const [ref, , on] = useInView<HTMLDivElement>(0.3);
+    const { list, failed } = usePlayers([HOME_PLAYERS[0]], on);
+    const p = list?.[0];
+    const line = p ? seasonLine(p.games) : 0, l10 = p?.games.slice(-10) ?? [];
+    const avg = l10.length ? l10.reduce((s2, g) => s2 + g.pts, 0) / l10.length : 0;
     return (
-        <div ref={ref} className="sc-fcard">
-            <div className="sc-fcard__h"><span className="sc-mono">G</span><div><b>Knicks guard · Points</b><small>Over {line} · last 10 games</small></div><span className="sc-proj"><b><Num to={27.4} on={on} dp={1} /></b><small>Proj</small></span></div>
-            <div className="sc-bars big">
-                <i className="ln" style={{ bottom: `${(line / max) * 100}%` }}><em>{line}</em></i>
-                {LAST10.map((v, i) => <span key={i} className={v > line ? 'hit' : 'miss'} style={{ height: on ? `${(v / max) * 100}%` : '4%', transitionDelay: `${i * 70}ms` }}><small>{v}</small></span>)}
-            </div>
-            <div className="sc-tiles">{[['L5', 80], ['L10', 70], ['L20', 65], ['SZN', 61], ['H2H', 67]].map(([k, v]) => <span key={k as string}><small>{k}</small><b><Num to={v as number} on={on} suffix="%" /></b></span>)}</div>
-            <Illustration />
+        <div ref={ref} className="sc-fcard sc-propcard">
+            {!p ? <Skeleton failed={failed} rows={5} /> : <>
+                <div className="sc-fcard__h">
+                    <Face p={p} size={56} />
+                    <div><b>{p.name}</b><small>{p.team} · Points · line {line} (his season average)</small></div>
+                    <span className="sc-proj"><b><Num to={avg} on={on} dp={1} /></b><small>L10 avg</small></span>
+                </div>
+                <GameChart p={p} on={on} big />
+                <Rates p={p} on={on} />
+                <div className="sc-src">Real game log · last game {shortDate(p.games[p.games.length - 1].date)} · public sports data</div>
+            </>}
         </div>
     );
 }
 
 export function TicketCard() {
-    const [ref, , on] = useInView<HTMLDivElement>(0.35);
-    const legs: [string, number, number][] = [['Knicks guard over 24.5 PTS', 21, 24.5], ['Celtics forward over 8.5 REB', 9, 8.5], ['Nuggets center over 11.5 REB', 7, 11.5]];
+    const [ref, , on] = useInView<HTMLDivElement>(0.3);
+    const { list, failed } = usePlayers(HOME_PLAYERS.slice(0, 3), on);
     return (
         <div ref={ref} className="sc-fcard sc-ticket">
-            <div className="sc-ticket__h"><b>My ticket</b><i className="sc-live">Live</i></div>
-            {legs.map(([t, n, l], i) => {
-                const pct = Math.min(100, (n / l) * 100), done = n > l;
+            <div className="sc-ticket__h"><b>Last game, graded</b><i className="sc-final">Final</i></div>
+            {!list ? <Skeleton failed={failed} rows={3} /> : list.map((p, i) => {
+                const line = seasonLine(p.games), g = p.games[p.games.length - 1], done = g.pts > line;
                 return (
-                    <div className="sc-leg" key={t}>
-                        <div className="sc-leg__t"><b>{t}</b><em className={done ? 'ok' : ''}>{done ? 'Hit' : `${(l - n).toFixed(1)} to go`}</em></div>
-                        <span className="sc-leg__rail"><i style={{ width: on ? `${pct}%` : '0%', transitionDelay: `${i * 160}ms` }} className={done ? 'ok' : ''} /></span>
-                        <small><Num to={n} on={on} /> / {l}</small>
+                    <div className="sc-leg" key={p.id}>
+                        <div className="sc-leg__t"><Face p={p} size={34} /><span><b>{p.name} over {line} PTS</b><small>{shortDate(g.date)} {g.atVs} {g.opp}</small></span><em className={done ? 'ok' : 'no'}>{done ? 'Hit' : 'Miss'}</em></div>
+                        <span className="sc-leg__rail"><i style={{ width: on ? `${Math.min(100, (g.pts / line) * 100)}%` : '0%', transitionDelay: `${i * 160}ms` }} className={done ? 'ok' : ''} /></span>
+                        <small><Num to={g.pts} on={on} /> of {line} points</small>
                     </div>
                 );
             })}
-            <Illustration />
+            <div className="sc-src">Real box scores · line = his season average</div>
         </div>
     );
 }
