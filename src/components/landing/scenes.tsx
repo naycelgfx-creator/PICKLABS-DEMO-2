@@ -391,3 +391,77 @@ export function WinChanceCard() {
         </div>
     );
 }
+
+/* ───────────── Daily props board (real players, best L10 first) ───────────── */
+
+function streak(p: Player, line: number) { let n = 0; for (let i = p.games.length - 1; i >= 0 && p.games[i].pts > line; i--) n++; return n; }
+
+export function PropsBoardCard() {
+    const [ref, , on] = useInView<HTMLDivElement>(0.3);
+    const { list, failed } = usePlayers(HOME_PLAYERS, on);
+    const rows = (list ?? []).map((p) => {
+        const line = seasonLine(p.games), l10 = p.games.slice(-10);
+        return { p, line, avg: l10.reduce((s2, g) => s2 + g.pts, 0) / l10.length, r10: hitRate(p.games, line, 10), szn: hitRate(p.games, line), st: streak(p, line) };
+    }).sort((a, b) => (b.r10?.pct ?? 0) - (a.r10?.pct ?? 0) || b.st - a.st).slice(0, 4);
+    return (
+        <div ref={ref} className={`pb${on ? ' is-on' : ''}`}>
+            <div className="pb-glow" aria-hidden="true"><i className="pb-arc" /><span className="pb-ic star"><svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.3 9.3l6.1-.7Z" fill="currentColor" /></svg></span><span className="pb-ic fire"><svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.900 7-7 0-3.400-2-6-4.300-8.200.200 2.300-.800 3.700-2.200 4.200C12.700 7.700 11 4.500 8.500 2.500 8.800 6 5 8.600 5 13.600 5 18.600 8 22 12 22Z" fill="currentColor" /></svg></span></div>
+            <div className="pb-list">
+                {!list ? <Skeleton failed={failed} rows={4} /> : rows.map(({ p, line, avg, r10, szn, st }, i) => (
+                    <div className={`pb-row r${i}`} key={p.id}>
+                        <Face p={p} size={46} />
+                        <div className="pb-who">
+                            <small>{p.team} · Points</small>
+                            <b>{p.name}</b>
+                            <span>Line {line} <em className={avg > line ? 'up' : 'down'}>{avg > line ? '↑' : '↓'}</em></span>
+                            {i === 0 && <svg className="pb-circle" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path d="M150 6 C 60 4, 6 22, 8 46 C 10 74, 90 86, 170 84 C 250 82, 296 64, 292 40 C 288 16, 220 6, 120 10" /></svg>}
+                        </div>
+                        <div className="pb-stats">
+                            {[['Avg L10', avg.toFixed(1)], ['L10', r10 ? `${r10.pct}%` : '—'], ['Season', szn ? `${szn.pct}%` : '—'], ['Streak', String(st)]].map(([k, v], j) => (
+                                <span key={k} className={j === 1 && r10 && r10.pct < 50 ? 'lo' : j === 2 && szn && szn.pct < 50 ? 'lo' : ''}><small>{k}</small><b>{v}</b></span>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/* ───────────── Pick builder (tap Over or Under; copy the list) ───────────── */
+
+const BOOK_ICONS: [string, string][] = [['PrizePicks', 'prizepicks.com'], ['Underdog', 'underdogfantasy.com'], ['DraftKings', 'draftkings.com'], ['FanDuel', 'fanduel.com'], ['Sleeper', 'sleeper.com'], ['Fanatics', 'sportsbook.fanatics.com']];
+const favicon = (d: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=128`;
+
+export function PickBuilderCard() {
+    const [ref, , on] = useInView<HTMLDivElement>(0.3);
+    const { list, failed } = usePlayers(HOME_PLAYERS.slice(1, 4), on);
+    const [pick, setPick] = useState<Record<string, 'Over' | 'Under'>>({});
+    const [copied, setCopied] = useState(false);
+    const rows = (list ?? []).map((p) => { const line = seasonLine(p.games), l10 = p.games.slice(-10); return { p, line, up: l10.reduce((s2, g) => s2 + g.pts, 0) / l10.length > line }; });
+    // Start each card on the side its last 10 games lean toward; the visitor can switch it.
+    const sideOf = (id: string, up: boolean) => pick[id] ?? (up ? 'Over' : 'Under');
+    const copy = async () => {
+        const text = rows.map(({ p, line, up }) => `${p.name} ${sideOf(p.id, up)} ${line} points`).join('\n');
+        try { await navigator.clipboard.writeText(text); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* clipboard not allowed: nothing copied */ }
+    };
+    return (
+        <div ref={ref} className="pk">
+            {BOOK_ICONS.map(([n, d], i) => <span key={n} className={`pk-app a${i}`} title={n}><img src={favicon(d)} alt="" loading="lazy" /></span>)}
+            <div className="pk-ticket">
+                {!list ? <Skeleton failed={failed} rows={3} /> : rows.map(({ p, line, up }, i) => {
+                    const side = sideOf(p.id, up);
+                    return (
+                        <div className={`pk-card${i === rows.length - 1 ? ' dim' : ''}`} key={p.id}>
+                            <div className="pk-top"><Face p={p} size={44} /><div><b>{p.name} <i>{p.team}</i></b><span>Points: <em className={up ? 'up' : 'down'}>{line} {up ? '↑' : '↓'}</em></span></div></div>
+                            <div className="pk-btns" role="group" aria-label={`${p.name} over or under ${line} points`}>
+                                {(['Under', 'Over'] as const).map((s2) => <button key={s2} type="button" aria-pressed={side === s2} className={side === s2 ? `on ${s2.toLowerCase()}` : ''} onClick={() => setPick((x) => ({ ...x, [p.id]: s2 }))}>{s2}</button>)}
+                            </div>
+                        </div>
+                    );
+                })}
+                {list && list.length > 0 && <button type="button" className="pk-copy" onClick={copy}>{copied ? 'Copied ✓' : 'Copy my picks'}</button>}
+            </div>
+        </div>
+    );
+}

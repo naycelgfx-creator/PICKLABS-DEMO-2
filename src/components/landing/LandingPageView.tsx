@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './home.css';
 import { WHOP, FREE_DISCORD, PLANS, PRO } from '../../lib/plans';
-import { PhoneScene, AndroidScene, TabletScene, ChatScene, PropChartCard, TicketCard, WinChanceCard, Illustration } from './scenes';
+import { PhoneScene, AndroidScene, TabletScene, ChatScene, PropChartCard, TicketCard, WinChanceCard, Illustration, PropsBoardCard, PickBuilderCard } from './scenes';
 
 interface LandingPageViewProps { onNavigate: (page: string) => void; }
 
@@ -109,6 +109,13 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     <div className="hp-rows" aria-hidden="false">
                         <Marquee items={LEAGUES} label="Leagues covered" />
                         <Marquee items={BOOKS.map(([n, d]) => [n, icon(d)])} reverse label="Sportsbooks and apps you can compare" />
+                    </div>
+                </section>
+
+                <section className="hp-sec hp-duo-sec">
+                    <div className="hp-wrap hp-duo">
+                        <div className="hp-duo__item"><PropsBoardCard /><h2 className="hp-duo__h">Daily props board</h2><p>The best player props of the day, ranked by how often each player has cleared his line lately. Real game logs, updated every day.</p></div>
+                        <div className="hp-duo__item"><PickBuilderCard /><h2 className="hp-duo__h">Easy pick builder</h2><p>Tap Over or Under on each player, then copy your list and place it in the app you use. PickLabs never places bets for you.</p></div>
                     </div>
                 </section>
 
