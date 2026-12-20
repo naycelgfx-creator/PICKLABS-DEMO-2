@@ -364,3 +364,20 @@
 /* titanium edge that shows more on the side facing away */
 .hp-dev--ios { box-shadow: 0 0 0 1px rgba(255,255,255,.1) inset, 0 0 0 2px #2b2e34, 0 0 0 3px #5b5f67, 0 60px 110px -30px rgba(0,0,0,.9), 0 40px 70px -40px rgba(139,92,246,.55); }
 @media (max-width: 760px) { .hp-dev--ios { animation: hp-turn-sm 10s ease-in-out infinite alternate; } @keyframes hp-turn-sm { from { transform: rotateY(-14deg) rotateX(4deg); } to { transform: rotateY(14deg) rotateX(4deg); } } }
+
+/* Device realism (ideas from mockup tools, drawn in CSS): Galaxy-style Android with flat titanium sides and
+   tighter corners; iPad-style tablet with even bezels and a camera on the long edge; devices turn as they scroll in. */
+.hp-dev--and { border-radius: 26px !important; padding: 6px; background: linear-gradient(150deg, #4a4d53, #1d1f23 30%, #33363c 70%, #121316); box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 0 0 2px #0c0d0f, 0 50px 100px -30px rgba(0,0,0,.85); }
+.hp-dev--and .hp-dev__screen { border-radius: 20px !important; }
+.hp-dev--and::after { content: ""; position: absolute; right: -3px; top: 120px; width: 3px; height: 70px; border-radius: 0 2px 2px 0 !important; background: #3a3d43; box-shadow: 0 90px 0 -20px #3a3d43; }
+.hp-dev--ios::before { content: ""; position: absolute; left: -3px; top: 150px; width: 3px; height: 60px; border-radius: 2px 0 0 2px !important; background: #4a4e56; box-shadow: 0 74px 0 #4a4e56, 0 -50px 0 -14px #4a4e56; }
+.hp-dev--tab { background: linear-gradient(150deg, #3d4048, #1a1c20 35%, #2b2e34); }
+.hp-dev--tab::before { content: ""; position: absolute; z-index: 3; top: 5px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50% !important; background: #0b0c0e; box-shadow: 0 0 0 1.5px #24262b; }
+@supports (animation-timeline: view()) {
+  .hp-dev--tab { animation: hp-tab-in linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  @keyframes hp-tab-in { from { transform: perspective(1800px) rotateX(32deg) scale(.9); opacity: .4; } to { transform: perspective(1800px) rotateX(6deg) scale(1); opacity: 1; } }
+  .sc-fcard, .hp-win { animation: hp-card-in linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+  @keyframes hp-card-in { from { transform: perspective(1400px) rotateY(-14deg) translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) { .hp-dev--tab, .sc-fcard, .hp-win { animation: none !important; } }
+.sc-row { animation: none; }
