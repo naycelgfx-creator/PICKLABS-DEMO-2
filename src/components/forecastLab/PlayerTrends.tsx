@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react'
 export type Person={id:string;name:string;status:string}
 type Row={date:string;MIN:number;[key:string]:string|number}
 export function PlayerTrends({league,people,start}:{league:string;people:Person[];start:string}){
+ const [search,setSearch]=useState('')
  const [id,select]=useState('')
  const [logs,setRows]=useState<Row[]>([])
  const kickoff=Date.parse(start)
@@ -33,8 +34,9 @@ export function PlayerTrends({league,people,start}:{league:string;people:Person[
  const out=!!player?.status&&!/^(active|available|healthy)$/i.test(player.status)
  return <div className="space-y-3 border-t border-white/10 pt-3">
   <h3 className="font-semibold">Player trends · ESPN</h3>
+  <input type="search" placeholder="Search players in this game" aria-label="Find player" className={style} value={search} onChange={e=>setSearch(e.target.value)}/>
   <select className={style} value={id} aria-label="Reported players" onChange={e=>{select(e.target.value);setRows([]);setLimit('');setLine('');note('')}}>
-   <option value="">Choose a reported player</option>{people.map(p=><option key={p.id} value={p.id}>{p.name} {p.status}</option>)}
+   <option value="">Choose a reported player</option>{people.filter(p=>p.id===id||p.name.toLowerCase().includes(search.trim().toLowerCase())).map(p=><option key={p.id} value={p.id}>{p.name} {p.status}</option>)}
   </select>
   <p role="status">{msg}</p>
   {player&&logs.length>0&&!rows.length&&<p>No appearances available before this game.</p>}

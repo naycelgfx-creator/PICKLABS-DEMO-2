@@ -1,0 +1,603 @@
+import { WorkspaceErrorBoundary } from './components/shared/WorkspaceErrorBoundary';
+import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
+import { Header } from './components/layout/Header';
+import { Footer } from './components/layout/Footer';
+import { SimulationOverlay } from './components/ui/SimulationOverlay';
+import { LiveBoard } from './components/live-board/LiveBoard';
+import { Game } from './data/mockGames';
+
+
+
+
+
+
+
+
+import { LandingPageView } from './components/landing/LandingPageView';
+import { LoginPageView } from './components/auth/LoginPageView';
+
+
+
+import { APP_SPORT_TO_ESPN, fetchScoreboard } from './data/apiClient';
+import type { SportKey } from './data/apiClient';
+import { generateAIPrediction } from './utils/aiPredictions';
+import { espnGameToGame } from './utils/espnMapper';
+import { getCurrentUser, isAdminEmail } from './data/PickLabsAuthDB';
+import { useRookieMode } from './contexts/RookieModeContext';
+
+import { RookieTour } from './components/ui/RookieTour';
+
+export interface BetPick {
+  id: string;
+  gameId: string;
+  type: 'ML' | 'Spread' | 'Over' | 'Under' | 'Prop';
+  team: string; // "Lakers" or "Lakers -8.5" or "LeBron Over 25.5 Pts"
+  odds: string; // "+180" or "-110"
+  matchupStr: string; // "Lakers vs Celtics"
+  stake: number;
+  gameStatus?: string;
+  gameStatusName?: string;
+  gameDate?: string;
+}
+
+export interface ResolvedTicket {
+  id: string;
+  picks: BetPick[];
+  status: 'WON' | 'LOST' | 'VOID';
+  stake: number;
+  payout: number;
+  dateStr: string;
+}
+
+import { PremiumLockView, ViewType } from './components/shared/PremiumLockView';
+import { PremiumUpgradeModal } from './components/shared/PremiumUpgradeModal';
+
+// ─── Premium Lock Helper View ─────────────────────────────────────────────────
+// Extracted to src/components/shared/PremiumLockView.tsx
+// ──────────────────────────────────────────────────────────────────────────────
+// ──────────────────────────────────────────────────────────────────────────────
+
+const HolographicBoardView = lazy(() => import('./components/holographic-board/HolographicBoardView').then(module => ({ default: module.HolographicBoardView })));
+
+const AdminAnalyticsView = lazy(() => import('./components/admin/AdminAnalyticsView').then(module => ({ default: module.AdminAnalyticsView })));
+
+const SocialDashboardView = lazy(() => import('./components/dashboard/SocialDashboardView').then(module => ({ default: module.SocialDashboardView })));
+
+const TeamsDirectory = lazy(() => import('./components/directory/TeamsDirectory').then(module => ({ default: module.TeamsDirectory })));
+
+const SavedPicksView = lazy(() => import('./components/saved/SavedPicksView').then(module => ({ default: module.SavedPicksView })));
+
+const BankrollView = lazy(() => import('./components/bankroll/BankrollView').then(module => ({ default: module.BankrollView })));
+
+const SharpToolsView = lazy(() => import('./components/sharp-tools/SharpToolsView').then(module => ({ default: module.SharpToolsView })));
+
+const PopularBetsView = lazy(() => import('./components/popular/PopularBetsView').then(module => ({ default: module.PopularBetsView })));
+
+const ValueFinderView = lazy(() => import('./components/value-finder/ValueFinderView').then(module => ({ default: module.ValueFinderView })));
+
+const SportsbookView = lazy(() => import('./components/sportsbook/SportsbookView').then(module => ({ default: module.SportsbookView })));
+
+const MatchupTerminalView = lazy(() => import('./components/dashboard/MatchupTerminalView').then(module => ({ default: module.MatchupTerminalView })));
+
+const LocalResearchPanel = lazy(() => import('./components/shared/LocalResearchPanel').then(module => ({ default: module.LocalResearchPanel })));
+
+function App() {
+  const [currentView, setCurrentViewRaw] = useState<ViewType>(() => {
+    if (!getCurrentUser()) return 'landing-page';
+    try {
+      const saved = localStorage.getItem('picklabs_last_view') as ViewType;
+      // Do not restore marketing views if already logged in
+      if (saved && saved !== 'login-page' && saved !== 'landing-page') {
+        return saved;
+      }
+    } catch { /* ignore */ }
+    return 'live-board';
+  });
+
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  useEffect(() => { setMobileMoreOpen(false); }, [currentView]);
+  const { incrementQuota } = useRookieMode();
+
+  const setCurrentView = useCallback((view: ViewType) => {
+    if (view === 'matchup-terminal') {
+      const user = getCurrentUser();
+      const isPremiumUser = user?.isPremium || isAdminEmail(user?.email || '');
+      if (!isPremiumUser && !incrementQuota()) {
+        setShowUpgradeModal(true);
+        return;
+      }
+    }
+    setCurrentViewRaw(view);
+  }, [incrementQuota]);
+
+  const [selectedGame, setSelectedGame] = useState<Game | null>(null);
+
+  // Persist current view changes to localStorage
+  useEffect(() => {
+    localStorage.setItem('picklabs_last_view', currentView);
+  }, [currentView]);
+  const [betSlip, setBetSlip] = useState<BetPick[]>([]);
+  const [bankroll, setBankroll] = useState<number>(1000);
+  const [ticketHistory, setTicketHistory] = useState<ResolvedTicket[]>([]);
+  const [activeTickets, setActiveTickets] = useState<BetPick[][]>([]);
+  const [isSimulating, setIsSimulating] = useState(false);
+  const [hasSimulated, setHasSimulated] = useState(false);
+  const [isAIPickLoading, setIsAIPickLoading] = useState(false);
+
+  // Bankroll Handlers
+  const handlePlaceTicket = (ticket: BetPick[], totalStake: number) => {
+    setBankroll(prev => prev - totalStake);
+    setActiveTickets(prev => [ticket, ...prev]);
+  };
+
+  const handleResolveTicket = (ticketIndex: number, status: 'WON' | 'LOST' | 'VOID', stake: number, payout: number) => {
+    const ticket = activeTickets[ticketIndex];
+    if (!ticket) return;
+
+    if (status === 'WON') {
+      setBankroll(prev => prev + payout);
+    }
+
+    const historyItem: ResolvedTicket = {
+      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2),
+      picks: ticket,
+      status,
+      stake,
+      payout,
+      dateStr: new Date().toISOString()
+    };
+
+    setTicketHistory(prev => [historyItem, ...prev]);
+    setActiveTickets(prev => prev.filter((_, i) => i !== ticketIndex));
+  };
+
+  const handleRunSimulation = () => {
+    setIsSimulating(true);
+  };
+
+  const handleSimulationComplete = () => {
+    setIsSimulating(false);
+    setHasSimulated(true);
+  };
+
+  const handleSimulationCancel = () => {
+    setIsSimulating(false);
+  };
+
+  const handeAddBet = (bet: Omit<BetPick, 'id'>) => {
+    if (bet.gameStatus === 'FINAL' || bet.gameStatus === 'post') {
+      alert("You cannot add picks for games that have already finished.");
+      return;
+    }
+
+    setBetSlip(prev => {
+      // If clicking the exact same pick again, remove it (toggle off)
+      const exactMatchIdx = prev.findIndex(
+        b => b.gameId === bet.gameId && b.type === bet.type && b.team === bet.team
+      );
+      if (exactMatchIdx !== -1) {
+        return prev.filter((_, i) => i !== exactMatchIdx);
+      }
+
+      // Enforce SGP constraints: Max 1 ML, 1 Spread, 1 O/U per game.
+      // E.g., if adding a ML, remove any existing ML for this game first.
+      const filtered = prev.filter(b => {
+        if (b.gameId !== bet.gameId) return true; // Keep picks from other games
+
+        // If same game, keep it ONLY IF it's a different category 
+        // ML category
+        if (b.type === 'ML' && bet.type === 'ML') return false;
+
+        // Spread category
+        if (b.type === 'Spread' && bet.type === 'Spread') return false;
+
+        // Total category (Over/Under)
+        const isTotal = (type: string) => type === 'Over' || type === 'Under';
+        if (isTotal(b.type) && isTotal(bet.type)) return false;
+
+        return true;
+      });
+
+      // If adding a new bet, enforce the 20 pick limit
+      if (filtered.length >= 20) {
+        alert("You cannot add more than 20 picks to your bet slip.");
+        return filtered;
+      }
+      const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2);
+      return [...filtered, { ...bet, id: newId }];
+    });
+  };
+
+  // ─── AI Pick My Bets — uses real ESPN games + AI engine ──────────────────────
+  const handleAIPicks = useCallback(async () => {
+    if (isAIPickLoading) return;
+
+    // Feature gating for AI Picks
+    const user = getCurrentUser();
+    const isPremiumUser = user?.isPremium || isAdminEmail(user?.email || '');
+
+    if (!isPremiumUser) {
+      if (!incrementQuota()) {
+        setShowUpgradeModal(true);
+        return;
+      }
+    }
+
+    setIsAIPickLoading(true);
+    const today = new Date().toISOString().split('T')[0];
+
+    // All sports we can fetch from ESPN today
+    const sportKeys = Object.entries(APP_SPORT_TO_ESPN) as [SportKey, { sport: string, league: string }][];
+
+    // Candidate picks with scored confidence
+    type Candidate = BetPick & { score: number };
+    const candidates: Candidate[] = [];
+
+    const allGames: { game: Game, sportLabel: string }[] = [];
+
+    await Promise.allSettled(
+      sportKeys.map(async ([sportLabel]) => {
+        try {
+          const games = await fetchScoreboard(sportLabel, today);
+          for (const rawGame of games) {
+            allGames.push({ game: espnGameToGame(rawGame), sportLabel });
+          }
+        } catch { /* skip */ }
+      })
+    );
+
+    if (allGames.length > 0) {
+      try {
+        const payload = allGames.map(g => {
+          let decOdds = 1.90;
+          // Generate local odds fallback to find ML
+          const pred = generateAIPrediction(
+            g.game.homeTeam.record,
+            g.game.awayTeam.record,
+            g.sportLabel,
+            [],
+            []
+          );
+
+          if (pred.moneylineHome && pred.moneylineHome !== 'N/A') {
+            const ml = parseInt(pred.moneylineHome.replace(/[^0-9-]/g, ''));
+            if (!isNaN(ml)) decOdds = ml < 0 ? (100 / Math.abs(ml)) + 1 : (ml / 100) + 1;
+          }
+          // Trim 'espn-' prefix for the AI python backend compat
+          return { id: g.game.id.replace('espn-', ''), odds: decOdds };
+        });
+
+        const res = await fetch('http://localhost:8005/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ games: payload })
+        });
+        const data = await res.json();
+
+        if (data.status === 'success' && data.predictions) {
+          for (const { game, sportLabel } of allGames) {
+            const rawId = game.id.replace('espn-', '');
+            const aiData = data.predictions[rawId];
+            if (!aiData) continue;
+
+            // Generate fallback odds strings locally
+            const pred = generateAIPrediction(
+              game.homeTeam.record,
+              game.awayTeam.record,
+              sportLabel,
+              [],
+              []
+            );
+
+            const matchupStr = `${game.awayTeam.name} vs ${game.homeTeam.name}`;
+            const gameId = game.id;
+            const edge = aiData.edge;
+
+            // Pick 1: Kelly ML
+            if (aiData.suggestions.kelly > 0) {
+              const aiFavoredHome = aiData.ai_probability >= 50;
+              const mlTeam = aiFavoredHome ? game.homeTeam.name : game.awayTeam.name;
+              const mlOdds = aiFavoredHome ? (pred.homeWinProb >= 50 ? pred.moneylineHome : pred.moneylineAway) : (pred.awayWinProb >= 50 ? pred.moneylineAway : pred.moneylineHome);
+              candidates.push({
+                id: `ai-ml-${game.id}`,
+                gameId,
+                type: 'ML',
+                team: `${mlTeam} ML`,
+                odds: mlOdds || '-110',
+                matchupStr,
+                stake: aiData.suggestions.kelly,
+                score: aiData.ai_probability + edge * 2,
+                gameStatus: game.status,
+                gameStatusName: game.timeLabel,
+                gameDate: game.date,
+              });
+            }
+
+            // Pick 2: Target O/U
+            if (aiData.suggestions.target > 0) {
+              const ouPick = pred.overUnderPick === 'OVER' ? 'Over' : (pred.overUnderPick === 'UNDER' ? 'Under' : pred.overUnderPick);
+              candidates.push({
+                id: `ai-ou-${game.id}`,
+                gameId,
+                type: ouPick === 'Over' ? 'Over' : 'Under',
+                team: `${ouPick} ${pred.total}`,
+                odds: '-110',
+                matchupStr,
+                stake: aiData.suggestions.target,
+                score: 50 + edge,
+                gameStatus: game.status,
+                gameStatusName: game.timeLabel,
+                gameDate: game.date,
+              });
+            }
+
+            // Pick 3: Fixed Spread
+            if (aiData.suggestions.fixed > 0) {
+              const aiFavoredHome = aiData.ai_probability >= 50;
+              const spreadTeam = aiFavoredHome ? game.homeTeam.name : game.awayTeam.name;
+              // Format spread relative to the favored team
+              let spreadDisplay = pred.spread;
+              if (!aiFavoredHome && spreadDisplay.startsWith('-')) {
+                spreadDisplay = '+' + spreadDisplay.substring(1);
+              } else if (!aiFavoredHome && spreadDisplay.startsWith('+')) {
+                spreadDisplay = '-' + spreadDisplay.substring(1);
+              }
+              candidates.push({
+                id: `ai-spread-${game.id}`,
+                gameId,
+                type: 'Spread',
+                team: `${spreadTeam} ${spreadDisplay}`,
+                odds: '-110',
+                matchupStr,
+                stake: aiData.suggestions.fixed,
+                score: aiData.ai_probability + edge * 1.5,
+                gameStatus: game.status,
+                gameStatusName: game.timeLabel,
+                gameDate: game.date,
+              });
+            }
+          }
+        }
+      } catch (err) {
+        console.error('AI API failed, falling back to local deterministic generation...', err);
+        // Generate fallback picks using the deterministic prediction engine
+        for (const { game, sportLabel } of allGames) {
+          const pred = generateAIPrediction(
+            game.homeTeam.record,
+            game.awayTeam.record,
+            sportLabel,
+            [],
+            []
+          );
+
+          const matchupStr = `${game.awayTeam.name} vs ${game.homeTeam.name}`;
+          const gameId = `espn-${game.id}`;
+          const aiFavoredHome = pred.homeWinProb >= 50;
+
+          // Push the safest ML pick as a fallback
+          candidates.push({
+            id: `ai-ml-${game.id}-fallback`,
+            gameId,
+            type: 'ML',
+            team: `${aiFavoredHome ? game.homeTeam.name : game.awayTeam.name} ML`,
+            odds: aiFavoredHome ? pred.moneylineHome : pred.moneylineAway,
+            matchupStr,
+            stake: 10, // Recommended default flat stake
+            score: Math.max(pred.homeWinProb, pred.awayWinProb), // Score by win probability
+            gameStatus: game.status,
+            gameStatusName: game.timeLabel,
+            gameDate: game.date,
+          });
+        }
+      }
+    }
+
+    // Sort by score desc, pick top 5, deduplicate per game (max 1 pick per game)
+    const seenGames = new Set<string>();
+    const top = candidates
+      .sort((a, b) => b.score - a.score)
+      .filter(c => {
+        if (seenGames.has(c.gameId)) return false;
+        seenGames.add(c.gameId);
+        return true;
+      })
+      .slice(0, 5)
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      .map(({ score, ...pick }) => ({ ...pick, id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2) }));
+
+    if (top.length === 0) {
+      // No ESPN games today — show an alert
+      alert('No games found today for AI picks. Try selecting a different date or sport.');
+    } else {
+      setBetSlip(prev => [...prev.filter(p => !p.id.startsWith('ai-')), ...top]);
+    }
+
+    setIsAIPickLoading(false);
+  }, [isAIPickLoading, incrementQuota]);
+
+  const isMarketingView = currentView === 'landing-page' || currentView === 'login-page';
+
+  return (
+    <>
+      <RookieTour />
+      <div className={`flex flex-col min-h-screen overflow-x-hidden w-full ${!isMarketingView ? 'pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-10' : ''}`}>
+        {!isMarketingView && (
+          <Header
+            currentView={currentView}
+            setCurrentView={setCurrentView}
+            onAIPick={handleAIPicks}
+            isAIPickLoading={isAIPickLoading}
+          />
+        )}
+
+        <main className={`flex-1 ${!isMarketingView ? 'pt-[80px]' : ''}`}>
+          <WorkspaceErrorBoundary key={currentView}>
+          <Suspense fallback={<div role="status" className="p-6 text-center text-text-muted">Loading workspace…</div>}>
+          {currentView === 'landing-page' && (
+            <LandingPageView onNavigate={(view) => setCurrentView(view as ViewType)} />
+          )}
+
+          {currentView === 'login-page' && (
+            <LoginPageView onNavigate={(view) => setCurrentView(view as ViewType)} />
+          )}
+
+          {currentView === 'live-board' && (
+            <LiveBoard
+              setCurrentView={setCurrentView}
+              onSelectGame={setSelectedGame}
+              betSlip={betSlip}
+              setBetSlip={setBetSlip}
+              activeTickets={activeTickets}
+              setActiveTickets={setActiveTickets}
+              onAddBet={handeAddBet}
+              onPlaceTicket={handlePlaceTicket}
+              onResolveTicket={handleResolveTicket}
+            />
+          )}
+
+          {currentView === 'matchup-terminal' && !selectedGame && (
+            <div className="flex flex-col items-center justify-center min-h-[70vh] text-center px-6">
+              <div className="w-20 h-20 rounded-full bg-accent-purple/10 border border-accent-purple/30 flex items-center justify-center mb-6">
+                <span className="material-symbols-outlined text-4xl text-accent-purple">model_training</span>
+              </div>
+              <h2 className="text-2xl font-black italic uppercase text-text-main mb-3 tracking-tight">
+                No Matchup Selected
+              </h2>
+              <p className="text-sm text-text-muted max-w-md mb-8 leading-relaxed">
+                Head to the <span className="text-primary font-bold">Live Board</span>, click on any game card, and hit <span className="text-primary font-bold">Open Matchup Terminal</span> to run AI simulations and deep analysis.
+              </p>
+              <button
+                onClick={() => setCurrentView('live-board')}
+                className="px-8 py-4 bg-accent-purple text-white font-black uppercase tracking-[0.2em] italic rounded-xl hover:bg-purple-500 hover:scale-105 transition-all shadow-[0_0_20px_rgba(168,85,247,0.3)] flex items-center gap-3"
+              >
+                <span className="material-symbols-outlined">sports_score</span>
+                Browse Live Games
+              </button>
+            </div>
+          )}
+
+          {currentView === 'matchup-terminal' && selectedGame && (
+            <MatchupTerminalView
+              game={selectedGame}
+              onAddBet={handeAddBet}
+              hasSimulated={hasSimulated}
+              onRunSimulation={handleRunSimulation}
+              betSlip={betSlip}
+              setBetSlip={setBetSlip}
+            />
+          )}
+
+          {import.meta.env.MODE === 'local-research' && currentView === 'live-board' && (
+            <div className="mx-auto w-full max-w-4xl px-3 py-4"><button className="mb-4 rounded-lg bg-emerald-400 px-4 py-2 font-bold text-black" onClick={() => setCurrentView('popular-bets')}>Open player & team forecast</button><LocalResearchPanel /></div>
+          )}
+          {currentView === 'teams-directory' && (
+            <TeamsDirectory />
+          )}
+
+          {currentView === 'sharp-tools' && (
+            getCurrentUser()?.isPremium || isAdminEmail(getCurrentUser()?.email || '')
+              ? <SharpToolsView selectedGame={selectedGame} />
+              : <PremiumLockView featureName="Sharp Tools" onNavigate={(view) => setCurrentView(view)} />
+          )}
+
+          {currentView === 'bankroll' && (
+            getCurrentUser()?.isPremium || isAdminEmail(getCurrentUser()?.email || '')
+              ? <BankrollView bankroll={bankroll} ticketHistory={ticketHistory} />
+              : <PremiumLockView featureName="Bankroll Tracking" onNavigate={(view) => setCurrentView(view)} />
+          )}
+
+          {currentView === 'popular-bets' && (
+            <PopularBetsView />
+          )}
+
+          {currentView === 'saved-picks' && (
+            <SavedPicksView ticketHistory={ticketHistory} />
+          )}
+
+          {currentView === 'social-dashboard' && (
+            getCurrentUser()?.isPremium || isAdminEmail(getCurrentUser()?.email || '')
+              ? <SocialDashboardView />
+              : <PremiumLockView featureName="Social Dashboard" onNavigate={(view) => setCurrentView(view)} />
+          )}
+
+          {currentView === 'value-finder' && (
+            getCurrentUser()?.isPremium || isAdminEmail(getCurrentUser()?.email || '')
+              ? <ValueFinderView betSlip={betSlip} onAddBet={handeAddBet} />
+              : <PremiumLockView featureName="Value Finder" onNavigate={(view) => setCurrentView(view)} />
+          )}
+
+          {currentView === '3d-board' && (
+            <HolographicBoardView betSlip={betSlip} activeTickets={activeTickets} />
+          )}
+
+          {currentView === 'admin-analytics' && (
+            <AdminAnalyticsView />
+          )}
+
+          {currentView === 'sportsbook' && (
+            <SportsbookView
+              betSlip={betSlip}
+              setBetSlip={setBetSlip}
+              activeTickets={activeTickets}
+              setActiveTickets={setActiveTickets}
+              onAddBet={handeAddBet}
+              onPlaceTicket={handlePlaceTicket}
+            />
+          )}
+          </Suspense>
+          </WorkspaceErrorBoundary>
+        </main>
+
+        {!isMarketingView && (
+          <>
+            <div className="hidden md:block"><Footer /></div>
+            {mobileMoreOpen && (
+              <section aria-label="More navigation" className="md:hidden fixed inset-x-3 bottom-[calc(64px+env(safe-area-inset-bottom))] z-40 max-h-[60vh] overflow-y-auto rounded-2xl border border-border-muted bg-neutral-900 p-3 shadow-xl">
+                <div className="flex items-center justify-between mb-2"><h2 className="font-semibold text-text-main">More tools</h2><button type="button" className="min-h-[44px] px-3 text-text-muted" onClick={() => setMobileMoreOpen(false)}>Close</button></div>
+                {([
+                  ['teams-directory', 'Teams'], ['sharp-tools', 'Sharp Tools'], ['bankroll', 'Bankroll'],
+                  ['popular-bets', 'Forecast'], ['social-dashboard', 'Social'], ['value-finder', 'Value Finder'], ['3d-board', '3D Board']
+                ] as const).map(([view,label]) => <button key={view} type="button" className="block w-full text-left min-h-[44px] px-3 rounded-lg text-text-main hover:bg-neutral-800" onClick={() => { setMobileMoreOpen(false); setCurrentView(view); }}>{label}</button>)}
+              </section>
+            )}
+            <nav aria-label="Mobile navigation" className="md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-border-muted bg-neutral-900 shadow-lg" style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
+              {([
+                ['live-board', 'Games', 'sports_score'],
+                ['matchup-terminal', 'Research', 'query_stats'],
+                ['sportsbook', 'Markets', 'analytics'],
+                ['saved-picks', 'Saved', 'bookmark'],
+                ['teams-directory', 'More', 'menu'],
+              ] as const).map(([view, label, icon]) => (
+                <button key={view} type="button" aria-current={currentView === view ? 'page' : undefined}
+                  onClick={() => label === 'More' ? setMobileMoreOpen(open => !open) : setCurrentView(view)}
+                  aria-expanded={label === 'More' ? mobileMoreOpen : undefined}
+                  className={`min-h-[56px] flex flex-col items-center justify-center gap-1 text-[11px] font-medium ${currentView === view ? 'text-primary' : 'text-text-muted'}`}>
+                  <span aria-hidden="true" className="material-symbols-outlined text-xl">{icon}</span>
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </>
+        )}
+
+        <SimulationOverlay
+          isOpen={isSimulating}
+          onCancel={handleSimulationCancel}
+          onComplete={handleSimulationComplete}
+        />
+
+        <PremiumUpgradeModal
+          isOpen={showUpgradeModal}
+          onClose={() => setShowUpgradeModal(false)}
+          onNavigate={(v) => {
+            setShowUpgradeModal(false);
+            setCurrentView(v);
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+export default App;

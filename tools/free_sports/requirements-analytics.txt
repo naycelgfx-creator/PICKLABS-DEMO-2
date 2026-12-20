@@ -1,0 +1,17 @@
+nba_api
+MLB-StatsAPI
+pybaseball
+soccerdata
+statsbombpy
+polars
+duckdb
+scikit-learn
+xgboost
+lightgbm
+catboost
+optuna
+shap
+ollama
+fastapi
+uvicorn
+mlflow

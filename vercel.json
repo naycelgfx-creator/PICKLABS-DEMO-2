@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/feeds$|api/espn$|api/player$|app/|assets/).*)",
+      "source": "/((?!api/archive$|api/feeds$|api/espn$|api/player$|app/|assets/).*)",
       "destination": "/index.html"
     }
   ],
