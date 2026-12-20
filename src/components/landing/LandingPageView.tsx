@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './home.css';
-import { WHOP, FREE_DISCORD, PLANS, PRO } from '../../lib/plans';
+import { WHOP, FREE_DISCORD, PLANS } from '../../lib/plans';
+import { SportsSection } from './sports';
 import { PhoneScene, AndroidScene, TabletScene, ChatScene, PropChartCard, TicketCard, WinChanceCard, Illustration, PropsBoardCard, PickBuilderCard } from './scenes';
 
 interface LandingPageViewProps { onNavigate: (page: string) => void; }
@@ -69,6 +70,59 @@ const FEATURES: [string, string, string][] = [
     ['Results you can check', 'Every PickLabs pick is graded against the final box score, with the record by sport.', 'M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
 ];
 
+function Cross() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" d="M7 7l10 10M17 7 7 17" /></svg>; }
+
+const COMPARE: [string, string, string, string][] = [
+    ['Account in your browser', 'M4 5h16v11H4zM8 20h8M12 16v4', 'Included', 'Included'],
+    ['Game Day Chat on Discord', 'M7 9h10M7 13h6M5 19l2-3h11a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v13Z', 'Free channels', 'Free + VIP channels'],
+    ['Daily Top Picks', 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4', '', 'Every day'],
+    ['Player props with last-10 charts', 'M3 17l6-6 4 4 8-8M15 7h6v6', '', 'L5, L10, L20, season, H2H'],
+    ['Live board and lineup alerts', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', '', 'Live'],
+    ['VIP Discord and VIP chat', 'M12 3l2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.3 9.3l6.1-.7Z', '', 'Per-sport channels'],
+    ['Price', 'M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7', '$0', 'From $25 a week'],
+];
+
+const WEEKS: Record<string, number> = { weekly: 1, monthly: 52 / 12, '3m': 13, '6m': 26, yearly: 52 };
+const INCLUDED: [string, string][] = [
+    ['Daily Top Picks: the teams most likely to win, with fair lines', 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z'],
+    ['Player props with last-10 charts and hit rates', 'M3 17l6-6 4 4 8-8M15 7h6v6'],
+    ['Live board and lineup alerts', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
+    ['VIP Discord and VIP chat for each sport', 'M7 9h10M7 13h6M5 19l2-3h11a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v13Z'],
+];
+
+function Pricing({ onNavigate }: { onNavigate: (p: string) => void }) {
+    const [k, setK] = useState('monthly');
+    const plan = PLANS.find((p) => p.key === k) ?? PLANS[0];
+    const weekly = Number(PLANS.find((p) => p.key === 'weekly')?.price.replace(/[^0-9.]/g, '')) || 0;
+    const amount = Number(plan.price.replace(/[^0-9.]/g, ''));
+    const save = (key: string, price: string) => { const n = Number(price.replace(/[^0-9.]/g, '')); return key === 'weekly' || !weekly ? 0 : Math.round((1 - n / (weekly * WEEKS[key])) * 100); };
+    const perWeek = amount / WEEKS[k];
+    return (
+        <div className="hp-pr">
+            <div className="hp-pr__toggle" role="radiogroup" aria-label="Billing period">
+                {PLANS.map((p) => { const sv = save(p.key, p.price); return <button key={p.key} role="radio" aria-checked={p.key === k} className={p.key === k ? 'on' : ''} onClick={() => setK(p.key)}>{p.name}{sv > 0 && <em>Save {sv}%</em>}</button>; })}
+            </div>
+            <div className="hp-pr__cards">
+                <div className="hp-pr__card pro">
+                    <div className="hp-pr__top"><div><h3>PickLabs Pro</h3><p>Picks, props research and the VIP Discord</p></div>{k === 'yearly' ? <span className="hp-pr__badge">Best value</span> : <span className="hp-pr__badge">Most popular</span>}</div>
+                    <div className="hp-pr__price"><b>{plan.price}</b><span>{plan.per || ` for ${plan.name.toLowerCase()}`}</span></div>
+                    <p className="hp-pr__note">{k === 'weekly' ? '1-day trial. ' : k === 'monthly' ? '1-day trial. ' : ''}{k !== 'weekly' ? `About $${perWeek.toFixed(2)} a week. ` : ''}Cancel anytime on Whop.</p>
+                    <a className="hp-btn block lg" href={plan.url} target="_blank" rel="noopener noreferrer">Get Pro {plan.name.toLowerCase()}</a>
+                    <div className="hp-pr__inc"><small>What's included</small>{INCLUDED.map(([t, d]) => <div key={t}><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></i>{t}</div>)}</div>
+                </div>
+                <div className="hp-pr__card">
+                    <div className="hp-pr__top"><div><h3>Free</h3><p>Start in your browser</p></div></div>
+                    <div className="hp-pr__price"><b>$0</b><span>forever</span></div>
+                    <p className="hp-pr__note">No card needed.</p>
+                    <button className="hp-btn quiet block lg" onClick={() => onNavigate('create')}>Create a free account</button>
+                    <div className="hp-pr__inc"><small>What's included</small>{[['Free account in your browser', 'M4 5h16v11H4zM8 20h8M12 16v4'], ["Today's games, scores and predictions", 'M3 5h18v14H3zM12 5v14M3 12h18'], ['Free Game Day Chat on Discord', 'M7 9h10M7 13h6M5 19l2-3h11a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v13Z']].map(([t, d]) => <div key={t}><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></i>{t}</div>)}</div>
+                </div>
+            </div>
+            <p className="hp-fine center">Paying, cancelling and promo codes are handled on Whop. Savings are compared with paying weekly.</p>
+        </div>
+    );
+}
+
 export function LandingPageView({ onNavigate }: LandingPageViewProps) {
     const [faq, setFaq] = useState<number | null>(0);
     const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -76,12 +130,14 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
         <div className="hp">
             <a className="hp-bar" href={FREE_DISCORD} {...ext}><DiscordIcon /><span>Join the <b>free PickLabs Discord</b> for game-day chat and free picks</span><em aria-hidden="true">→</em></a>
             <header className="hp-top">
-                <div className="hp-wrap hp-top__row">
-                    <a href="/" aria-label="PickLabs home" className="hp-brand"><img src="/picklabs-full-logo.svg" alt="PickLabs" /></a>
-                    <nav className="hp-nav" aria-label="Sections"><a href="#product">Product</a><a href="#every-screen">Apps</a><a href="#community">Community</a><a href="#pricing">Pricing</a></nav>
-                    <div className="hp-top__end">
-                        <button className="hp-btn quiet" onClick={() => onNavigate('login')}>Log in</button>
-                        <button className="hp-btn" onClick={() => onNavigate('create')}>Get started</button>
+                <div className="hp-wrap">
+                    <div className="hp-pill">
+                        <a href="/" aria-label="PickLabs home" className="hp-brand"><img src="/picklabs-full-logo.svg" alt="PickLabs" /></a>
+                        <nav className="hp-nav" aria-label="Sections"><a href="#sports">Sports</a><a href="#product">Product</a><a href="#compare">Free vs Pro</a><a href="#pricing">Pricing</a><a href={FREE_DISCORD} {...ext}>Discord</a></nav>
+                        <div className="hp-top__end">
+                            <button className="hp-btn quiet sm" onClick={() => onNavigate('login')}>Log in</button>
+                            <button className="hp-btn sm" onClick={() => onNavigate('create')}>Get started <span aria-hidden="true">→</span></button>
+                        </div>
                     </div>
                 </div>
             </header>
@@ -116,6 +172,13 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     <div className="hp-wrap hp-duo">
                         <div className="hp-duo__item"><PropsBoardCard /><h2 className="hp-duo__h">Daily props board</h2><p>The best player props of the day, ranked by how often each player has cleared his line lately. Real game logs, updated every day.</p></div>
                         <div className="hp-duo__item"><PickBuilderCard /><h2 className="hp-duo__h">Easy pick builder</h2><p>Tap Over or Under on each player, then copy your list and place it in the app you use. PickLabs never places bets for you.</p></div>
+                    </div>
+                </section>
+
+                <section id="sports" className="hp-sec hp-sports">
+                    <div className="hp-wrap">
+                        <div className="hp-head"><h2>Support for your <i>favorite sports</i></h2><p>One account covers 20+ leagues and tours: NBA, WNBA, NFL, MLB, NHL, college basketball and football, the top soccer leagues, UFC, tennis and more.</p></div>
+                        <SportsSection />
                     </div>
                 </section>
 
@@ -176,23 +239,26 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     </div>
                 </section>
 
+                <section id="compare" className="hp-sec">
+                    <div className="hp-wrap">
+                        <div className="hp-head"><h2>Free vs <i className="hp-ul">Pro</i></h2><p>Start free in your browser. Pro adds the daily picks, the props research and the VIP Discord.</p></div>
+                        <div className="hp-cmp" role="table" aria-label="What Free and Pro include">
+                            <div className="hp-cmp__row head" role="row"><span role="columnheader">Feature</span><span role="columnheader">Free</span><span role="columnheader" className="pro"><img src="/picklabs-logo.svg" alt="" />Pro <em>Best</em></span></div>
+                            {COMPARE.map(([f, d, free, pro]) => (
+                                <div className="hp-cmp__row" role="row" key={f}>
+                                    <span role="cell"><i className="hp-cmp__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></i>{f}</span>
+                                    <span role="cell" className={free ? 'yes' : 'no'}>{free ? <><Check />{free}</> : <><Cross />Not included</>}</span>
+                                    <span role="cell" className="pro yes"><Check />{pro}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
                 <section id="pricing" className="hp-sec alt">
                     <div className="hp-wrap">
-                        <div className="hp-head"><h2>Start free. Go <i>Pro</i> when you're ready.</h2></div>
-                        <div className="hp-pricing">
-                            <div className="hp-plan">
-                                <h3>Free</h3><div className="hp-price">$0</div>
-                                <ul className="hp-ticks"><li><Check />Free account in your browser</li><li><Check />Today's games, scores and predictions</li><li><Check />Free Game Day Chat on Discord</li></ul>
-                                <button className="hp-btn quiet block" onClick={() => onNavigate('create')}>Create a free account</button>
-                            </div>
-                            <div className="hp-plan pro">
-                                <h3>PickLabs Pro</h3>
-                                <ul className="hp-ticks">{PRO.map((p) => <li key={p}><Check />{p}</li>)}</ul>
-                                <div className="hp-planlist">{PLANS.map((p) => <a key={p.key} href={p.url} {...ext} className={p.key === 'yearly' ? 'best' : ''}><span><b>{p.name}</b>{p.note && <small>{p.note}</small>}</span><em>{p.price}<small>{p.per}</small></em></a>)}</div>
-                                <a className="hp-btn block" href={WHOP} {...ext}>Join PickLabs Pro on Whop</a>
-                                <p className="hp-fine">Paying, cancelling and promo codes are handled on Whop.</p>
-                            </div>
-                        </div>
+                        <div className="hp-head"><h2><i>Pricing</i></h2><p>Cancel anytime. Every Pro plan includes the VIP Discord.</p></div>
+                        <Pricing onNavigate={onNavigate} />
                     </div>
                 </section>
 
