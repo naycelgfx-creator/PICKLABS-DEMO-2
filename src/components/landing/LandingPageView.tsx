@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import './landing.css';
-import { DiscordIcon, Tilt, LineupMock, LockScreen, DottedSurface, useSpotlight, DeviceVideo, IPhoneFrame, AndroidFrame, TabletFrame, BrowserFrame } from './LandingParts';
+import { DiscordIcon, Tilt, LineupMock, LockScreen, DottedSurface, useSpotlight, DeviceVideo, IPhoneFrame, AndroidFrame, TabletFrame, BrowserFrame, CountUp } from './LandingParts';
 
 interface LandingPageViewProps { onNavigate: (page: string) => void; }
 
@@ -127,9 +127,9 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     <Marquee items={LEAGUES} reverse label="Leagues covered" />
                 </div>
                 <div className="lpx-wrap lpx-stats">
-                    <div className="lpx-spot"><b>20+</b><span>leagues and tours</span></div>
-                    <div className="lpx-spot"><b>{BOOKS.length}</b><span>books & apps to track</span></div>
-                    <div className="lpx-spot"><b>5</b><span>hit-rate windows: L5, L10, L20, SZN, H2H</span></div>
+                    <div className="lpx-spot"><CountUp to={20} suffix="+" /><span>leagues and tours</span></div>
+                    <div className="lpx-spot"><CountUp to={BOOKS.length} /><span>books & apps to track</span></div>
+                    <div className="lpx-spot"><CountUp to={5} /><span>hit-rate windows: L5, L10, L20, SZN, H2H</span></div>
                     <div className="lpx-spot"><b>$0</b><span>to start in your browser</span></div>
                 </div>
             </section>

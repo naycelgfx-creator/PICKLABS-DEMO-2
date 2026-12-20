@@ -145,3 +145,23 @@ export function TabletFrame({ children }: { children: ReactNode }) {
 export function BrowserFrame({ children, url }: { children: ReactNode; url: string }) {
     return <div className="dev dev--browser"><div className="dev__bar"><i /><i /><i /><span>{url}</span></div><div className="dev__screen">{children}</div></div>;
 }
+
+/** Counts up to a number once it scrolls into view (idea from Magic UI's Number Ticker, MIT). Shows the final number straight away with reduced motion. */
+export function CountUp({ to, prefix = '', suffix = '' }: { to: number; prefix?: string; suffix?: string }) {
+    const ref = useRef<HTMLElement>(null);
+    useEffect(() => {
+        const el = ref.current; if (!el) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        el.textContent = `${prefix}0${suffix}`;
+        let raf = 0;
+        const io = new IntersectionObserver(([e]) => {
+            if (!e.isIntersecting) return; io.disconnect();
+            const t0 = performance.now(), dur = 900;
+            const step = (t: number) => { const k = Math.min(1, (t - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = `${prefix}${v}${suffix}`; if (k < 1) raf = requestAnimationFrame(step); };
+            raf = requestAnimationFrame(step);
+        }, { threshold: 0.6 });
+        io.observe(el);
+        return () => { io.disconnect(); cancelAnimationFrame(raf); };
+    }, [to, prefix, suffix]);
+    return <b ref={ref}>{prefix}{to}{suffix}</b>;
+}
