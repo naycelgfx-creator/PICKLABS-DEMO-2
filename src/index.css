@@ -638,3 +638,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .plans__list span { display: flex; flex-direction: column; gap: 2px; } .plans__list small { color: rgb(var(--text-muted)); font-size: 13px; }
 .plans__list em { font: 600 24px/1 'Barlow Condensed', sans-serif; font-style: normal; font-variant-numeric: tabular-nums; }
 .plans__list em small { font: 500 13px 'Barlow', sans-serif; margin-left: 2px; }
+
+/* Password field with a Show / Hide button inside it */
+.pw { position: relative; display: block; }
+.pw input { width: 100%; padding-right: 72px; }
+.pw__btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 32px; padding: 0 12px; border-radius: 8px; background: rgba(255,255,255,.06); color: #a3fe00; font-weight: 700; font-size: 13px; border: 1px solid rgba(255,255,255,.1); cursor: pointer; }
+.pw__btn:hover { background: rgba(163,254,0,.12); }
+.pw__btn:focus-visible { outline: 2px solid #a3fe00; outline-offset: 2px; }

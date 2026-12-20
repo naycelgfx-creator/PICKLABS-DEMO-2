@@ -97,7 +97,11 @@
       forecast.type = "button"; forecast.dataset.plExt = "forecast";
       forecast.textContent = "Forecast Lab";
       forecast.addEventListener("click", () => { window.top.location.href = "/forecast"; });
-      const tail = [...mirrors, forecast, account];
+      const proBtn = document.createElement("button");
+      proBtn.type = "button"; proBtn.dataset.plExt = "pro";
+      proBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Insights, props and EV+';
+      proBtn.addEventListener("click", () => { window.top.location.href = "/pro"; });
+      const tail = [...mirrors, proBtn, forecast, account];
       tail.forEach((m) => nav.append(m));
       let navigation=0;
       const open = async (labelText, btn) => {

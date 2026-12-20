@@ -14,16 +14,17 @@ const LandingPageView = lazy(() => landingImport().then(m => ({ default: m.Landi
 const AuthPage = lazy(() => import('./components/site/AuthPage').then(m => ({ default: m.AuthPage })));
 const PlansPage = lazy(() => import('./components/site/PlansPage').then(m => ({ default: m.PlansPage })));
 const AccountPage = lazy(() => import('./components/site/AccountPage').then(m => ({ default: m.AccountPage })));
+const ProApp = lazy(() => import('./components/pro/ProApp').then(m => ({ default: m.ProApp })));
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
-export type Page = 'forecast' | 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin';
+export type Page = 'forecast' | 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin' | 'pro';
 
 const PATHS: Record<Page, string> = {
   forecast: '/forecast', landing: '/', login: '/login', create: '/signup', pricing: '/pricing',
-  app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin',
+  app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin', pro: '/pro',
 };
 const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing']);
-const FULL_BLEED = new Set<Page>(['landing', 'login', 'create', 'app', 'live', 'teams', 'players']);
+const FULL_BLEED = new Set<Page>(['pro', 'landing', 'login', 'create', 'app', 'live', 'teams', 'players']);
 
 // Older page names still used inside some screens map onto the new pages.
 const LEGACY: Record<string, Page> = {
@@ -83,13 +84,13 @@ export default function App() {
   useEffect(() => {
     const onPop = () => setPage(allowed(pageFromLocation()));
     window.addEventListener('popstate', onPop);
-    if (window.location.pathname !== PATHS[page] || window.location.hash) window.history.replaceState({}, '', PATHS[page]);
+    if (window.location.pathname !== PATHS[page] || (window.location.hash && page !== 'pro')) window.history.replaceState({}, '', PATHS[page]);
     return () => window.removeEventListener('popstate', onPop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    const titles: Partial<Record<Page, string>> = { forecast: 'Forecast Lab', app: 'PickLabs', live: 'PickLabs LIVE', teams: 'Teams', players: 'Players', account: 'Account', login: 'Log in', create: 'Create account', pricing: 'Plans' };
+    const titles: Partial<Record<Page, string>> = { forecast: 'Forecast Lab', app: 'PickLabs', live: 'PickLabs LIVE', teams: 'Teams', players: 'Players', pro: 'Pro tools', account: 'Account', login: 'Log in', create: 'Create account', pricing: 'Plans' };
     document.title = page === 'app' ? 'PickLabs' : titles[page] ? `${titles[page]} · PickLabs` : 'PickLabs · Sports research on real data';
   }, [page]);
 
@@ -107,6 +108,7 @@ export default function App() {
           {page === 'create' && <AuthPage key="create" onNavigate={go} initialMode="create" />}
           {page === 'pricing' && (user ? <PlansPage onNavigate={go} signedIn /> : <><PublicTop onNavigate={go} /><PlansPage onNavigate={go} signedIn={false} /></>)}
           {page === 'forecast' && <ForecastLab />}
+          {page === 'pro' && <ProApp onNavigate={go} />}
           {page === 'app' && <PickLabsAppView />}
           {page === 'live' && <PickLabsAppView />}
           {page === 'teams' && <PickLabsAppView screen="Teams" />}

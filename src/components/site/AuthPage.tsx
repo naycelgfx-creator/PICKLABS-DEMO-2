@@ -8,6 +8,7 @@ export function AuthPage({ onNavigate, initialMode = 'signin' }: { onNavigate: (
     const [password, setPassword] = useState('');
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
+    const [show, setShow] = useState(false);
     const creating = mode === 'create';
 
     const submit = async (e: React.FormEvent) => {
@@ -45,7 +46,10 @@ export function AuthPage({ onNavigate, initialMode = 'signin' }: { onNavigate: (
                     </label>
                     <label className="field">
                         <span>Password</span>
-                        <input type="password" autoComplete={creating ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} required />
+                        <span className="pw">
+                            <input type={show ? 'text' : 'password'} autoComplete={creating ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} required />
+                            <button type="button" className="pw__btn" onClick={() => setShow(v => !v)} aria-pressed={show} aria-label={show ? 'Hide password' : 'Show password'}>{show ? 'Hide' : 'Show'}</button>
+                        </span>
                     </label>
                     {message && <p className="auth__error" role="alert">{message}</p>}
                     <button className="btn btn--primary btn--lg auth__submit" type="submit" disabled={busy}>{busy ? 'One moment…' : creating ? 'Create account' : 'Log in'}</button>

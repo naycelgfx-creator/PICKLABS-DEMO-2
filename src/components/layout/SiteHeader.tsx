@@ -3,6 +3,7 @@ import type { Page } from '../../App';
 
 const NAV: { page: Page; label: string }[] = [
     { page: 'app', label: 'Back to PickLabs' },
+    { page: 'pro', label: 'Insights, props and EV+' },
 ];
 
 export function SiteHeader({ page, onNavigate, isAdmin, onSignOut }: { page: Page; onNavigate: (p: string) => void; isAdmin: boolean; onSignOut: () => void }) {
