@@ -109,94 +109,23 @@ const KEY = 'pl_odds_key';
 export const getKey = () => { try { return sessionStorage.getItem(KEY) ?? ''; } catch { return ''; } };
 export const setKey = (k: string) => { try { if (k) sessionStorage.setItem(KEY, k); else sessionStorage.removeItem(KEY); } catch { /* storage blocked */ } };
 
-export interface Outcome { name: string; price: number; point?: number }
-export interface Book { key: string; title: string; markets: { key: string; outcomes: Outcome[] }[] }
-export interface OddsEvent { id: string; commence_time: string; home_team: string; away_team: string; bookmakers: Book[] }
-
-export async function loadOdds(lg: League, key: string): Promise<{ events: OddsEvent[]; left: string | null }> {
-    const q = new URLSearchParams({ regions: 'us,eu', markets: 'h2h,spreads,totals', oddsFormat: 'decimal' });
-    let r: Response;
-    try { r = await fetch(`https://api.the-odds-api.com/v4/sports/${lg.odds}/odds/?${q}`, { headers: { 'x-api-key': key } }); }
-    catch { throw new Error('The odds service could not be reached. Check your connection and try again.'); }
-    if (r.status === 401) throw new Error('The odds service did not accept this key. Check that it was copied in full.');
-    if (r.status === 429) throw new Error('This key has used up its odds requests for now.');
-    if (!r.ok) throw new Error(`The odds service answered ${r.status}.`);
-    return { events: await r.json(), left: r.headers.get('x-requests-remaining') };
-}
-
-export const toAmerican = (d: number) => (d >= 2 ? `+${Math.round((d - 1) * 100)}` : `${Math.round(-100 / (d - 1))}`);
-const sideKey = (o: Outcome) => `${o.name}|${o.point ?? ''}`;
-const MKT: Record<string, string> = { h2h: 'Moneyline', spreads: 'Spread', totals: 'Total' };
-const label = (m: string, o: Outcome) => (m === 'h2h' ? `${o.name} ML` : m === 'spreads' ? `${o.name} ${o.point! > 0 ? '+' : ''}${o.point}` : `${o.name} ${o.point}`);
-
-export interface EvRow { id: string; game: string; start: string; market: string; pick: string; book: string; price: number; fair: number; ev: number; kelly: number; vig: number; books: number }
-
-/** Edge against Pinnacle's price with the bookmaker's cut removed (each side scaled so the two add to 100%). */
-export function evRows(events: OddsEvent[], sharp = 'pinnacle'): EvRow[] {
-    const rows: EvRow[] = [];
-    for (const e of events) {
-        const ref = e.bookmakers.find((b) => b.key === sharp);
-        if (!ref) continue;
-        for (const m of ref.markets) {
-            // Spreads and totals: group Pinnacle's prices by line so both sides belong to the same number.
-            const groups = new Map<string, Outcome[]>();
-            for (const o of m.outcomes) { const g = m.key === 'h2h' ? 'all' : String(Math.abs(o.point ?? 0)); groups.set(g, [...(groups.get(g) ?? []), o]); }
-            for (const outs of groups.values()) {
-                if (outs.length < 2) continue;
-                const inv = outs.reduce((s, o) => s + 1 / o.price, 0);
-                for (const o of outs) {
-                    const p = 1 / o.price / inv;
-                    let n = 0;
-                    for (const b of e.bookmakers) {
-                        if (b.key === sharp) continue;
-                        const bo = b.markets.find((x) => x.key === m.key)?.outcomes.find((x) => sideKey(x) === sideKey(o));
-                        if (!bo) continue; n++;
-                        const ev = p * bo.price - 1;
-                        if (ev <= 0) continue;
-                        rows.push({ id: `${e.id}${m.key}${sideKey(o)}${b.key}`, game: `${e.away_team} @ ${e.home_team}`, start: e.commence_time, market: MKT[m.key] ?? m.key, pick: label(m.key, o), book: b.title, price: bo.price, fair: 1 / p, ev: ev * 100, kelly: (ev / (bo.price - 1)) * 100, vig: (inv - 1) * 100, books: 0 });
-                    }
-                    for (const r of rows) if (r.id.startsWith(`${e.id}${m.key}${sideKey(o)}`)) r.books = n;
-                }
-            }
-        }
-    }
-    return rows.sort((a, b) => b.ev - a.ev);
-}
-
-export interface ArbRow { id: string; game: string; start: string; market: string; legs: { pick: string; book: string; price: number; stake: number }[]; profit: number }
-
-/** A sure-profit spot: the best price on every side, across books, adds up to less than 100%. */
-export function arbRows(events: OddsEvent[], bankroll = 100): ArbRow[] {
-    const rows: ArbRow[] = [];
-    for (const e of events) {
-        for (const mk of ['h2h', 'spreads', 'totals']) {
-            const best = new Map<string, { o: Outcome; book: string }>();
-            for (const b of e.bookmakers) for (const o of b.markets.find((x) => x.key === mk)?.outcomes ?? []) {
-                const k = sideKey(o); const cur = best.get(k);
-                if (!cur || o.price > cur.o.price) best.set(k, { o, book: b.title });
-            }
-            const groups = new Map<string, { o: Outcome; book: string }[]>();
-            for (const v of best.values()) { const g = mk === 'h2h' ? 'all' : String(Math.abs(v.o.point ?? 0)); groups.set(g, [...(groups.get(g) ?? []), v]); }
-            for (const [g, legs] of groups) {
-                const sides = mk === 'h2h' ? legs : legs.filter((l, _i, a) => a.length === 2);
-                if (sides.length < 2) continue;
-                // Spreads need opposite numbers (one +x, one -x).
-                if (mk === 'spreads' && (sides[0].o.point ?? 0) !== -(sides[1].o.point ?? 0)) continue;
-                const inv = sides.reduce((s, l) => s + 1 / l.o.price, 0);
-                if (inv >= 1) continue;
-                rows.push({
-                    id: `${e.id}${mk}${g}`, game: `${e.away_team} @ ${e.home_team}`, start: e.commence_time, market: MKT[mk],
-                    legs: sides.map((l) => ({ pick: label(mk, l.o), book: l.book, price: l.o.price, stake: (bankroll * (1 / l.o.price)) / inv })),
-                    profit: (1 / inv - 1) * 100,
-                });
-            }
-        }
-    }
-    return rows.sort((a, b) => b.profit - a.profit);
-}
-
 /* ---------- My Picks (kept in this browser) ---------- */
 export interface MyPick { id: string; label: string; sub: string }
 const PK = 'pl_my_picks';
 export const readPicks = (): MyPick[] => { try { return JSON.parse(localStorage.getItem(PK) ?? '[]'); } catch { return []; } };
 export const writePicks = (p: MyPick[]) => { try { localStorage.setItem(PK, JSON.stringify(p)); } catch { /* storage blocked */ } };
+
+/* ---------- Rosters: match a sportsbook's player name to his game log ---------- */
+const rosters = new Map<string, Promise<{ id: string; name: string }[]>>();
+export function loadRoster(lg: League, teamId: string) {
+    const k = lg.id + teamId; let p = rosters.get(k);
+    if (!p) {
+        p = getJson(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams/${teamId}/roster`).then((r) => {
+            const list = (r.athletes ?? []).flatMap((a: { id?: string; displayName?: string; items?: { id?: string; displayName?: string }[] }) => (a.items ? a.items : [a]));
+            return list.filter((a: { id?: string }) => a.id).map((a: { id: string; displayName?: string }) => ({ id: String(a.id), name: a.displayName ?? '' }));
+        });
+        p.catch(() => rosters.delete(k)); rosters.set(k, p);
+    }
+    return p;
+}
+export const normName = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/[^a-z]/g, '');

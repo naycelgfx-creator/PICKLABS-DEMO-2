@@ -158,3 +158,40 @@
   .pro-who { min-width: 160px; }
   .pro-bars { gap: 4px; padding-right: 30px; }
 }
+
+/* EV+ toolbar, my sportsbooks and cards */
+.pro-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.pro-bank { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 6px 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--s1); font-weight: 700; font-size: 14px; color: var(--tx2); }
+.pro-bank span { color: var(--lime); }
+.pro-bank input { width: 90px; min-height: 30px; border: 0; border-radius: 999px; background: var(--s3); color: var(--tx); font: inherit; padding: 0 10px; }
+.pro-books { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+.pro-books > span { font-size: 12px; font-weight: 700; color: var(--tx2); text-transform: uppercase; letter-spacing: .04em; margin-right: 4px; }
+.pro-books button { min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--tx2); font-size: 13px; font-weight: 600; }
+.pro-books button.on { border-color: rgba(163,254,0,.6); color: var(--tx); background: rgba(163,254,0,.08); }
+.pro-evgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+.pro-evcard { border-radius: 16px; border: 1px solid var(--line); background: var(--s1); padding: 14px; display: grid; gap: 10px; }
+.pro-evcard header { display: flex; align-items: center; gap: 12px; }
+.pro-evcard header > div { flex: 1; min-width: 0; } .pro-evcard header b { display: block; font-size: 15px; } .pro-evcard header small { display: block; font-size: 13px; }
+.pro-evcard__ev { text-align: right; font: italic 900 22px 'Barlow Condensed', sans-serif; color: var(--lime); }
+.pro-evcard__ev small { display: block; font: 700 11px 'Barlow', sans-serif; color: var(--tx2); }
+.pro-evcard__px { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pro-evcard__px > div { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 12px; border-radius: 12px; background: var(--s2); border: 1px solid var(--line); }
+.pro-evcard__px small { grid-column: 1 / -1; font-size: 11px; color: var(--tx2); text-transform: uppercase; letter-spacing: .04em; }
+.pro-evcard__px span { font-size: 13.5px; font-weight: 600; } .pro-evcard__px strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.pro-evcard__px > div:first-child strong { color: var(--lime); }
+.pro-evcard__stats { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.pro-evcard__stats > div { display: grid; justify-items: center; gap: 2px; padding: 7px 2px; background: var(--s2); border-right: 1px solid var(--line); }
+.pro-evcard__stats > div:last-child { border-right: 0; }
+.pro-evcard__stats small { font-size: 10.5px; color: var(--tx2); font-weight: 700; }
+.pro-evcard__stats b { font-size: 13.5px; font-variant-numeric: tabular-nums; } .pro-evcard__stats em { font-style: normal; font-size: 10.5px; color: var(--tx2); }
+.pro-evcard__stats b.hi { color: var(--lime); } .pro-evcard__stats b.lo { color: var(--red); } .pro-evcard__stats b.mid { color: #f5c451; }
+.pro-evcard__wait { margin: 0; font-size: 13px; }
+.pro-evcard footer { display: flex; gap: 8px; flex-wrap: wrap; }
+.pro-evcard footer span { flex: 1; display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--s2); font-size: 12.5px; color: var(--tx2); }
+.pro-evcard footer span:first-child b { color: var(--lime); } .pro-evcard footer b { color: var(--tx); }
+@media (max-width: 560px) {
+  .pro-evcard__stats { grid-template-columns: repeat(4, 1fr); }
+  .pro-evcard__stats > div:nth-child(4) { border-right: 0; } .pro-evcard__stats > div:nth-child(-n+4) { border-bottom: 1px solid var(--line); }
+  .pro-side nav { grid-template-columns: repeat(6, 1fr); } .pro-side nav button { font-size: 10.5px; }
+}
+@media (max-width: 860px) { .pro-side nav { grid-template-columns: repeat(6, 1fr); } }

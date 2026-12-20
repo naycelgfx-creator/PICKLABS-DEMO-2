@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Player } from '../landing/realData';
 import {
-    LEAGUES, STATS, type League, type Game, type Stat, type OddsEvent, type MyPick,
-    loadGames, slatePlayers, avgLine, rate, streak, val, getKey, setKey, loadOdds, evRows, arbRows, toAmerican, readPicks, writePicks,
+    LEAGUES, STATS, type League, type Game, type Stat, type MyPick,
+    loadGames, slatePlayers, avgLine, rate, streak, val, readPicks, writePicks,
 } from './data';
+import { OddsView } from './OddsView';
 import './pro.css';
 
-type Tab = 'insights' | 'games' | 'props' | 'ev' | 'arb';
+type Tab = 'insights' | 'games' | 'props' | 'ev' | 'arb' | 'mid';
 const NAV: { id: Tab; label: string; d: string }[] = [
     { id: 'insights', label: 'Insights', d: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z' },
     { id: 'games', label: 'Games', d: 'M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5' },
     { id: 'props', label: 'Props', d: 'M4 20V10m6 10V4m6 16v-7m6 7H2' },
     { id: 'ev', label: 'EV+', d: 'M3 17l6-6 4 4 8-8M15 7h6v6' },
     { id: 'arb', label: 'Arbitrage', d: 'M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4m4 4H7' },
+    { id: 'mid', label: 'Middles', d: 'M4 6h16M4 18h16M12 9v6M9 12h6' },
 ];
-const TITLES: Record<Tab, string> = { insights: 'Insights', games: 'Games', props: 'Props', ev: 'EV+', arb: 'Arbitrage' };
+const TITLES: Record<Tab, string> = { insights: 'Insights', games: 'Games', props: 'Props', ev: 'EV+', arb: 'Arbitrage', mid: 'Middles' };
 const tabFromHash = (): Tab => { const h = window.location.hash.slice(1) as Tab; return NAV.some((n) => n.id === h) ? h : 'insights'; };
 const time = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -56,7 +58,7 @@ export function ProApp({ onNavigate }: { onNavigate: (p: string) => void }) {
                     {tab === 'insights' && <Insights lg={lg} has={has} toggle={toggle} />}
                     {tab === 'games' && <Games lg={lg} />}
                     {tab === 'props' && <Props lg={lg} has={has} toggle={toggle} />}
-                    {(tab === 'ev' || tab === 'arb') && <Odds lg={lg} kind={tab} />}
+                    {(tab === 'ev' || tab === 'arb' || tab === 'mid') && <OddsView lg={lg} kind={tab} Empty={Empty} Loading={Loading} />}
                 </div>
                 {rail && (
                     <aside className="pro-rail" aria-label="My Picks">
@@ -258,78 +260,3 @@ function Props({ lg, has, toggle }: { lg: League; has: (id: string) => boolean; 
     );
 }
 
-/* ---------- EV+ and Arbitrage ---------- */
-function Odds({ lg, kind }: { lg: League; kind: 'ev' | 'arb' }) {
-    const [key, setK] = useState(getKey);
-    const [draft, setDraft] = useState('');
-    const [data, setData] = useState<{ events: OddsEvent[]; left: string | null; at: Date } | null>(null);
-    const [err, setErr] = useState('');
-    const [busy, setBusy] = useState(false);
-    const [minEv, setMinEv] = useState(1);
-    const [kellyX, setKellyX] = useState(0.25);
-    const [book, setBook] = useState('all');
-    const load = () => { if (!key) return; setBusy(true); setErr(''); loadOdds(lg, key).then((d) => setData({ ...d, at: new Date() })).catch((e) => setErr(e.message)).finally(() => setBusy(false)); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    useEffect(() => { setData(null); load(); }, [key, lg.id]);
-    const ev = useMemo(() => (data ? evRows(data.events) : []), [data]);
-    const arb = useMemo(() => (data ? arbRows(data.events) : []), [data]);
-    const books = useMemo(() => [...new Set(ev.map((r) => r.book))].sort(), [ev]);
-    const hasSharp = !!data?.events.some((e) => e.bookmakers.some((b) => b.key === 'pinnacle'));
-
-    if (!key) return (
-        <div className="pro-connect">
-            <h2>Connect sportsbook prices</h2>
-            <p>{kind === 'ev' ? 'EV+ compares every book\'s price with Pinnacle\'s price after taking out Pinnacle\'s cut, and lists the bets priced better than fair.' : 'Arbitrage finds games where the best prices across books cover every side for a guaranteed return.'} It needs live prices from many books, which come from your own key for The Odds API.</p>
-            <ol><li>Get a key at the-odds-api.com. A free key is enough to try it.</li><li>Paste it here. It stays in this browser tab only and is removed when you close the tab.</li></ol>
-            <form onSubmit={(e) => { e.preventDefault(); const k = draft.trim(); if (k) { setKey(k); setK(k); setDraft(''); } }}>
-                <label className="field"><span>Your The Odds API key</span><input type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
-                <button className="pro-btn" type="submit">Connect</button>
-            </form>
-            <p className="pro-muted">Each refresh uses 6 requests from your key (3 bet types × 2 regions).</p>
-        </div>
-    );
-
-    return (
-        <>
-            <div className="pro-filters">
-                {kind === 'ev' && <>
-                    <label>Min edge <select value={minEv} onChange={(e) => setMinEv(Number(e.target.value))}>{[0, 1, 2, 3, 5].map((v) => <option key={v} value={v}>{v}%</option>)}</select></label>
-                    <label>Kelly <select value={kellyX} onChange={(e) => setKellyX(Number(e.target.value))}>{[1, 0.5, 0.25, 0.1].map((v) => <option key={v} value={v}>{v === 1 ? 'Full' : `${v}×`}</option>)}</select></label>
-                    <label>Book <select value={book} onChange={(e) => setBook(e.target.value)}><option value="all">All books</option>{books.map((b) => <option key={b}>{b}</option>)}</select></label>
-                </>}
-                <button className="pro-btn ghost" onClick={load} disabled={busy}>{busy ? 'Refreshing…' : 'Refresh'}</button>
-                <button className="pro-btn ghost" onClick={() => { setKey(''); setK(''); setData(null); }}>Remove key</button>
-                {data && <span className="pro-muted">Updated {data.at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}{data.left ? ` · ${data.left} requests left on your key` : ''}</span>}
-            </div>
-            {err ? <Empty>{err}</Empty> : !data ? <Loading text="Loading prices…" /> : !data.events.length ? <Empty>No upcoming {lg.label} games have prices right now.</Empty> : kind === 'ev' ? (
-                !hasSharp ? <Empty>Pinnacle has no prices for these {lg.label} games yet, so there is no fair price to compare against.</Empty> : (() => {
-                    const list = ev.filter((r) => r.ev >= minEv && (book === 'all' || r.book === book));
-                    return !list.length ? <Empty>No bets at {minEv}% edge or more right now.</Empty> : (
-                        <div className="pro-table-wrap"><table className="pro-table pro-table--ev">
-                            <thead><tr><th>Edge</th><th>Pick · game</th><th>Book price</th><th>Fair</th><th>Pinnacle cut</th><th>Bet size (Kelly)</th></tr></thead>
-                            <tbody>{list.map((r) => (
-                                <tr key={r.id}>
-                                    <td><span className="pro-ev">{r.ev.toFixed(2)}%</span></td>
-                                    <td><b>{r.pick}</b><small className="pro-muted">{r.market} · {r.game} · {time(r.start)}</small></td>
-                                    <td className="num"><b>{toAmerican(r.price)}</b> <small className="pro-muted">{r.book}</small></td>
-                                    <td className="num">{toAmerican(r.fair)}</td>
-                                    <td className="num">{r.vig.toFixed(1)}%</td>
-                                    <td className="num">{(r.kelly * kellyX).toFixed(2)}% of bankroll</td>
-                                </tr>
-                            ))}</tbody>
-                        </table></div>
-                    );
-                })()
-            ) : !arb.length ? <Empty>No arbitrage across the books on your key right now. These are rare and close quickly.</Empty> : (
-                <div className="pro-list">{arb.map((a) => (
-                    <article className="pro-card" key={a.id}>
-                        <div className="pro-card__top"><span className="pro-ev">{a.profit.toFixed(2)}%</span><div><b>{a.game}</b><small className="pro-muted pro-block">{a.market} · {time(a.start)}</small></div></div>
-                        <ul className="pro-legs">{a.legs.map((l) => <li key={l.pick}><b>{l.pick}</b><span>{l.book}</span><span className="num">{toAmerican(l.price)}</span><span className="num">Stake ${l.stake.toFixed(2)}</span></li>)}</ul>
-                        <small className="pro-muted">Stakes shown for $100 total. Prices move fast; check both books before placing anything.</small>
-                    </article>
-                ))}</div>
-            )}
-            <p className="pro-note">Prices from your The Odds API key. Fair price = Pinnacle's price with its cut removed. These are estimates, not guarantees. 21+.</p>
-        </>
-    );
-}
