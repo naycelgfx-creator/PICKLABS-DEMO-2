@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DataTable, type Col } from './DataTable';
 import { fmt, DEVIG_METHODS, toDecimal, devig, evPct, kelly, arbitrage, middle, balancedStakes, type DevigMethod, type OddsFormat } from './engine/math';
-import { evScan, arbScan, middleScan, compare, bookList, countPrices, addSnapshot, pruneSnapshot, moves, evByMethod, linesFor, DEFAULT_SETTINGS, MARKET_LABEL, type OddsEvent, type ScanSettings, type EvRow, type ArbRow, type MiddleRow, type Snapshot } from './engine/scan';
+import { evScan, arbScan, middleScan, compare, bookList, countPrices, addSnapshot, pruneSnapshot, moves, evByMethod, linesFor, explainLine, type RefStatus, DEFAULT_SETTINGS, MARKET_LABEL, type OddsEvent, type ScanSettings, type EvRow, type ArbRow, type MiddleRow, type Snapshot } from './engine/scan';
 import { getKey, setKey, getBudget, setBudget, getSpent, loadSports, loadGames, loadProps, gameCost, propCost, REGIONS, PROP_MARKETS, health, onHealth, type Sport } from './engine/feed';
 import { get, put, type Saved, type LogItem } from './engine/store';
 import { scoped } from '../../lib/profile';
 import { DeviceSaves, SAVES_CHANGED } from './DeviceSaves';
+import { ImportPrices, type Snapshot as PriceSnapshot } from './ImportPrices';
+import { toCsv } from './engine/csv';
+import { filterEv, SHARP_GAMELINES, SHARP_BOOKS, type EvFilter } from './engine/presets';
 import { loadResults, hasResults, frequency, type Results } from './engine/results';
 import { usePropStats } from './usePropStats';
 import { Avatar } from './PlayerView';
@@ -57,6 +60,13 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
     const [changes, setChanges] = useState(0);
     const [saved, setSavedRaw] = useState<Saved[]>([]);
     const [log, setLog] = useState<LogItem[]>([]);
+    // Prices: live feed (own key), an imported snapshot, or none. Imported prices are never treated as live.
+    const [snap, setSnapRaw] = useState<PriceSnapshot | null>(null);
+    const [source, setSource] = useSaved<'feed' | 'import'>('source', 'feed');
+    const [showImport, setShowImport] = useState(false);
+    useEffect(() => { void get<PriceSnapshot | null>('import', null).then(setSnapRaw); }, []);
+    const setSnap = (v: PriceSnapshot | null) => { setSnapRaw(v); void put('import', v); setShowImport(false); if (v) setSource('import'); };
+    const usingImport = !!snap && (!key || source === 'import');
     const [, tick] = useState(0);
     useEffect(() => onHealth(() => tick((x) => x + 1)), []);
     useEffect(() => {
@@ -68,10 +78,10 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
     const setSaved = (s: Saved[]) => { setSavedRaw(s); void put('saved', s); };
 
     useEffect(() => { if (!key) return; loadSports(key).then(setSports).catch((e) => setErr(e.message)); }, [key]);
-    const events = useMemo(() => [...games, ...props], [games, props]);
+    const events = useMemo(() => (usingImport && snap ? snap.events : [...games, ...props]), [games, props, usingImport, snap]);
 
     const refresh = useCallback(async (force: boolean) => {
-        if (!key || !regions.length) return;
+        if (!key || !regions.length || usingImport) return;
         setErr(''); setBusy('Loading prices…');
         try {
             const loaded = [] as OddsEvent[]; let fromCache = true;
@@ -87,11 +97,13 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
         } catch (e) { setErr((e as Error).message); }
         finally { setBusy(''); }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key, sportList.join(','), regions, withProps, maxGames]);
+    }, [key, sportList.join(','), regions, withProps, maxGames, usingImport]);
     useEffect(() => { setGames([]); setProps([]); void refresh(false); }, [refresh]);
     useEffect(() => { if (!auto || !key) return; const t = setInterval(() => { if (document.visibilityState === 'visible') void refresh(true); }, auto * 60000); return () => clearInterval(t); }, [auto, key, refresh]);
 
-    const ev = useMemo(() => evScan(events, settings, at || Date.now()), [events, settings, at]);
+    // Imported prices are judged as of the newest price in the snapshot, so its own quotes aren't all called stale.
+    const asOf = usingImport && snap ? snap.observedTo : at || Date.now();
+    const ev = useMemo(() => evScan(events, settings, asOf), [events, settings, asOf]);
     const books = useMemo(() => bookList(events), [events]);
     const title = (k: string) => books.find((b) => b.key === k)?.title ?? k;
 
@@ -99,7 +111,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
     const alertCfg = useAlertCfg();
     const prevIds = useRef<Set<string>>(new Set());
     useEffect(() => {
-        if (!at) return; const now = Date.now(); const ids = new Set(ev.map((r) => r.id));
+        if (!at || usingImport) return; const now = Date.now(); const ids = new Set(ev.map((r) => r.id));
         setLog((cur) => {
             const m = new Map(cur.map((x) => [x.id, x]));
             for (const r of ev) { const x = m.get(r.id); if (x) { x.last = now; x.lastEv = r.ev; x.bestEv = Math.max(x.bestEv, r.ev); x.price = r.price; delete x.gone; } else m.set(r.id, { id: r.id, label: r.selection, event: r.event, book: r.book, start: r.start, first: now, last: now, bestEv: r.ev, lastEv: r.ev, price: r.price }); }
@@ -119,7 +131,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
                 {SCAN_TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}{t.id === 'saved' && saved.length ? <b>{saved.length}</b> : null}</button>)}
             </nav>);
     const localTool = tab === 'calc' || tab === 'saved' || tab === 'history';
-    if (!key) return (
+    if (!key && !snap) return (
         <div className="sc">
         {tabs}
         {tab === 'calc' ? <CalcTab /> :
@@ -134,6 +146,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
                 <label className="field"><span>API key</span><input type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
                 <button className="pro-btn" type="submit" disabled={!draft.trim()}>Connect</button>
             </form>
+            <ImportPrices onSave={setSnap} />
             <p className="pro-muted">A game refresh uses 3 requests per sport and region; player props use more. PickLabs stops at your request limit ({getBudget()} per session to start; change it in Settings) and never switches to a paid service.</p>
         </div>)}
         </div>
@@ -143,8 +156,19 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
     const freshness = at ? `Updated ${ago(at)} ago` : '';
     return (
         <div className="sc">
+            {usingImport && snap ? (
+                <div className="sc-snap" role="status">
+                    <p><b>Imported snapshot, not live.</b> {snap.rows} prices from {snap.name}, seen {new Date(snap.observedFrom).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{snap.observedTo !== snap.observedFrom ? ` to ${new Date(snap.observedTo).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}. Prices can have changed since. Alerts are off for imported prices.</p>
+                    <div className="sc-snap__act">
+                        {key && <button className="pro-btn ghost" onClick={() => setSource('feed')}>Use live feed instead</button>}
+                        <button className="pro-btn ghost" onClick={() => setShowImport((v) => !v)} aria-expanded={showImport}>Replace import</button>
+                        <button className="pro-btn ghost" onClick={() => setSnap(null)}>Remove imported prices</button>
+                    </div>
+                </div>
+            ) : snap ? <p className="pro-note">You also have imported prices saved. <button className="pro-link" onClick={() => setSource('import')}>Use imported prices</button></p> : null}
+            {showImport && <ImportPrices onSave={setSnap} onCancel={() => setShowImport(false)} />}
             <div className="sc-head">
-                <div className="sc-sports">
+                {!usingImport && <div className="sc-sports">
                     <button className="pro-btn ghost" aria-expanded={pickSports} onClick={() => setPickSports((v) => !v)}>Sports: {sportList.length === 1 ? (sports?.find((x) => x.key === sport)?.title ?? sport) : `${sportList.length} selected`}</button>
                     {pickSports && (
                         <div className="sc-sports__menu" role="group" aria-label="Sports">
@@ -154,24 +178,25 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
                             <small>Only sports with prices right now are listed. Each extra sport costs {gameCost(regions)} more requests per refresh.</small>
                         </div>
                     )}
-                </div>
-                <button className="pro-btn" onClick={() => void refresh(true)} disabled={!!busy}>{busy ? 'Loading…' : 'Refresh'}</button>
-                <label className="sc-sel">Auto <select value={auto} onChange={(e) => setAuto(Number(e.target.value))}><option value={0}>Off</option><option value={5}>Every 5 min</option><option value={10}>Every 10 min</option><option value={30}>Every 30 min</option></select></label>
+                </div>}
+                {!usingImport && <button className="pro-btn" onClick={() => void refresh(true)} disabled={!!busy}>{busy ? 'Loading…' : 'Refresh'}</button>}
+                {!usingImport && !snap && key && <button className="pro-btn ghost" onClick={() => setShowImport((v) => !v)} aria-expanded={showImport}>Import prices</button>}
+                {!usingImport && <label className="sc-sel">Auto <select value={auto} onChange={(e) => setAuto(Number(e.target.value))}><option value={0}>Off</option><option value={5}>Every 5 min</option><option value={10}>Every 10 min</option><option value={30}>Every 30 min</option></select></label>}
                 <button className="pro-btn ghost" aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>Settings</button>
                 <div className="pro-seg" role="group" aria-label="Row size"><button className={density === 'comfortable' ? 'on' : ''} onClick={() => setDensity('comfortable')}>Comfortable</button><button className={density === 'compact' ? 'on' : ''} onClick={() => setDensity('compact')}>Compact</button></div>
             </div>
-            <p className="pro-note sc-status" role="status">
+            {!usingImport && <p className="pro-note sc-status" role="status">
                 <span className={`sc-dot ${health.ok ? 'ok' : 'bad'}`} aria-hidden="true" />
                 {busy || (err ? err : `${freshness}${at ? ` · ${countPrices(events).toLocaleString()} prices from ${books.length} books` : ''}${health.left ? ` · ${health.left} requests left on your key` : ''}${` · ${getSpent()} of ${getBudget()} used this session`}${changes ? ` · ${changes} price changes since last refresh` : ''}`)}
                 {' '}· Next refresh costs about {cost} request{cost === 1 ? '' : 's'}{auto ? ` (every ${auto} min while this page is open)` : ''}.
-            </p>
+            </p>}
             {showSettings && <SettingsPanel cfg={cfg} setCfg={setCfg} books={books} regions={regions} setRegions={setRegions} withProps={withProps} setWithProps={setWithProps} maxGames={maxGames} setMaxGames={setMaxGames} sport={sport} fmtOdds={fmtOdds} setFmtOdds={setFmtOdds} onRemoveKey={() => { setKey(''); setK(''); }} />}
             {tabs}
             {err && !events.length && !localTool ? <Empty>{err}</Empty> : !at && busy && !localTool ? <Loading text={busy} /> : (
                 <>
-                    {tab === 'ev' && <EvTab books={books} setSportList={setSportList} rows={ev} events={events} settings={settings} f={fmtOdds} density={density} saved={saved} setSaved={setSaved} hist={hist} setCfg={setCfg} cfg={cfg} title={title} />}
-                    {tab === 'arb' && <ArbTab events={events} settings={settings} f={fmtOdds} density={density} saved={saved} setSaved={setSaved} />}
-                    {tab === 'mid' && <MidTab events={events} settings={settings} f={fmtOdds} density={density} sport={sport} saved={saved} setSaved={setSaved} />}
+                    {tab === 'ev' && <EvTab asOf={asOf} snapshot={usingImport} books={books} setSportList={setSportList} rows={ev} events={events} settings={settings} f={fmtOdds} density={density} saved={saved} setSaved={setSaved} hist={hist} setCfg={setCfg} cfg={cfg} title={title} />}
+                    {tab === 'arb' && <ArbTab asOf={asOf} events={events} settings={settings} f={fmtOdds} density={density} saved={saved} setSaved={setSaved} />}
+                    {tab === 'mid' && <MidTab asOf={asOf} events={events} settings={settings} f={fmtOdds} density={density} sport={sport} saved={saved} setSaved={setSaved} />}
                     {tab === 'moves' && <MovesTab hist={hist} events={events} f={fmtOdds} density={density} />}
                     {tab === 'compare' && <CompareTab events={events} f={fmtOdds} density={density} books={books} />}
                     {tab === 'saved' && <SavedTab saved={saved} setSaved={setSaved} f={fmtOdds} density={density} />}
@@ -243,7 +268,7 @@ function SettingsPanel({ cfg, setCfg, books, regions, setRegions, withProps, set
 
 /* ---------- Positive EV ---------- */
 type Cfg = Omit<ScanSettings, 'myBooks'> & { myBooks: string[] | null };
-function EvTab({ books, setSportList, rows, events, settings, f, density, saved, setSaved, hist, cfg, setCfg, title }: { books: { key: string; title: string }[]; setSportList: (s: string[]) => void; rows: EvRow[]; events: OddsEvent[]; settings: ScanSettings; f: OddsFormat | 'percent'; density: 'compact' | 'comfortable'; saved: Saved[]; setSaved: (s: Saved[]) => void; hist: Snapshot; cfg: Cfg; setCfg: (p: Partial<Cfg>) => void; title: (k: string) => string }) {
+function EvTab({ asOf, snapshot, books, setSportList, rows, events, settings, f, density, saved, setSaved, hist, cfg, setCfg, title }: { asOf: number; snapshot: boolean; books: { key: string; title: string }[]; setSportList: (s: string[]) => void; rows: EvRow[]; events: OddsEvent[]; settings: ScanSettings; f: OddsFormat | 'percent'; density: 'compact' | 'comfortable'; saved: Saved[]; setSaved: (s: Saved[]) => void; hist: Snapshot; cfg: Cfg; setCfg: (p: Partial<Cfg>) => void; title: (k: string) => string }) {
     const [q, setQ] = useSaved('ev_q', '');
     const [market, setMarket] = useSaved('ev_mkt', 'all');
     const [minEv, setMinEv] = useSaved('ev_min', 1);
@@ -264,20 +289,13 @@ function EvTab({ books, setSportList, rows, events, settings, f, density, saved,
     const [sel, setSel] = useState<EvRow | null>(null);
     const now = Date.now(); const savedIds = new Set(saved.map((s) => s.id));
     const markets = [...new Set(rows.map((r) => r.marketKey))];
-    const shown = rows.filter((r) => {
-        const am = r.price >= 2 ? (r.price - 1) * 100 : -100 / (r.price - 1); const live = Date.parse(r.start) <= now;
-        const fam = r.fairOdds >= 2 ? (r.fairOdds - 1) * 100 : -100 / (r.fairOdds - 1); const prop = !!r.player;
-        if (maxVig && r.vig > maxVig) return false; if (maxVar && r.variation > maxVar) return false; if (fam < fairLo || fam > fairHi) return false; if (betType !== 'all' && (betType === 'props') !== prop) return false;
-        if (when === 'next24' && (live || Date.parse(r.start) - now > 24 * 3600e3)) return false;
-        return r.ev >= minEv && (market === 'all' || r.marketKey === market) && am >= oddsLo && am <= oddsHi && (!q || `${r.selection} ${r.event} ${r.book}`.toLowerCase().includes(q.toLowerCase()))
-            && (when === 'all' || when === 'next24' || (when === 'pre' && !live) || (when === 'live' && live) || (when === 'soon' && !live && Date.parse(r.start) - now < 3 * 3600e3)) && (!maxAge || r.ageMin <= maxAge) && (qual === 'all' || r.quality === qual || (qual === 'fair' && r.quality === 'good')) && (!favs || savedIds.has(r.id));
-    });
+    const shown = filterEv(rows, { q, market, minEv, oddsLo, oddsHi, when: when as EvFilter['when'], maxAge, qual: qual as EvFilter['qual'], kx, maxVig, maxVar, fairLo, fairHi, betType: betType as EvFilter['betType'] }, now, favs ? savedIds : undefined);
     const stats = usePropStats(shown);
     const P = (v: number | null | undefined) => (v == null ? <span className="pro-muted">—</span> : <span className={v >= 0.6 ? 'hi' : v <= 0.4 ? 'lo' : ''}>{Math.round(v * 100)}%</span>);
     const cur = { q, market, minEv, oddsLo, oddsHi, when, maxAge, qual, kx, maxVig, maxVar, fairLo, fairHi, betType };
     const apply = (v: Record<string, unknown>) => { setQ(String(v.q ?? '')); setMarket(String(v.market ?? 'all')); setMinEv(Number(v.minEv ?? 1)); setOddsLo(Number(v.oddsLo ?? -1000)); setOddsHi(Number(v.oddsHi ?? 1000)); setWhen(String(v.when ?? 'all')); setMaxAge(Number(v.maxAge ?? 0)); setQual(String(v.qual ?? 'all')); setKx(Number(v.kx ?? 0.5)); setMaxVig(Number(v.maxVig ?? 0)); setMaxVar(Number(v.maxVar ?? 0)); setFairLo(Number(v.fairLo ?? -10000)); setFairHi(Number(v.fairHi ?? 10000)); setBetType(String(v.betType ?? 'all')); };
-    const sharp = () => { apply({ minEv: 1, maxVig: 8, maxVar: 3, fairLo: -300, fairHi: 200, betType: 'games', when: 'next24', kx: 0.5, market: 'all', q: '', oddsLo: -10000, oddsHi: 10000 }); setCfg({ fair: 'consensus', method: 'average', weights: { ps3838: 50, circa: 50, bookmaker: 50 }, required: [], minFairBooks: 1 }); setSportList(['baseball_mlb', 'americanfootball_nfl', 'basketball_nba', 'icehockey_nhl']); };
-    const presetBooks = ['ps3838', 'circa', 'bookmaker'].map((k) => ({ k, name: ({ ps3838: 'PS3838', circa: 'Circa', bookmaker: 'BookMaker' } as Record<string, string>)[k], here: books.some((b) => b.key === k) }));
+    const sharp = () => { apply({ ...SHARP_GAMELINES.filter }); setCfg({ ...SHARP_GAMELINES.settings }); setSportList([...(SHARP_GAMELINES.sports ?? [])]); };
+    const presetBooks = SHARP_BOOKS.map((b) => ({ k: b.key, name: b.name, here: books.some((x) => x.key === b.key) }));
     const isSharp = cfg.weights.ps3838 === 50 && cfg.weights.circa === 50 && cfg.weights.bookmaker === 50;
     const toggleSave = (r: EvRow) => setSaved(savedIds.has(r.id) ? saved.filter((s) => s.id !== r.id) : [...saved, { id: r.id, kind: 'ev', label: r.selection, sub: `${r.event} · ${r.book}`, savedAt: Date.now(), start: r.start, price: r.price, fairProb: r.fairProb, ev: r.ev, bookKey: r.bookKey }]);
     const cols: Col<EvRow>[] = [
@@ -286,7 +304,7 @@ function EvTab({ books, setSportList, rows, events, settings, f, density, saved,
         { id: 'sel', label: 'Selection', width: 240, sort: (r) => r.selection, render: (r) => <div className="sc-who">{r.player ? <Avatar src={stats[r.id]?.headshot} jersey={stats[r.id]?.jersey} color={stats[r.id]?.color} size={34} /> : null}<div className="sc-cell"><b>{r.selection}</b><small>{r.event}</small></div></div> },
         { id: 'sport', label: 'League', hide: true, sort: (r) => r.sport, render: (r) => r.sport },
         { id: 'market', label: 'Market', sort: (r) => r.market, render: (r) => r.market },
-        { id: 'start', label: 'Starts', sort: (r) => r.start, render: (r) => (Date.parse(r.start) <= now ? <span className="pro-live">Live</span> : time(r.start)) },
+        { id: 'start', label: 'Starts', sort: (r) => r.start, render: (r) => (Date.parse(r.start) <= now ? (snapshot ? <span className="pro-muted">Started</span> : <span className="pro-live">Live</span>) : time(r.start)) },
         { id: 'book', label: 'Sportsbook', sort: (r) => r.book, render: (r) => r.book },
         { id: 'odds', label: 'Odds', num: true, sort: (r) => r.price, render: (r) => <b className="sc-odds">{fmt(r.price, f)}</b> },
         { id: 'fair', label: 'Fair odds', num: true, sort: (r) => r.fairOdds, render: (r) => fmt(r.fairOdds, f) },
@@ -330,6 +348,11 @@ function EvTab({ books, setSportList, rows, events, settings, f, density, saved,
                 <button className={`pro-btn${isSharp ? '' : ' ghost'}`} onClick={sharp} title="Average cut removal; PS3838, Circa and BookMaker at 50 each; EV 1%+; cut under 8%; variation under 3 pts; fair odds −300 to +200; game lines; next 24 hours; MLB, NFL, NBA, NHL; half Kelly">Sharp Gamelines</button>
                 {presets.map((p) => <span key={p.name} className="sc-chip"><button onClick={() => apply(p.v)}>{p.name}</button><button aria-label={`Delete preset ${p.name}`} onClick={() => setPresets(presets.filter((x) => x.name !== p.name))}>×</button></span>)}
                 <button className="pro-btn ghost" onClick={() => setPresets([...presets.filter((p) => p.name !== `Preset ${presets.length + 1}`), { name: `EV ${minEv}%+${market !== 'all' ? ` · ${MARKET_LABEL[market] ?? market}` : ''}${q ? ` · ${q}` : ''}`, v: cur }])}>Save these filters</button>
+                <button className="pro-btn ghost" disabled={!shown.length} onClick={() => {
+                    const csv = toCsv(['event', 'start_utc', 'market', 'selection', 'book', 'decimal_odds', 'fair_decimal', 'fair_probability', 'ev_percent', 'kelly_fraction', 'reference_books', 'price_seen_utc', 'source'],
+                        shown.map((r) => [r.event, r.start, r.market, r.selection, r.book, r.price.toFixed(3), r.fairOdds.toFixed(3), r.fairProb.toFixed(4), r.ev.toFixed(2), (r.kelly * kx).toFixed(4), r.fairBooks.map(title).join(' + '), r.updated ? new Date(r.updated).toISOString() : '', snapshot ? 'imported snapshot' : 'live feed']));
+                    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); const a = document.createElement('a'); a.href = url; a.download = `picklabs-positive-ev-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }}>Export CSV</button>
                 <span className="pro-muted">Fair price: {cfg.fair === 'consensus' ? `weighted average of ${Object.entries(cfg.weights).filter(([, w]) => w > 0).map(([k]) => title(k)).join(', ') || 'no books (set weights in Settings)'}` : title(cfg.fair)} · {DEVIG_METHODS.find((m) => m.id === cfg.method)?.label}</span>
             </div>
             {isSharp && cfg.fair === 'consensus' && (
@@ -339,7 +362,7 @@ function EvTab({ books, setSportList, rows, events, settings, f, density, saved,
             <div className={`sc-split${sel ? ' has-detail' : ''}`}>
                 {phone ? <EvCards rows={shown} stats={stats} f={f} onOpen={setSel} savedIds={savedIds} toggleSave={toggleSave} kx={kx} bank={bank} /> : <DataTable id="ev" rows={shown} cols={cols} rowKey={(r) => r.id} onRow={setSel} density={density} initialSort={['ev', 'desc']} selected={sel?.id}
                     empty={rows.length ? 'Nothing matches these filters. Try a lower minimum EV.' : cfg.fair === 'consensus' && !Object.values(cfg.weights).some((w) => w > 0) ? 'Pick at least one book for the fair price in Settings.' : 'No +EV prices right now with these settings.'} />}
-                {sel && <EvDetail r={sel} events={events} settings={settings} f={f} hist={hist} onClose={() => setSel(null)} cfg={cfg} setCfg={setCfg} title={title} kx={kx} bank={bank} />}
+                {sel && <EvDetail asOf={asOf} r={sel} events={events} settings={settings} f={f} hist={hist} onClose={() => setSel(null)} cfg={cfg} setCfg={setCfg} title={title} kx={kx} bank={bank} />}
             </div>
         </>
     );
@@ -367,12 +390,14 @@ function EvCards({ rows, stats, f, onOpen, savedIds, toggleSave, kx, bank }: { r
         </div>
     );
 }
-function EvDetail({ r, events, settings, f, hist, onClose, cfg, setCfg, title, kx, bank }: { r: EvRow; events: OddsEvent[]; settings: ScanSettings; f: OddsFormat | 'percent'; hist: Snapshot; onClose: () => void; cfg: Cfg; setCfg: (p: Partial<Cfg>) => void; title: (k: string) => string; kx: number; bank: number }) {
-    const e = events.find((x) => x.id === r.eventId); const l = e ? linesFor(e, r, Date.now(), settings.staleMin) : null;
+const REF_LABEL: Record<RefStatus, string> = { used: '✓ Used', target: 'Your book', stale: '⏱ Too old', incomplete: '◐ One side only', zero: '○ Not chosen', 'not-source': '○ Not the source', failed: '⚠ Could not use' };
+function EvDetail({ asOf, r, events, settings, f, hist, onClose, cfg, setCfg, title, kx, bank }: { asOf: number; r: EvRow; events: OddsEvent[]; settings: ScanSettings; f: OddsFormat | 'percent'; hist: Snapshot; onClose: () => void; cfg: Cfg; setCfg: (p: Partial<Cfg>) => void; title: (k: string) => string; kx: number; bank: number }) {
+    const e = events.find((x) => x.id === r.eventId); const l = e ? linesFor(e, r, asOf, settings.staleMin) : null;
     const idx = l ? l.outcomes.findIndex((o) => o.name === r.side && (o.description ?? '') === (r.player ?? '')) : -1;
     const weights = settings.fair === 'consensus' ? settings.weights : { [settings.fair]: 1 };
     const methods = l && idx >= 0 ? evByMethod(l.lines.filter((x) => (weights[x.book] ?? 0) > 0), idx, r.price, weights, r.bookKey) : [];
     const pts = Object.entries(hist).find(([k]) => k === `${r.eventId}|${r.marketKey}|${r.player ?? ''}|${r.side}|${r.point ?? ''}|${r.bookKey}`)?.[1] ?? [];
+    const x = e ? explainLine(e, r, settings, asOf) : null;
     return (
         <aside className="sc-detail" aria-label="Opportunity detail">
             <header><div><b>{r.selection}</b><small>{r.event} · {time(r.start)}</small></div><button className="pro-sheet__x" onClick={onClose} aria-label="Close detail">×</button></header>
@@ -380,16 +405,26 @@ function EvDetail({ r, events, settings, f, hist, onClose, cfg, setCfg, title, k
             <h4>Edge by method</h4>
             <table className="sc-mini"><thead><tr><th>Method</th><th className="num">EV</th><th className="num">Fair</th><th className="num">Kelly {kx}×</th></tr></thead>
                 <tbody>{methods.map((m) => <tr key={m.method} className={m.method === settings.method ? 'on' : ''}><td>{DEVIG_METHODS.find((x) => x.id === m.method)?.label}</td><td className="num">{m.ev == null ? '—' : pct(m.ev)}</td><td className="num">{m.fair == null ? '—' : fmt(m.fair, f)}</td><td className="num">{m.kelly == null ? '—' : pct(m.kelly * kx * 100)}</td></tr>)}</tbody></table>
-            <h4>Every book on this line</h4>
-            {l ? (
-                <table className="sc-mini"><thead><tr><th>{cfg.fair === 'consensus' ? 'Use' : ''}</th><th>Book</th>{l.outcomes.map((o) => <th key={o.name} className="num">{o.name}{o.point != null ? ` ${o.point}` : ''}</th>)}<th className="num">Cut</th></tr></thead>
-                    <tbody>{l.lines.map((x) => (
-                        <tr key={x.book} className={x.book === r.bookKey ? 'on' : ''}>
-                            <td>{cfg.fair === 'consensus' && x.book !== r.bookKey ? <input type="checkbox" aria-label={`Use ${title(x.book)} for the fair price`} checked={(cfg.weights[x.book] ?? 0) > 0} onChange={(ev) => setCfg({ weights: { ...cfg.weights, [x.book]: ev.target.checked ? 50 : 0 } })} /> : null}</td>
-                            <td>{title(x.book)}</td>{x.prices.map((p, i) => <td key={i} className="num">{fmt(p, f)}</td>)}<td className="num">{pct((x.prices.reduce((s, d) => s + 1 / d, 0) - 1) * 100, 1)}</td>
-                        </tr>
-                    ))}</tbody></table>
-            ) : <p className="pro-muted">This line is no longer listed.</p>}
+            <h4>How the fair price was made</h4>
+            {!x ? <p className="pro-muted">This line is no longer listed.</p> : (<>
+                <p className="pro-muted">{settings.fair === 'consensus' ? `Weighted average of the reference books below, cut removed with ${DEVIG_METHODS.find((m) => m.id === settings.method)?.label ?? settings.method}. ` : `Fair price from ${title(settings.fair)} only, cut removed with ${DEVIG_METHODS.find((m) => m.id === settings.method)?.label ?? settings.method}. `}
+                    {x.eligible} reference book{x.eligible === 1 ? '' : 's'} used. {x.eligible < 2 ? 'Disagreement between books: unavailable with one reference.' : `Disagreement (largest minus smallest fair probability for this side): ${r.variation.toFixed(1)} points.`}</p>
+                {x.problem && <p className="sc-warn" role="alert">{x.problem} {cfg.fair === 'consensus' ? 'Tick a book below to use it as a reference.' : ''}</p>}
+                <div className="sc-mini-wrap"><table className="sc-mini sc-refs"><caption className="sr-only">Every book that lists this line, and whether it was used</caption>
+                    <thead><tr>{cfg.fair === 'consensus' && <th scope="col">Use</th>}<th scope="col">Book</th>{x.labels.map((lb) => <th key={lb} scope="col" className="num">{lb}</th>)}<th scope="col" className="num">Share</th><th scope="col" className="num">Fair {x.labels[Math.max(0, x.sides.findIndex((k) => k.endsWith(`|${r.side}|${r.point ?? ''}`)))]}</th><th scope="col">Seen</th><th scope="col">Status</th></tr></thead>
+                    <tbody>{x.entries.map((b) => {
+                        const i = Math.max(0, x.sides.findIndex((k) => k.endsWith(`|${r.side}|${r.point ?? ''}`)));
+                        return (
+                        <tr key={b.book} className={b.book === r.bookKey ? 'on' : ''}>
+                            {cfg.fair === 'consensus' && <td>{b.book !== r.bookKey ? <input type="checkbox" aria-label={`Use ${b.title} as a reference book`} checked={(cfg.weights[b.book] ?? 0) > 0} onChange={(ev) => setCfg({ weights: { ...cfg.weights, [b.book]: ev.target.checked ? 50 : 0 } })} /> : null}</td>}
+                            <td>{b.title}{b.commission ? <small> · {pct(b.commission * 100, 1)} fee</small> : null}</td>
+                            {b.prices.map((p, j) => <td key={j} className="num">{p == null ? '—' : fmt(p, f)}</td>)}
+                            <td className="num">{b.status === 'used' ? pct(b.effective * 100, 1) : '—'}</td>
+                            <td className="num">{b.probs ? pct(b.probs[i] * 100, 1) : '—'}</td>
+                            <td>{b.updated ? <time dateTime={new Date(b.updated).toISOString()}>{ago(b.updated)} ago</time> : '—'}</td>
+                            <td><span className={`sc-ref sc-ref--${b.status}`}>{REF_LABEL[b.status]}</span><small className="sc-ref__why">{b.reason}</small></td>
+                        </tr>); })}</tbody></table></div>
+            </>)}
             <h4>Price at {r.book}</h4>
             {pts.length > 1 ? <Spark pts={pts} f={f} /> : <p className="pro-muted">No change since PickLabs started watching this price.</p>}
             <p className="pro-muted">Data quality: <b className={`sc-q ${r.quality}`}>{r.quality}</b> — {r.fairBooks.length} book{r.fairBooks.length === 1 ? '' : 's'} in the fair price, price {Math.round(r.ageMin)} min old, average cut {pct(r.vig, 1)}.</p>
@@ -409,13 +444,13 @@ function Spark({ pts, f }: { pts: [number, number][]; f: OddsFormat | 'percent' 
 }
 
 /* ---------- Arbitrage ---------- */
-function ArbTab({ events, settings, f, density, saved, setSaved }: { events: OddsEvent[]; settings: ScanSettings; f: OddsFormat | 'percent'; density: 'compact' | 'comfortable'; saved: Saved[]; setSaved: (s: Saved[]) => void }) {
+function ArbTab({ asOf, events, settings, f, density, saved, setSaved }: { asOf: number; events: OddsEvent[]; settings: ScanSettings; f: OddsFormat | 'percent'; density: 'compact' | 'comfortable'; saved: Saved[]; setSaved: (s: Saved[]) => void }) {
     const [total, setTotal] = useSaved('arb_total', 100);
     const [round, setRound] = useSaved('arb_round', 1);
     const [minP, setMinP] = useSaved('arb_min', 0);
     const [limit, setLimit] = useSaved('arb_limit', 0);
     const [market, setMarket] = useSaved('arb_mkt', 'all');
-    const rows = useMemo(() => arbScan(events, settings, total, round), [events, settings, total, round]);
+    const rows = useMemo(() => arbScan(events, settings, total, round, asOf), [events, settings, total, round, asOf]);
     const savedIds = new Set(saved.map((s) => s.id));
     const shown = rows.filter((r) => r.profitPct >= minP && (market === 'all' || r.marketKey === market) && (!limit || r.legs.every((l) => l.stake <= limit)));
     const cols: Col<ArbRow>[] = [
@@ -444,7 +479,7 @@ function ArbTab({ events, settings, f, density, saved, setSaved }: { events: Odd
 }
 
 /* ---------- Middles ---------- */
-function MidTab({ events, settings, f, density, sport, saved, setSaved }: { events: OddsEvent[]; settings: ScanSettings; f: OddsFormat | 'percent'; density: 'compact' | 'comfortable'; sport: string; saved: Saved[]; setSaved: (s: Saved[]) => void }) {
+function MidTab({ asOf, events, settings, f, density, sport, saved, setSaved }: { asOf: number; events: OddsEvent[]; settings: ScanSettings; f: OddsFormat | 'percent'; density: 'compact' | 'comfortable'; sport: string; saved: Saved[]; setSaved: (s: Saved[]) => void }) {
     const [total, setTotal] = useSaved('mid_total', 200);
     const [minGap, setMinGap] = useSaved('mid_gap', 0.5);
     const [maxLoss, setMaxLoss] = useSaved('mid_loss', 0);
@@ -452,7 +487,7 @@ function MidTab({ events, settings, f, density, sport, saved, setSaved }: { even
     const [resErr, setResErr] = useState('');
     const [sel, setSel] = useState<MiddleRow | null>(null);
     useEffect(() => { setRes(null); setResErr(''); if (hasResults(sport)) loadResults(sport).then(setRes).catch((e) => setResErr(e.message)); }, [sport]);
-    const rows = useMemo(() => middleScan(events, settings, total), [events, settings, total]);
+    const rows = useMemo(() => middleScan(events, settings, total, asOf), [events, settings, total, asOf]);
     const shown = rows.filter((r) => r.gap >= minGap && (!maxLoss || -r.maxLoss <= maxLoss));
     const savedIds = new Set(saved.map((s) => s.id));
     const freq = (r: MiddleRow) => (res && res.games && r.window && !r.player ? frequency(res, r.variable, r.window[0], r.window[1]) : null);

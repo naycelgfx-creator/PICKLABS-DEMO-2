@@ -134,6 +134,43 @@ export function linesFor(e: OddsEvent, row: { marketKey: string; player?: string
     return { sides, outcomes: sides.map((k) => g.sides.get(k)!), lines: groupLines(e, g.mk, g.gk, sides, now, staleMin) };
 }
 
+/* ---------- Why each book was used or left out of a fair price ---------- */
+export type RefStatus = 'used' | 'target' | 'stale' | 'incomplete' | 'zero' | 'not-source' | 'failed';
+export interface RefEntry { book: string; title: string; status: RefStatus; reason: string; prices: (number | null)[]; updated: number; ageMin: number | null; weight: number; effective: number; probs: number[] | null; commission: number }
+export interface Explanation { sides: string[]; labels: string[]; entries: RefEntry[]; eligible: number; missingRequired: string[]; fair: number[] | null; problem: string | null }
+/** Every book that lists this market, with whether it went into the fair price and why not. Nothing is substituted. */
+export function explainLine(e: OddsEvent, row: { marketKey: string; player?: string; point?: number; side: string; bookKey: string }, s: ScanSettings, now = Date.now()): Explanation | null {
+    const g = groups(e).find((x) => x.mk === row.marketKey && [...x.sides.values()].some((o) => o.name === row.side && (o.description ?? '') === (row.player ?? '') && o.point === row.point));
+    if (!g) return null;
+    const sides = [...g.sides.keys()].sort(); const labels = sides.map((k) => { const o = g.sides.get(k)!; return `${o.name}${o.point != null ? ` ${o.point > 0 && g.mk === 'spreads' ? '+' : ''}${o.point}` : ''}`; });
+    const usable = groupLines(e, g.mk, g.gk, sides, now, s.staleMin);
+    const chosen = s.fair === 'consensus' ? usable.filter((l) => (s.weights[l.book] ?? 0) > 0) : usable.filter((l) => l.book === s.fair);
+    const w = s.fair === 'consensus' ? s.weights : { [s.fair]: 1 };
+    const c = consensus(chosen, s.method, w, row.bookKey, s.fair === 'consensus' ? (s.required ?? []) : []);
+    const present = new Set(chosen.map((l) => l.book));
+    const missingRequired = (s.fair === 'consensus' ? s.required ?? [] : []).filter((b) => b !== row.bookKey && !present.has(b));
+    const entries: RefEntry[] = [];
+    for (const b of e.bookmakers) {
+        const m = b.markets.find((x) => x.key === g.mk); if (!m) continue;
+        const prices = sides.map((k) => m.outcomes.find((o) => sideKey(o) === k)?.price ?? null);
+        if (prices.every((p) => p == null)) continue;
+        const t = updatedAt(b, m); const ageMin = t ? (now - t) / 60000 : null; const weight = w[b.key] ?? 0;
+        const base = { book: b.key, title: b.title, prices, updated: t, ageMin, weight, effective: c?.weights[b.key] ?? 0, probs: c?.perBook[b.key] ?? null, commission: s.commission[b.key] ?? 0 };
+        let status: RefStatus; let reason: string;
+        if (b.key === row.bookKey) { status = 'target'; reason = 'This is the book you would bet at, so it is never part of its own fair price.'; }
+        else if (prices.some((p) => p == null)) { status = 'incomplete'; reason = 'Only one side is listed here, so the cut can\'t be removed.'; }
+        else if (isStale(b, m, now, s.staleMin)) { status = 'stale'; reason = ageMin == null ? 'No update time, so its age is unknown.' : `Price is ${Math.round(ageMin)} min old; your limit is ${s.staleMin} min.`; }
+        else if (s.fair !== 'consensus' && b.key !== s.fair) { status = 'not-source'; reason = 'Your fair price uses one book only, and this is not it.'; }
+        else if (!(weight > 0)) { status = 'zero'; reason = 'Weight 0: not chosen as a reference book.'; }
+        else if (!c || !c.books.includes(b.key)) { status = 'failed'; reason = 'The cut-removal method could not produce probabilities from these prices.'; }
+        else { status = 'used'; reason = `Weight ${weight}, ${(base.effective * 100).toFixed(1)}% of the fair price.`; }
+        entries.push({ ...base, status, reason });
+    }
+    const eligible = entries.filter((x) => x.status === 'used').length;
+    const problem = missingRequired.length ? `A required book has no usable price: ${missingRequired.join(', ')}.` : !c ? (eligible === 0 ? 'No reference book has a usable price for this line, so there is no fair price.' : 'The fair price could not be calculated.') : eligible < s.minFairBooks ? `Only ${eligible} reference book; you asked for at least ${s.minFairBooks}.` : null;
+    return { sides, labels, entries, eligible, missingRequired, fair: c ? c.probs : null, problem };
+}
+
 /* ---------- Arbitrage ---------- */
 export interface ArbRow { id: string; eventId: string; sport: string; event: string; start: string; marketKey: string; market: string; legs: { selection: string; book: string; bookKey: string; price: number; stake: number; updated: number }[]; sum: number; profitPct: number; minProfit: number; total: number; rules: string[]; oldestMin: number }
 export function arbScan(events: OddsEvent[], s: ScanSettings, total: number, round: number, now = Date.now()): ArbRow[] {

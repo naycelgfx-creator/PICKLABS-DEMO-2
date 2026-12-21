@@ -448,3 +448,35 @@
 .dev-saves > .pro-note { flex-basis: 100%; }
 .sc-budget small { display: block; margin-top: 4px; color: #a7adb8; }
 .pro-side__foot .pro-guest button { justify-content: center; min-height: 44px; border: 1px solid rgba(255,255,255,.16); color: var(--tx); }
+
+/* Fair-price explanation */
+.sc-mini-wrap { overflow-x: auto; margin: 0 -4px; }
+.sc-refs td { vertical-align: top; }
+.sc-refs small { color: #a7adb8; }
+.sc-ref { display: inline-block; font-weight: 700; font-size: 12px; white-space: nowrap; }
+.sc-ref--used { color: #a3fe00; }
+.sc-ref--target { color: #c4b5fd; }
+.sc-ref--stale { color: #facc15; }
+.sc-ref--incomplete, .sc-ref--failed { color: #fb923c; }
+.sc-ref--zero, .sc-ref--not-source { color: #a7adb8; }
+.sc-ref__why { display: block; max-width: 30ch; margin-top: 2px; font-size: 12px; line-height: 1.35; }
+.sc-warn { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(250,204,21,.35); background: rgba(250,204,21,.08); color: #fde68a; font-size: 13px; }
+
+/* Imported prices */
+.sc-snap { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 12px 16px; margin-bottom: 12px; border-radius: 12px; border: 1px solid rgba(250,204,21,.35); background: rgba(250,204,21,.06); }
+.sc-snap p { margin: 0; max-width: 70ch; font-size: 14px; line-height: 1.45; color: #e5e7eb; }
+.sc-snap b { color: #fde68a; }
+.sc-snap__act { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-snap__act .pro-btn, .imp .pro-btn { min-height: 44px; }
+.pro-link { background: none; border: 0; padding: 0; color: #c4b5fd; text-decoration: underline; cursor: pointer; font: inherit; }
+.imp { display: grid; gap: 12px; margin: 16px 0; padding: 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; text-align: left; }
+.imp h3 { margin: 0 0 4px; font-size: 16px; }
+.imp__head p { margin: 0; max-width: 70ch; }
+.imp__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.imp__type { display: grid; gap: 8px; }
+.imp textarea { width: 100%; min-height: 140px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #e5e7eb; background: #0b0f14; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 8px; box-sizing: border-box; }
+.imp__help summary { cursor: pointer; color: #c4b5fd; min-height: 44px; display: flex; align-items: center; }
+.imp__help ul { margin: 0; padding-left: 18px; color: #a7adb8; font-size: 13px; line-height: 1.5; }
+.imp__res { display: grid; gap: 8px; }
+.imp__res p { margin: 0; }
+.sc-detail .pro-sheet__x { min-width: 44px; min-height: 44px; }
