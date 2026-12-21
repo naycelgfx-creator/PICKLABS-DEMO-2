@@ -430,19 +430,21 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
     const [err, setErr] = useState('');
     useEffect(() => { let live = true; setAll(null); setErr(''); bothSeasons(lg, p.id).then((g) => live && setAll(g)).catch((e) => live && setErr((e as Error).message)); return () => { live = false; }; }, [lg, p.id]);
     const [season, setSeason] = useState<Season>('this');
-    const [ftab, setFtab] = useState<'basic' | 'splits' | 'opp' | 'stats' | 'mates'>('basic');
+    const [ftab, setFtab] = useState<'sug' | 'opp' | 'splits' | 'stats'>('sug');
+    const [fq, setFq] = useState('');
+    const [nearDvp, setNearDvp] = useState(false);
+    const [nearOppD, setNearOppD] = useState(false);
     const [result, setResult] = useState<'any' | 'W' | 'L'>('any');
     const [rest, setRest] = useState<'any' | 'b2b' | '1' | '2'>('any');
     const [oppTier, setOppTier] = useState<'any' | 'top' | 'bottom'>('any');
     const [maxMin, setMaxMin] = useState(0);
     const [minFga, setMinFga] = useState(0);
-    const [customN, setCustomN] = useState('');
     const [n, setN] = useState<number | 0>(20);
     const [venue, setVenue] = useState<Venue>('all');
     const [h2h, setH2h] = useState(false);
     const [minMin, setMinMin] = useState(0);
     const [mates, setMates] = useState<Record<string, 'with' | 'without'>>({});
-    const [showFilters, setShowFilters] = useState(true);
+    const [showFilters, setShowFilters] = useState(() => window.innerWidth > 1180);
     const mateList = useMemo(() => (data.players ?? []).filter((x) => x.teamId === p.teamId && x.id !== p.id && (data.logs[x.id] ?? []).some((g) => g.season === 'this')), [data.players, data.logs, p]);
     const playedIn = useMemo(() => new Map(mateList.map((m) => [m.id, new Set((data.logs[m.id] ?? []).filter((g) => (g.s.minutes ?? 1) > 0).map((g) => g.id))])), [mateList, data.logs]);
     const bl = data.book?.lines.get(`${normName(p.name)}|${stat}`);
@@ -467,10 +469,19 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
             const third = data.def.size / 3;
             gs = gs.filter((g) => { const r = data.def.get(g.opp)?.rank; return r !== undefined && (oppTier === 'top' ? r <= third : r > data.def.size - third); });
         }
+        if (nearOppD && data.def.size) {
+            // Opponents ranked within 5 places of tonight's opponent by points allowed a game.
+            const r0 = data.def.get(p.opp.abbr)?.rank;
+            if (r0 !== undefined) gs = gs.filter((g) => { const r = data.def.get(g.opp)?.rank; return r !== undefined && Math.abs(r - r0) <= 5; });
+        }
+        if (nearDvp && data.dp) {
+            const r0 = defVsPos(data.dp, d, p.opp.abbr, p.pos)?.rank;
+            if (r0 !== undefined) gs = gs.filter((g) => { const r = defVsPos(data.dp ?? null, d, g.opp, p.pos)?.rank; return r !== undefined && Math.abs(r - r0) <= 5; });
+        }
         for (const [id, want] of Object.entries(mates)) { const s = playedIn.get(id); if (s) gs = gs.filter((g) => s.has(g.id) === (want === 'with')); }
         const xs = series(gs, d);
         return n ? xs.slice(-n) : xs;
-    }, [all, season, anyMate, venue, h2h, minMin, maxMin, minFga, result, rest, oppTier, data.def, mates, playedIn, d, n, p.opp.abbr, lg.id]);
+    }, [all, season, anyMate, venue, h2h, minMin, maxMin, minFga, result, rest, oppTier, nearOppD, nearDvp, data.def, data.dp, mates, playedIn, d, n, p.opp.abbr, p.pos, lg.id]);
     const vals = filtered.map((x) => x.v);
     const h = L == null ? null : hits(vals, L);
     const oppd = data.def.get(p.opp.abbr);
@@ -479,6 +490,34 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
     const avail = defs.filter((x) => series((all ?? []).filter((g) => g.season === 'this'), x).some((y) => y.v > 0));
     const avgRow = (lg.id === 'nba' ? [...avail.slice(0, 4), { id: 'min', label: 'MIN', long: 'Minutes', calc: (s: Record<string, number>) => s.minutes }, { id: 'fga', label: 'FGA', long: 'Shots', calc: (s: Record<string, number>) => s.fieldGoalsAttempted }] as StatDef[] : avail.slice(0, 6));
     const gamesIn = filtered.map((x) => x.g);
+    const activeCount = [h2h, venue !== 'all', result !== 'any', rest !== 'any', oppTier !== 'any', nearOppD, nearDvp, minMin > 0, maxMin > 0, minFga > 0].filter(Boolean).length + Object.keys(mates).length;
+    const clearAll = () => { setResult('any'); setRest('any'); setOppTier('any'); setMinMin(0); setMaxMin(0); setMinFga(0); setH2h(false); setVenue('all'); setMates({}); setNearOppD(false); setNearDvp(false); };
+    // Season chips labeled like 25/26 from the dates in his log (a season starts in August or later).
+    const seasonLabel = (which: 'this' | 'last') => { const g = (all ?? []).find((x) => x.season === which); if (!g) return null; const dt = new Date(g.date); const y = dt.getUTCMonth() >= 7 ? dt.getUTCFullYear() : dt.getUTCFullYear() - 1; return `${String(y % 100).padStart(2, '0')}/${String((y + 1) % 100).padStart(2, '0')}`; };
+    const oppRank = data.def.get(p.opp.abbr)?.rank;
+    const dvpNow = defVsPos(data.dp ?? null, d, p.opp.abbr, p.pos);
+    const mateImpact = (m: SlatePlayer) => {
+        const mine = series((all ?? []).filter((g) => g.season === 'this'), d); const sset = playedIn.get(m.id); if (!sset) return null;
+        const w = mine.filter((x) => sset.has(x.g.id)).map((x) => x.v), wo = mine.filter((x) => !sset.has(x.g.id)).map((x) => x.v);
+        return wo.length >= 1 && w.length >= 1 ? { diff: avg(wo)! - avg(w)!, wo: wo.length } : null;
+    };
+    type Chip = { id: string; label: string; tab: 'sug' | 'opp' | 'splits' | 'stats'; on: boolean; set: () => void; badge?: string; hide?: boolean };
+    const CHIPS = ([
+        { id: 'h2h', label: `H2H vs ${p.opp.abbr}`, tab: 'sug', on: h2h, set: () => setH2h((v) => !v) },
+        { id: 'home', label: 'Home games', tab: 'splits', on: venue === 'home', set: () => setVenue((v) => (v === 'home' ? 'all' : 'home')) },
+        { id: 'away', label: 'Road games', tab: 'splits', on: venue === 'away', set: () => setVenue((v) => (v === 'away' ? 'all' : 'away')) },
+        { id: 'dvp', label: `Def vs position (${d.label})`, badge: dvpNow ? `#${dvpNow.rank}` : undefined, tab: 'sug', on: nearDvp, set: () => setNearDvp((v) => !v), hide: !dvpNow },
+        { id: 'oppd', label: `Opp ${lg.id === 'nhl' ? 'goals' : 'points'} allowed`, badge: oppRank ? `#${oppRank}` : undefined, tab: 'sug', on: nearOppD, set: () => setNearOppD((v) => !v), hide: !oppRank },
+        { id: 'top', label: 'Vs tough defenses (top third)', tab: 'opp', on: oppTier === 'top', set: () => setOppTier((v) => (v === 'top' ? 'any' : 'top')) },
+        { id: 'bottom', label: 'Vs soft defenses (bottom third)', tab: 'opp', on: oppTier === 'bottom', set: () => setOppTier((v) => (v === 'bottom' ? 'any' : 'bottom')) },
+        { id: 'w', label: 'Team won', tab: 'splits', on: result === 'W', set: () => setResult((v) => (v === 'W' ? 'any' : 'W')) },
+        { id: 'l', label: 'Team lost', tab: 'splits', on: result === 'L', set: () => setResult((v) => (v === 'L' ? 'any' : 'L')) },
+        { id: 'b2b', label: 'Back-to-back', tab: lg.id === 'nfl' ? 'splits' : 'sug', on: rest === 'b2b', set: () => setRest((v) => (v === 'b2b' ? 'any' : 'b2b')), hide: lg.id === 'nfl' },
+        { id: 'r1', label: '1 day of rest', tab: 'splits', on: rest === '1', set: () => setRest((v) => (v === '1' ? 'any' : '1')), hide: lg.id === 'nfl' },
+        { id: 'r2', label: '2+ days of rest', tab: 'splits', on: rest === '2', set: () => setRest((v) => (v === '2' ? 'any' : '2')), hide: lg.id === 'nfl' },
+        { id: 'm25', label: 'Played 25+ minutes', tab: 'sug', on: minMin === 25, set: () => setMinMin((v) => (v === 25 ? 0 : 25)), hide: lg.id !== 'nba' },
+    ] as Chip[]).filter((c) => !c.hide);
+    const shownChips = fq.trim() ? CHIPS.filter((c) => c.label.toLowerCase().includes(fq.trim().toLowerCase())) : CHIPS.filter((c) => c.tab === ftab);
     return (
         <>
             <div className="px-stats" role="tablist" aria-label="Stat">
@@ -509,8 +548,11 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                     <Star on={favs.includes(p.id)} onClick={() => fav(p.id)} name={p.name} />
                     {L != null && <button className={`pro-btn ${on ? '' : 'ghost'}`} aria-pressed={on} onClick={() => toggle({ id: pid, label: `${p.short} over ${L} ${d.long}`, sub: `${p.team} ${p.home ? 'vs' : '@'} ${p.opp.abbr} · ${h?.pct ?? '—'}% over (${h?.n ?? 0} games)` })}>{on ? '✓ In Pick Builder' : '+ Pick Builder'}</button>}
                     <button className="pro-btn ghost" onClick={() => openPlayer(p.id, p.game, stat, L ?? undefined)}>Full player page</button>
-                    <button className="pro-btn ghost" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>Filters</button>
                 </div>
+                <button className={`px-fbtn ${showFilters ? 'on' : ''}`} aria-expanded={showFilters} aria-controls="px-filters" onClick={() => setShowFilters((v) => !v)}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
+                    Filters{activeCount ? <b>{activeCount}</b> : null}
+                </button>
             </header>
             <div className={`px-chartwrap ${showFilters ? 'with-f' : ''}`}>
                 <div className="px-chartcard">
@@ -520,52 +562,54 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                     {all && !filtered.length && <p className="pro-note">No games match these filters.</p>}
                 </div>
                 {showFilters && (
-                    <aside className="px-filters" aria-label="Filters">
-                        <h3>Filters</h3>
-                        <div className="px-ftabs" role="tablist" aria-label="Filter groups">
-                            {([['basic', 'Basics'], ['splits', 'Splits'], ['opp', 'Opp rankings'], ['stats', 'Stats'], ['mates', 'Teammates']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={ftab === id} className={ftab === id ? 'on' : ''} onClick={() => setFtab(id)}>{label}</button>)}
-                        </div>
-                        {ftab === 'basic' && <>
-                            <fieldset><legend>Season</legend><div className="px-seg sm">{(['this', 'last', 'both'] as Season[]).map((s) => <button key={s} aria-pressed={season === s} className={season === s ? 'on' : ''} onClick={() => setSeason(s)}>{s === 'this' ? 'This' : s === 'last' ? 'Last' : 'Both'}</button>)}</div></fieldset>
-                            <fieldset><legend>Games</legend><div className="px-seg sm">{[5, 10, 20, 0].map((k) => <button key={k} aria-pressed={n === k && !customN} className={n === k && !customN ? 'on' : ''} onClick={() => { setN(k); setCustomN(''); }}>{k ? `L${k}` : 'All'}</button>)}</div>
-                                <label className="px-sel"><span>Last how many</span><input className="px-num" type="number" min={1} max={200} inputMode="numeric" value={customN} placeholder="e.g. 15" onChange={(e) => { setCustomN(e.target.value); const v = Math.floor(Number(e.target.value)); if (v > 0) setN(v); }} /></label></fieldset>
-                            <fieldset><legend>Venue</legend><div className="px-seg sm">{(['all', 'home', 'away'] as Venue[]).map((v) => <button key={v} aria-pressed={venue === v} className={venue === v ? 'on' : ''} onClick={() => setVenue(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div></fieldset>
-                            <label className="px-check"><input type="checkbox" checked={h2h} onChange={(e) => setH2h(e.target.checked)} /> Only vs {p.opp.abbr}</label>
-                        </>}
-                        {ftab === 'splits' && <>
-                            <fieldset><legend>Team result</legend><div className="px-seg sm">{([['any', 'Any'], ['W', 'Wins'], ['L', 'Losses']] as const).map(([v, l]) => <button key={v} aria-pressed={result === v} className={result === v ? 'on' : ''} onClick={() => setResult(v)}>{l}</button>)}</div></fieldset>
-                            <fieldset><legend>Rest before the game</legend><div className="px-seg sm">{([['any', 'Any'], ['b2b', 'Back-to-back'], ['1', '1 day'], ['2', '2+ days']] as const).map(([v, l]) => <button key={v} aria-pressed={rest === v} className={rest === v ? 'on' : ''} onClick={() => setRest(v)}>{l}</button>)}</div></fieldset>
-                            <p className="pro-muted">Rest is counted from the dates in his game log.</p>
-                        </>}
-                        {ftab === 'opp' && <>
-                            <fieldset><legend>Opponent defense</legend><div className="px-seg sm">{([['any', 'Any'], ['top', 'Top third'], ['bottom', 'Bottom third']] as const).map(([v, l]) => <button key={v} aria-pressed={oppTier === v} className={oppTier === v ? 'on' : ''} onClick={() => setOppTier(v)}>{l}</button>)}</div></fieldset>
-                            <p className="pro-muted">Games against teams that allow the fewest (top third) or the most (bottom third) {lg.id === 'nhl' ? 'goals' : 'points'} a game, by today's standings.</p>
-                        </>}
-                        {ftab === 'stats' && (lg.id === 'nba' ? <>
+                    <aside className="px-filters" id="px-filters" aria-label="Filters">
+                        <div className="px-fhead"><h3>Filters</h3>{activeCount > 0 && <button className="pro-link" onClick={clearAll}>Clear {activeCount}</button>}<button className="px-x" aria-label="Close filters" onClick={() => setShowFilters(false)}>×</button></div>
+                        <div className="px-frow"><span>Season</span><div className="px-chips">
+                            {seasonLabel('last') && <button aria-pressed={season === 'last'} className={season === 'last' ? 'on' : ''} onClick={() => setSeason('last')}>{seasonLabel('last')}</button>}
+                            <button aria-pressed={season === 'this'} className={season === 'this' ? 'on' : ''} onClick={() => setSeason('this')}>{seasonLabel('this') ?? 'This'}</button>
+                            <button aria-pressed={season === 'both'} className={season === 'both' ? 'on' : ''} onClick={() => setSeason('both')}>All</button>
+                        </div></div>
+                        <div className="px-frow"><span>Games</span><div className="px-chips">
+                            {[10, 20].map((k) => <button key={k} aria-pressed={n === k} className={n === k ? 'on' : ''} onClick={() => setN(k)}>{k}</button>)}
+                            <button aria-pressed={n === 0} className={n === 0 ? 'on' : ''} onClick={() => setN(0)}>Max</button>
+                            <span className="px-step" role="group" aria-label="Number of games">
+                                <button aria-label="One game fewer" onClick={() => setN((v) => Math.max(1, (v || filtered.length) - 1))}>−</button>
+                                <b aria-live="polite">{n || filtered.length}</b>
+                                <button aria-label="One game more" onClick={() => setN((v) => Math.min(200, (v || filtered.length) + 1))}>+</button>
+                            </span>
+                        </div></div>
+                        <label className="px-search"><span className="sr-only">Search filters</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z" /></svg><input value={fq} onChange={(e) => setFq(e.target.value)} placeholder="Search filters…" /></label>
+                        {!fq && <div className="px-ftabs" role="tablist" aria-label="Filter groups">
+                            {([['sug', 'Suggested'], ['opp', 'Opp rankings'], ['splits', 'Splits'], ['stats', 'Stats']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={ftab === id} className={ftab === id ? 'on' : ''} onClick={() => setFtab(id)}>{label}</button>)}
+                        </div>}
+                        {(fq || ftab !== 'stats') && <div className="px-fchips">
+                            {shownChips.map((c) => <button key={c.id} aria-pressed={c.on} className={c.on ? 'on' : ''} onClick={c.set}>{c.label}{c.badge && <em>{c.badge}</em>}</button>)}
+                            {!shownChips.length && <p className="pro-muted">No filters match.</p>}
+                        </div>}
+                        {!fq && ftab === 'opp' && <p className="pro-muted">"Def vs position" and "Opp points allowed" keep only games against defenses ranked within 5 places of tonight's opponent.</p>}
+                        {!fq && ftab === 'stats' && (lg.id === 'nba' ? <div className="px-fstats">
                             <label className="px-sel"><span>Minutes at least</span><select value={minMin} onChange={(e) => setMinMin(Number(e.target.value))}>{[0, 15, 20, 25, 30, 35].map((m) => <option key={m} value={m}>{m ? `${m} min` : 'Any'}</option>)}</select></label>
                             <label className="px-sel"><span>Minutes at most</span><select value={maxMin} onChange={(e) => setMaxMin(Number(e.target.value))}>{[0, 20, 25, 30, 35, 40].map((m) => <option key={m} value={m}>{m ? `${m} min` : 'Any'}</option>)}</select></label>
                             <label className="px-sel"><span>Shots at least</span><select value={minFga} onChange={(e) => setMinFga(Number(e.target.value))}>{[0, 5, 10, 15, 20].map((m) => <option key={m} value={m}>{m ? `${m} FGA` : 'Any'}</option>)}</select></label>
-                        </> : <p className="pro-muted">Minute and shot filters are for the NBA.</p>)}
-                        {ftab === 'mates' && <>
-                        <fieldset className="px-mates"><legend className="sr-only">Teammates</legend>
-                            {mateList.length ? mateList.slice(0, 14).map((m) => {
-                                const v = mates[m.id]; const set = (w?: 'with' | 'without') => setMates((o) => { const c = { ...o }; if (w) c[m.id] = w; else delete c[m.id]; return c; });
-                                const missed = (all ?? []).filter((g) => g.season === 'this' && !playedIn.get(m.id)?.has(g.id)).length;
+                        </div> : <p className="pro-muted">Minute and shot filters are for the NBA.</p>)}
+                        <div className="px-mates2">
+                            <div className="px-fhead"><h4>Teammates</h4>{anyMate && <button className="pro-link" onClick={() => setMates({})}>All</button>}</div>
+                            {mateList.length ? <div className="px-matecards">{mateList.map((m) => ({ m, imp: mateImpact(m) })).sort((a, b) => Math.abs(b.imp?.diff ?? 0) - Math.abs(a.imp?.diff ?? 0)).slice(0, 14).map(({ m, imp }) => {
+                                const v = mates[m.id]; const next = !v ? 'without' : v === 'without' ? 'with' : undefined;
+                                const inj = data.inj.get(m.id) ?? m.injury;
                                 return (
-                                    <div key={m.id} className="px-mate">
-                                        <span><b>{m.short}</b><small>missed {missed} of his games{data.inj.get(m.id) ? ` · ${data.inj.get(m.id)!.status}` : ''}</small></span>
-                                        <div className="px-seg xs" role="group" aria-label={`${m.short}`}>
-                                            <button aria-pressed={!v} className={!v ? 'on' : ''} onClick={() => set()}>Any</button>
-                                            <button aria-pressed={v === 'with'} className={v === 'with' ? 'on' : ''} onClick={() => set('with')}>With</button>
-                                            <button aria-pressed={v === 'without'} className={v === 'without' ? 'on' : ''} onClick={() => set('without')}>Without</button>
-                                        </div>
-                                    </div>
+                                    <button key={m.id} className={`px-matecard ${v ?? ''}`} aria-pressed={!!v} onClick={() => setMates((o) => { const c = { ...o }; if (next) c[m.id] = next; else delete c[m.id]; return c; })}
+                                        title={imp ? `${p.short} averages ${fmt(Math.abs(imp.diff))} ${imp.diff >= 0 ? 'more' : 'less'} in the ${imp.wo} games ${m.short} sat` : 'He has not missed a game this season'}>
+                                        <Avatar src={m.headshot} jersey={m.jersey} color={m.color} size={34} />
+                                        {inj && <span className={`px-inj ${OUT.test(inj.status) ? 'out' : 'q'}`}>{inj.status.replace(/injured reserve/i, 'IR').slice(0, 5)}</span>}
+                                        <b>{m.short}</b>
+                                        <small className={imp ? (imp.diff >= 0 ? 'px-up' : 'px-down') : ''}>{imp ? `${imp.diff >= 0 ? '+' : ''}${fmt(imp.diff)}` : '—'}</small>
+                                        <i>{v === 'without' ? 'Without' : v === 'with' ? 'With' : 'Any'}</i>
+                                    </button>
                                 );
-                            }) : <p className="pro-muted">Teammates' game logs are still loading.</p>}
-                            {anyMate && <p className="pro-note">Teammate filters use this season's games only.</p>}
-                        </fieldset>
-                        </>}
-                        {(result !== 'any' || rest !== 'any' || oppTier !== 'any' || minMin || maxMin || minFga || h2h || venue !== 'all' || anyMate) ? <button className="pro-link" onClick={() => { setResult('any'); setRest('any'); setOppTier('any'); setMinMin(0); setMaxMin(0); setMinFga(0); setH2h(false); setVenue('all'); setMates({}); }}>Clear filters</button> : null}
+                            })}</div> : <p className="pro-muted">Teammates' game logs are still loading.</p>}
+                            <p className="px-legend">The number is how much {p.short}'s {d.long.toLowerCase()} average changes in games that teammate sat. Tap a card for Without, again for With.{anyMate ? ' Teammate filters use this season only.' : ''}</p>
+                        </div>
                     </aside>
                 )}
             </div>

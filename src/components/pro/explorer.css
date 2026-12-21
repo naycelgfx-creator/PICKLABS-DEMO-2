@@ -258,3 +258,40 @@
 .cs-faq { padding: 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--s1); }
 .cs-faq details { border-top: 1px solid var(--line); padding: 10px 0; } .cs-faq summary { cursor: pointer; font-weight: 700; } .cs-faq p { color: var(--tx2); margin: 8px 0 0; }
 @media print { .pro-side, .pro-top, .px-modebar, .cs-hero__act, .cs-bar, .cs-secact, .pro-fab, .px-add, .pro-phonefoot { display: none !important; } .pro { display: block; } }
+
+/* Filters button and panel (Explore) */
+.px-head { position: relative; }
+.px-fbtn { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--s2); color: var(--tx); font-weight: 700; font-size: 14px; }
+.px-fbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.px-fbtn.on { border-color: var(--lime); box-shadow: inset 0 0 0 1px var(--lime); }
+.px-fbtn b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--lime); color: #06070a; font-size: 12px; }
+.px-head__rate { margin-top: 44px; }
+.px-fhead { display: flex; align-items: center; gap: 10px; }
+.px-fhead h3, .px-fhead h4 { margin: 0; flex: 1; }
+.px-fhead h4 { font-size: 15px; }
+.px-x { width: 32px; height: 32px; border-radius: 8px; border: 0; background: none; color: var(--tx2); font-size: 22px; line-height: 1; }
+.px-x:hover { background: var(--s2); color: var(--tx); }
+.px-frow { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; }
+.px-frow > span { color: var(--tx); font-weight: 700; font-size: 14px; }
+.px-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.px-chips > button { min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--s2); color: var(--tx2); font-weight: 700; font-size: 13px; }
+.px-chips > button.on { background: var(--s3); color: var(--tx); border-color: var(--lime); }
+.px-step { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; min-height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--s2); }
+.px-step button { width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; color: var(--tx); font-weight: 900; font-size: 16px; }
+.px-step b { min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+.px-filters .px-search { min-width: 0; width: 100%; }
+.px-fchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.px-fchips button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--s2); color: var(--tx); font-weight: 600; font-size: 13.5px; }
+.px-fchips button.on { border-color: var(--lime); box-shadow: inset 0 0 0 1px var(--lime); background: rgba(163,254,0,.08); }
+.px-fchips em { font-style: normal; font-weight: 800; color: #ff9aa1; }
+.px-fstats { display: grid; gap: 8px; }
+.px-mates2 { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.px-matecards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.px-matecard { position: relative; flex: none; display: grid; justify-items: center; gap: 3px; width: 92px; padding: 10px 6px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--s2); color: var(--tx); }
+.px-matecard b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.px-matecard small { font-size: 14px; font-weight: 800; }
+.px-matecard i { font-style: normal; font-size: 10.5px; color: var(--tx2); text-transform: uppercase; letter-spacing: .06em; }
+.px-matecard .px-inj { position: absolute; top: 34px; font-size: 9px; padding: 1px 4px; }
+.px-matecard.without { border-color: #e5484d; box-shadow: inset 0 0 0 1px #e5484d; } .px-matecard.without i { color: #ff9aa1; font-weight: 800; }
+.px-matecard.with { border-color: var(--lime); box-shadow: inset 0 0 0 1px var(--lime); } .px-matecard.with i { color: var(--lime-tx, var(--lime)); font-weight: 800; }
+@media (max-width: 980px) { .px-fbtn { position: static; grid-column: 1 / -1; justify-self: start; } .px-head__rate { margin-top: 0; } }
