@@ -25,7 +25,12 @@ export function loadMatchup(off: string, def: string, season: number): Promise<M
     const u = `/api/receiving?view=matchup&off=${encodeURIComponent(off)}&def=${encodeURIComponent(def)}&season=${season}`;
     let p = memo.get(u);
     if (!p) {
-        p = fetch(u).then(async (r) => { if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `picklabs.bet answered ${r.status}`); return r.json(); });
+        p = fetch(u).then(async (r) => {
+            if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `picklabs.bet answered ${r.status}`);
+            const j = await r.json();
+            if (!j || typeof j.defense !== 'object' || !Array.isArray(j.vs)) throw new Error('picklabs.bet hasn\'t been updated with football matchups yet');
+            return j as Matchup;
+        });
         p.catch(() => memo.delete(u)); memo.set(u, p);
     }
     return p;

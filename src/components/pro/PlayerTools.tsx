@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NBA_STATS, boxValue, noVig, posGroup, rankOf, seasonAvg, spreads, zoneGrade, zoneTable, ZONES, type Shot, type ZoneId } from './engine/matchup';
 import './playertools.css';
 import { NflDefense, NflSimilar, Usage } from './NflTools';
@@ -63,6 +63,14 @@ async function oppGames(path: string, opp: Team) {
     return sums.filter(Boolean) as any[];
 }
 
+/** One tile failing (odd data from a feed) shows a message instead of taking the whole panel down. */
+class Guard extends Component<{ children: ReactNode }, { err: string | null }> {
+    state = { err: null as string | null };
+    static getDerivedStateFromError(e: Error) { return { err: e.message || 'unknown error' }; }
+    componentDidCatch(e: Error) { console.error('[PickLabs] matchup tile', e); }
+    render() { return this.state.err ? <div className="pro-empty">This part couldn't be shown ({this.state.err}). Pick another tile or try again later.</div> : this.props.children; }
+}
+
 let lastTab: Tile | null = null; // the tile picked last, kept when the page redraws
 export function PlayerTools(props0: ToolsProps) {
     const pos = usePosition(props0);
@@ -82,7 +90,7 @@ export function PlayerTools(props0: ToolsProps) {
             <div className="ptl__tiles" role="tablist" aria-label="Matchup tools" style={{ '--ptl-cols': cols } as React.CSSProperties}>
                 {show.map(([t, l]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}><Icon t={t} /><span>{l}</span></button>)}
             </div>
-            <div className="ptl__body" role="tabpanel">
+            <div className="ptl__body" role="tabpanel"><Guard key={tab}>
                 {tab === 'odds' && <Odds {...props} />}
                 {tab === 'usage' && <Usage {...props} />}
                 {tab === 'similar' && (nfl ? <NflSimilar {...props} /> : <Similar {...props} />)}
@@ -91,7 +99,7 @@ export function PlayerTools(props0: ToolsProps) {
                 {tab === 'shooting' && <Shooting {...props} />}
                 {tab === 'rankings' && <Rankings {...props} />}
                 {tab === 'injuries' && <Injuries {...props} />}
-            </div>
+            </Guard></div>
         </section>
     );
 }
