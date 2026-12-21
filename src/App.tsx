@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
+import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { getCurrentUser, isAdminEmail, logout, initDB } from './data/PickLabsAuthDB';
 import { clearAuth } from './utils/auth';
 import { clearTabSecrets } from './lib/profile';
+import { startCloud, cloudSignOut } from './lib/cloudAuth';
 import { SiteHeader } from './components/layout/SiteHeader';
 import { SiteFooter } from './components/layout/SiteFooter';
 import { PickLabsAppView } from './components/shared/PickLabsAppView';
@@ -19,15 +20,15 @@ const TrackRecord = lazy(() => import('./components/site/TrackRecord').then(m =>
 const ProApp = lazy(() => import('./components/pro/ProApp').then(m => ({ default: m.ProApp })));
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
-export type Page = 'forecast' | 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin' | 'pro' | 'record';
+export type Page = 'forecast' | 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin' | 'pro' | 'record' | 'reset';
 
 const PATHS: Record<Page, string> = {
   forecast: '/forecast', landing: '/', login: '/login', create: '/signup', pricing: '/pricing',
-  app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin', pro: '/pro', record: '/record',
+  app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin', pro: '/pro', record: '/record', reset: '/reset',
 };
 // Research is free and open without an account. Only the account page and admin tools need a sign-in.
-const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing', 'record', 'pro', 'app', 'live', 'teams', 'players', 'forecast']);
-const FULL_BLEED = new Set<Page>(['pro', 'landing', 'login', 'create', 'app', 'live', 'teams', 'players']);
+const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing', 'record', 'pro', 'app', 'live', 'teams', 'players', 'forecast', 'reset']);
+const FULL_BLEED = new Set<Page>(['pro', 'landing', 'login', 'create', 'reset', 'app', 'live', 'teams', 'players']);
 
 // Older page names still used inside some screens map onto the new pages.
 const LEGACY: Record<string, Page> = {
@@ -50,6 +51,7 @@ function allowed(page: Page): Page {
   const user = getCurrentUser();
   if (!user) return PUBLIC_PAGES.has(page) ? page : 'login';
   if (page === 'landing' || page === 'login' || page === 'create') return 'app';
+  if (page === 'reset') return 'reset';
   if (PUBLIC_PAGES.has(page)) return page;
   if (page === 'admin' && !isAdminEmail(user.email)) return 'app';
   return page;
@@ -103,6 +105,15 @@ export default function App() {
   const [page, setPage] = useState<Page>(() => allowed(pageFromLocation()));
 
   useEffect(() => { void initDB(); }, []);
+  // Cloud accounts: pick up a sign-in from an email link or Google, and follow sign-ins in other tabs.
+  const [, bump] = useState(0);
+  useEffect(() => {
+    void startCloud(() => {
+      bump((x) => x + 1);
+      // Back from Google or an email link on the log-in page, now signed in: continue where the visitor was.
+      if (getCurrentUser() && (window.location.pathname === '/login' || window.location.pathname === '/signup')) afterAuthRef.current('app');
+    }).catch(() => { /* account service unreachable: browser profiles still work */ });
+  }, []);
 
   const go = useCallback((target: string) => {
     if (target === 'login' || target === 'create') rememberReturn();
@@ -136,7 +147,8 @@ export default function App() {
     window.scrollTo(0, 0);
   };
   // Signing out ends the account's session on this device and forgets the tab's odds key; the guest's own saves stay.
-  const signOut = () => { clearAuth(); logout(); clearTabSecrets(); go('landing'); };
+  const afterAuthRef = useRef(afterAuth); afterAuthRef.current = afterAuth;
+  const signOut = () => { clearAuth(); logout(); clearTabSecrets(); void cloudSignOut(); go('landing'); };
 
   return (
     <div className="min-h-screen flex flex-col bg-background-dark text-text-main">
@@ -147,6 +159,7 @@ export default function App() {
           {page === 'landing' && <LandingPageView onNavigate={go} />}
           {page === 'login' && <AuthPage key="signin" onNavigate={afterAuth} initialMode="signin" />}
           {page === 'create' && <AuthPage key="create" onNavigate={afterAuth} initialMode="create" />}
+          {page === 'reset' && <AuthPage key="reset" onNavigate={afterAuth} initialMode="reset" />}
           {page === 'pricing' && (user ? <PlansPage onNavigate={go} signedIn /> : <><PublicTop onNavigate={go} /><PlansPage onNavigate={go} signedIn={false} /></>)}
           {page === 'forecast' && <ForecastLab />}
           {page === 'pro' && <ProApp key={user?.email ?? 'guest'} onNavigate={go} signedIn={!!user} />}
