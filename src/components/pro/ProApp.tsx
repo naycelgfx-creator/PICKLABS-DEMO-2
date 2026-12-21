@@ -61,10 +61,10 @@ export function ProApp({ onNavigate, signedIn = false }: { onNavigate: (p: strin
     const goBack = () => {
         const b = back.current; if (!b) return; back.current = null;
         try { localStorage.setItem(qKey(), JSON.stringify(b.q)); } catch { /* storage blocked */ }
-        window.location.hash = b.tab; setTab(b.tab); setPv(b.pv); rerender((x) => x + 1); window.scrollTo(0, 0);
+        window.history.pushState(null, '', `#${b.tab}`); setTab(b.tab); setPv(b.pv); // pushState: no hashchange, so the player page stays open rerender((x) => x + 1); window.scrollTo(0, 0);
     };
     useEffect(() => { const f = () => setPicks(readPicks()); window.addEventListener(SAVES_CHANGED, f); return () => window.removeEventListener(SAVES_CHANGED, f); }, []);
-    useEffect(() => { const f = () => { const t = tabFromHash(); setTab(t); setScanTabRaw(scanFromHash()); const b = back.current; if (b && t !== 'scan') { back.current = null; try { localStorage.setItem(qKey(), JSON.stringify(b.q)); } catch { /* storage blocked */ } setPv(b.pv); } }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+    useEffect(() => { const f = () => { const t = tabFromHash(); setTab(t); setScanTabRaw(scanFromHash()); const b = back.current; if (b && t !== 'scan') { back.current = null; try { localStorage.setItem(qKey(), JSON.stringify(b.q)); } catch { /* storage blocked */ } setPv(b.pv); } else setPv(null); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
     const open = (t: Tab) => { window.location.hash = t; setTab(t); setHelp(false); setPv(null); window.scrollTo(0, 0); };
     const toggle = (p: MyPick) => setPicks((cur) => { const next = cur.some((x) => x.id === p.id) ? cur.filter((x) => x.id !== p.id) : [...cur, p]; writePicks(next); return next; });
     const has = (id: string) => picks.some((p) => p.id === id);

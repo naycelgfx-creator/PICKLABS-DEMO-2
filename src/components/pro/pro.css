@@ -491,3 +491,4 @@
 .pro-pv__meta .sc-warn { display: block; }
 .pro-game__cmp { justify-self: start; min-height: 44px; margin-top: 4px; } .pro-game .ch { margin-top: 8px; }
 .pro-fab { background: #7c3aed !important; }
+.pro-game > .pro-game__cmp, .pro-game > .ch, .pro-game > p.pro-muted { grid-column: 1 / -1; } .pro-game > .pro-game__cmp { height: auto; align-self: start; }
