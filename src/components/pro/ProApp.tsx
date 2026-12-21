@@ -4,46 +4,47 @@ import {
     LEAGUES, STATS, type League, type Game, type Stat, type MyPick,
     loadGames, slatePlayers, avgLine, rate, streak, val, readPicks, writePicks,
 } from './data';
-import { OddsView } from './OddsView';
+import { Scanner, SCAN_TABS, type ScanTab } from './Scanner';
 import { PlayerView, Avatar } from './PlayerView';
 import { loadAthlete, statsFor, values, halfLine, CATALOG, type Athlete } from './research';
 import { loadRoster } from './data';
 import { FREE_DISCORD } from '../../lib/plans';
 import './pro.css';
 
-type Tab = 'insights' | 'games' | 'props' | 'ev' | 'arb' | 'mid';
+type Tab = 'insights' | 'games' | 'props' | 'scan';
 const NAV: { id: Tab; label: string; d: string }[] = [
     { id: 'insights', label: 'Insights', d: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z' },
     { id: 'games', label: 'Games', d: 'M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Zm0 0v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5' },
     { id: 'props', label: 'Props', d: 'M4 20V10m6 10V4m6 16v-7m6 7H2' },
-    { id: 'ev', label: 'EV+', d: 'M3 17l6-6 4 4 8-8M15 7h6v6' },
-    { id: 'arb', label: 'Arbitrage', d: 'M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4m4 4H7' },
-    { id: 'mid', label: 'Middles', d: 'M4 6h16M4 18h16M12 9v6M9 12h6' },
+    { id: 'scan', label: 'Market Scanner', d: 'M3 17l6-6 4 4 8-8M15 7h6v6' },
 ];
-const TITLES: Record<Tab, string> = { insights: 'Insights', games: 'Games', props: 'Props', ev: 'EV+', arb: 'Arbitrage', mid: 'Middles' };
-const tabFromHash = (): Tab => { const h = window.location.hash.slice(1) as Tab; return NAV.some((n) => n.id === h) ? h : 'insights'; };
+const TITLES: Record<Tab, string> = { insights: 'Insights', games: 'Games', props: 'Props', scan: 'Market Scanner' };
+// Old links (#ev, #arb, #mid) open the matching scanner view.
+const LEGACY: Record<string, ScanTab> = { ev: 'ev', arb: 'arb', mid: 'mid' };
+const scanFromHash = (): ScanTab => { const h = window.location.hash.slice(1); const sub = h.startsWith('scan/') ? h.slice(5) : LEGACY[h]; return SCAN_TABS.some((t) => t.id === sub) ? (sub as ScanTab) : 'ev'; };
+const tabFromHash = (): Tab => { const h = window.location.hash.slice(1); if (h.startsWith('scan') || LEGACY[h]) return 'scan'; return NAV.some((n) => n.id === h) ? (h as Tab) : 'insights'; };
 const time = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-const GROUPS: { label: string; ids: Tab[] }[] = [{ label: 'Research', ids: ['insights', 'games', 'props'] }, { label: 'Pro', ids: ['ev', 'arb', 'mid'] }];
+const GROUPS: { label: string; ids: Tab[] }[] = [{ label: 'Research', ids: ['insights', 'games', 'props'] }, { label: 'Market intelligence', ids: ['scan'] }];
 const HELP: Record<Tab, string> = {
     insights: 'Trends from real game logs: players who cleared or missed a line again and again lately, and team home and road records.',
     games: 'Every game on the schedule with records and top players. Add your odds key on EV+ to see the best price for each side here too.',
     props: 'Every player on today\'s slate with hit rates over his last 5, 10 and 20 games and the season. Tap a row for a chart.',
-    ev: 'Bets a sportsbook prices better than fair. Fair comes from a book you pick, with its cut removed.',
-    arb: 'Prices across books that cover every side for a guaranteed return.',
-    mid: 'Two bets on opposite sides at different numbers, where a result in between wins both.',
+    scan: 'Live prices from many sportsbooks: bets priced better than fair (Positive EV), prices that cover every side of a market (Arbitrage, not risk-free), gaps between two books\' lines (Middles), line movement, odds comparison, saved opportunities, calculators, history and alerts.',
 };
 
 export function ProApp({ onNavigate }: { onNavigate: (p: string) => void }) {
     const [tab, setTab] = useState<Tab>(tabFromHash);
+    const [scanTab, setScanTabRaw] = useState<ScanTab>(scanFromHash);
+    const setScanTab = (t: ScanTab) => { setScanTabRaw(t); window.history.replaceState(null, '', `#scan/${t}`); };
     const [lg, setLg] = useState<League>(LEAGUES[0]);
     const [picks, setPicks] = useState<MyPick[]>(readPicks);
     const [help, setHelp] = useState(false);
     const [sheet, setSheet] = useState(false);
     const [pv, setPv] = useState<{ id: string; game?: Game; stat?: string; line?: number } | null>(null);
     const openPlayer = (id: string, game?: Game, stat?: string, line?: number) => { setPv({ id, game, stat, line }); window.scrollTo(0, 0); };
-    useEffect(() => { const f = () => setTab(tabFromHash()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+    useEffect(() => { const f = () => { setTab(tabFromHash()); setScanTabRaw(scanFromHash()); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
     const open = (t: Tab) => { window.location.hash = t; setTab(t); setHelp(false); setPv(null); window.scrollTo(0, 0); };
     const toggle = (p: MyPick) => setPicks((cur) => { const next = cur.some((x) => x.id === p.id) ? cur.filter((x) => x.id !== p.id) : [...cur, p]; writePicks(next); return next; });
     const has = (id: string) => picks.some((p) => p.id === id);
@@ -84,11 +85,11 @@ export function ProApp({ onNavigate }: { onNavigate: (p: string) => void }) {
                         <h1>{TITLES[tab]}</h1>
                         <button className="pro-help" aria-expanded={help} aria-label={`What is ${TITLES[tab]}?`} onClick={() => setHelp((v) => !v)}>?</button>
                     </div>
-                    <div className="pro-leagues" role="tablist" aria-label="League">
+                    {tab !== 'scan' && <div className="pro-leagues" role="tablist" aria-label="League">
                         {LEAGUES.map((l) => (
                             <button key={l.id} role="tab" aria-selected={lg.id === l.id} className={lg.id === l.id ? 'on' : ''} onClick={() => { setLg(l); setPv(null); }}><img src={l.logo} alt="" />{l.label}</button>
                         ))}
-                    </div>
+                    </div>}
                     {help && <p className="pro-top__help">{HELP[tab]}</p>}
                 </header>
                 <div className="pro-col">
@@ -96,11 +97,11 @@ export function ProApp({ onNavigate }: { onNavigate: (p: string) => void }) {
                     {!pv && tab === 'insights' && <Insights lg={lg} has={has} toggle={toggle} openPlayer={openPlayer} />}
                     {!pv && tab === 'games' && <Games lg={lg} />}
                     {!pv && tab === 'props' && (lg.props ? <Props lg={lg} has={has} toggle={toggle} openPlayer={openPlayer} /> : CATALOG[lg.id] ? <LeagueProps lg={lg} openPlayer={openPlayer} /> : <SoonProps lg={lg} />)}
-                    {!pv && (tab === 'ev' || tab === 'arb' || tab === 'mid') && <OddsView lg={lg} kind={tab} Empty={Empty} Loading={Loading} />}
+                    {!pv && tab === 'scan' && <Scanner tab={scanTab} setTab={setScanTab} Empty={Empty} Loading={Loading} />}
                 </div>
             </div>
 
-            <button className="pro-fab" onClick={() => setSheet(true)} aria-label={`Open Pick Builder, ${picks.length} picks`}>Pick Builder <b>{picks.length}</b></button>
+            {tab !== 'scan' && <button className="pro-fab" onClick={() => setSheet(true)} aria-label={`Open Pick Builder, ${picks.length} picks`}>Pick Builder <b>{picks.length}</b></button>}
             {sheet && <div className="pro-sheet" role="dialog" aria-modal="true" aria-label="Pick Builder" onClick={(e) => { if (e.target === e.currentTarget) setSheet(false); }}><div className="pro-sheet__body"><button className="pro-sheet__x" onClick={() => setSheet(false)} aria-label="Close">×</button>{Builder}</div></div>}
         </div>
     );

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { League, Game } from './data';
 import { loadAthlete, statsFor, values, halfLine, median, type Athlete, type StatDef } from './research';
 import { ReceivingChart } from './ReceivingChart';
+import { hitRate } from './engine/identity';
 
 const time = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' });
@@ -36,6 +37,7 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack }: { lg:
     const [statId, setStatId] = useState(startStat ?? '');
     const [split, setSplit] = useState<Split>('l10');
     const [line, setLine] = useState<number | null>(startLine ?? null);
+    const [side, setSide] = useState<'over' | 'under'>('over');
     useEffect(() => { let live = true; setA(null); setErr(''); loadAthlete(lg, id).then((x) => live && setA(x)).catch((e) => live && setErr(e.message)); return () => { live = false; }; }, [lg, id]);
     const stats = useMemo(() => (a ? statsFor(lg, a) : []), [a, lg]);
     const d: StatDef | undefined = stats.find((s) => s.id === statId) ?? stats[0];
@@ -45,7 +47,8 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack }: { lg:
     const thisSzn = all.filter((x) => x.g.season === 'this');
     const ln = line ?? halfLine(thisSzn.map((x) => x.v));
     const pick = (s: Split) => s === 'l5' ? thisSzn.slice(-5) : s === 'l10' ? all.slice(-10) : s === 'l20' ? all.slice(-20) : s === 'h2h' ? all.filter((x) => opp && x.g.opp === opp.abbr) : s === 'this' ? thisSzn : all.filter((x) => x.g.season === 'last');
-    const rate = (xs: { v: number }[]) => (xs.length ? { pct: Math.round((xs.filter((x) => x.v > ln).length / xs.length) * 100), hits: xs.filter((x) => x.v > ln).length, n: xs.length } : null);
+    // Pushes (landing exactly on the line) are counted separately and left out of the rate.
+    const rate = (xs: { v: number }[]) => { const h = hitRate(xs.map((x) => x.v), ln, side); return h.pct == null ? null : { pct: Math.round(h.pct * 100), hits: h.hits, n: h.n, pushes: h.pushes }; };
     const shown = pick(split);
     const vs = shown.map((x) => x.v);
     const avg = vs.length ? vs.reduce((t, v) => t + v, 0) / vs.length : 0;
@@ -64,13 +67,14 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack }: { lg:
                 <div>
                     {game && <small className="pro-muted">{game.away.abbr} @ {game.home.abbr} · {time(game.date)}</small>}
                     <h2>{a.name} <small>{a.team}{a.pos ? ` · ${a.pos}` : ''}{a.jersey ? ` · #${a.jersey}` : ''}</small></h2>
-                    <p>{d.long} · Over {ln}</p>
+                    <p>{d.long} · {side === 'over' ? 'Over' : 'Under'} {ln}</p>
                 </div>
                 <div className="pro-line" role="group" aria-label="Line">
                     <button onClick={() => setLine(Math.max(0.5, ln - 1))} aria-label="Lower the line by 1">−</button>
                     <label><span className="sr-only">Line</span><input inputMode="decimal" value={ln} onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) setLine(v); }} /></label>
                     <button onClick={() => setLine(ln + 1)} aria-label="Raise the line by 1">+</button>
                     {line !== null && <button className="pro-line__reset" onClick={() => setLine(null)}>Season avg</button>}
+                    <div className="pro-seg" role="group" aria-label="Side"><button className={side === 'over' ? 'on' : ''} aria-pressed={side === 'over'} onClick={() => setSide('over')}>Over</button><button className={side === 'under' ? 'on' : ''} aria-pressed={side === 'under'} onClick={() => setSide('under')}>Under</button></div>
                 </div>
             </header>
 
@@ -82,18 +86,18 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack }: { lg:
                 <div className="pro-pv__splits" role="tablist" aria-label="Games">
                     {SPLITS.map((s) => { const r = rate(pick(s.id)); return (
                         <button key={s.id} role="tab" aria-selected={split === s.id} className={split === s.id ? 'on' : ''} onClick={() => setSplit(s.id)}>
-                            <small>{s.label}</small><b className={r ? (r.pct >= 60 ? 'hi' : r.pct <= 40 ? 'lo' : '') : ''}>{r ? `${r.pct}%` : '—'}</b><em>{r ? `${r.hits} of ${r.n}` : 'no games'}</em>
+                            <small>{s.label}</small><b className={r ? (r.pct >= 60 ? 'hi' : r.pct <= 40 ? 'lo' : '') : ''}>{r ? `${r.pct}%` : '—'}</b><em>{r ? `${r.hits} of ${r.n}${r.pushes ? ` · ${r.pushes} push` : ''}` : 'no games'}</em>
                         </button>
                     ); })}
                 </div>
-                <p className="pro-pv__sum"><b>{avg.toFixed(1)}</b> average · <b>{median(vs).toFixed(1)}</b> median · line <b>{ln}</b>{r10 ? <> · over in <b>{r10.hits} of his last {r10.n}</b></> : null}</p>
+                <p className="pro-pv__sum"><b>{avg.toFixed(1)}</b> average · <b>{median(vs).toFixed(1)}</b> median · line <b>{ln}</b>{r10 ? <> · {side} in <b>{r10.hits} of his last {r10.n}</b>{r10.pushes ? ` (${r10.pushes} push)` : ''}</> : null} · hit rates are past results at this line, not a prediction</p>
                 {!shown.length ? <div className="pro-empty">No games in this split{split === 'h2h' && opp ? ` against ${opp.abbr}` : ''}.</div> : (
                     <div className="pro-pvchart" role="img" aria-label={`${a.name} ${d.long.toLowerCase()}, ${shown.length} games, line ${ln}`}>
                         <div className="pro-pvchart__plot" style={{ ['--n' as string]: shown.length }}>
                             <span className="pro-pvchart__line" style={{ bottom: `calc(40px + ${ln / max} * (100% - 62px))` }}><em>{ln}</em></span>
                             {shown.map((x) => (
                                 <div key={x.g.id} className="pro-pvchart__col">
-                                    <i className={x.v > ln ? 'hit' : 'miss'} style={{ height: `${Math.max(2, (x.v / max) * 100)}%` }}><b>{x.v}</b></i>
+                                    <i className={x.v === ln ? 'push' : (side === 'over') === x.v > ln ? 'hit' : 'miss'} style={{ height: `${Math.max(2, (x.v / max) * 100)}%` }}><b>{x.v}</b></i>
                                     <small>{day(x.g.date)}<br />{x.g.atVs === '@' ? '@' : 'vs'} {x.g.opp}</small>
                                 </div>
                             ))}
@@ -105,7 +109,7 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack }: { lg:
             <div className="pro-pv__grid">
                 <section className="pro-pv__panel">
                     <h3>Insight</h3>
-                    {r10 ? <p className="pro-card__say" style={{ margin: 0 }}>{a.name} has gone over {ln} {d.long.toLowerCase()} in {r10.hits} of his last {r10.n} games ({(all.slice(-10).reduce((t, x) => t + x.v, 0) / Math.max(1, all.slice(-10).length)).toFixed(1)} per game).</p> : <p className="pro-muted">Not enough games yet.</p>}
+                    {r10 ? <p className="pro-card__say" style={{ margin: 0 }}>{a.name} has gone {side} {ln} {d.long.toLowerCase()} in {r10.hits} of his last {r10.n} games ({(all.slice(-10).reduce((t, x) => t + x.v, 0) / Math.max(1, all.slice(-10).length)).toFixed(1)} per game).</p> : <p className="pro-muted">Not enough games yet.</p>}
                 </section>
                 {game && mine && opp && (
                     <section className="pro-pv__panel">
@@ -126,7 +130,7 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack }: { lg:
             <section className="pro-pv__panel">
                 <h3>Game log · {d.long}</h3>
                 <div className="pro-table-wrap"><table className="pro-table"><thead><tr><th>Date</th><th>Opponent</th><th>Season</th><th>{d.label}</th><th>vs {ln}</th></tr></thead>
-                    <tbody>{[...all].reverse().slice(0, 40).map((x) => <tr key={x.g.id}><td>{day(x.g.date)}</td><td>{x.g.atVs === '@' ? '@' : 'vs'} {x.g.opp}</td><td>{x.g.season === 'this' ? 'This' : 'Last'}</td><td className="num"><b>{x.v}</b></td><td><span className={`pro-pill ${x.v > ln ? 'hi' : 'lo'}`}>{x.v > ln ? 'Over' : 'Under'}</span></td></tr>)}</tbody>
+                    <tbody>{[...all].reverse().slice(0, 40).map((x) => <tr key={x.g.id}><td>{day(x.g.date)}</td><td>{x.g.atVs === '@' ? '@' : 'vs'} {x.g.opp}</td><td>{x.g.season === 'this' ? 'This' : 'Last'}</td><td className="num"><b>{x.v}</b></td><td><span className={`pro-pill ${x.v === ln ? '' : x.v > ln ? 'hi' : 'lo'}`}>{x.v === ln ? 'Push' : x.v > ln ? 'Over' : 'Under'}</span></td></tr>)}</tbody>
                 </table></div>
             </section>
         </div>
