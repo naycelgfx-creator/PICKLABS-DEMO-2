@@ -11,7 +11,7 @@ const relay = (u: string) => `/api/espn?u=${encodeURIComponent(u)}`;
 async function getJson(u: string) { const r = await fetch(relay(u), { headers: { accept: 'application/json' } }); if (!r.ok) throw new Error(`The sports feed answered ${r.status}`); return r.json(); }
 
 type Raw = { names?: string[]; events?: Record<string, { gameDate?: string; atVs?: string; opponent?: { abbreviation?: string } }>; seasonTypes?: { displayName?: string; categories?: { events?: { eventId: string | number; stats?: string[] }[] }[] }[] };
-function parse(raw: Raw, season: 'this' | 'last'): LogGame[] {
+export function parse(raw: Raw, season: 'this' | 'last'): LogGame[] {
     const names = raw.names ?? []; const seen = new Set<string>(); const out: LogGame[] = [];
     for (const st of raw.seasonTypes ?? []) {
         if (!/regular/i.test(st.displayName ?? '')) continue;

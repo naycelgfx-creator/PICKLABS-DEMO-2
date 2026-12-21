@@ -1,0 +1,198 @@
+/*
+ * Data for the Props Explorer (table + Explore mode). Everything here is read from public feeds through the
+ * site's relay, or from prices the visitor imported or loaded with their own key. Nothing is estimated or made up:
+ * a value that can't be loaded stays empty and the screen says so.
+ */
+import { getJson, loadGames, normName, type League, type Game, type Side } from './data';
+import { parse, CATALOG, halfLine, type LogGame, type StatDef } from './research';
+import { get } from './engine/store';
+import type { OddsEvent } from './engine/scan';
+
+export interface RosterPlayer {
+    id: string; name: string; short: string; pos: string; headshot: string; jersey: string;
+    teamId: string; team: string; teamName: string; teamLogo: string; color: string;
+    injury?: Injury;
+}
+export interface Injury { status: string; note: string; date: string }
+
+/* Positions worth a prop row in each league (the feeds' own position codes). */
+const KEEP: Record<string, (pos: string) => boolean> = {
+    nba: () => true,
+    nfl: (p) => ['QB', 'RB', 'WR', 'TE', 'FB'].includes(p),
+    nhl: (p) => p !== 'G',
+};
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- the feeds' JSON is loosely shaped; every field is read with a fallback. */
+const rosters = new Map<string, Promise<RosterPlayer[]>>();
+export function loadTeam(lg: League, side: Side): Promise<RosterPlayer[]> {
+    const k = lg.id + side.id; let p = rosters.get(k);
+    if (!p) {
+        p = getJson(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/teams/${side.id}/roster`).then((r) => {
+            const out: RosterPlayer[] = [];
+            for (const grp of (r.athletes ?? []) as any[]) {
+                const list: any[] = grp.items ? grp.items : [grp];
+                // NFL rosters keep injured-reserve players in their own group.
+                const out_ = /injured|suspended|practice/i.test(String(grp.position ?? ''));
+                if (/practice|suspended/i.test(String(grp.position ?? ''))) continue;
+                for (const a of list) {
+                    if (!a?.id) continue;
+                    const pos = a.position?.abbreviation ?? '';
+                    if (!(KEEP[lg.id] ?? (() => true))(pos)) continue;
+                    out.push({
+                        id: String(a.id), name: a.displayName ?? a.fullName ?? '', short: a.shortName ?? a.displayName ?? '', pos,
+                        headshot: a.headshot?.href ?? '', jersey: a.jersey ?? '', teamId: side.id, team: side.abbr, teamName: side.name, teamLogo: side.logo, color: side.color,
+                        ...(out_ ? { injury: { status: 'Injured reserve', note: '', date: '' } } : {}),
+                    });
+                }
+            }
+            return out;
+        });
+        p.catch(() => rosters.delete(k)); rosters.set(k, p);
+    }
+    return p;
+}
+
+const injuries = new Map<string, Promise<Map<string, Injury>>>();
+/** The league's injury report: athlete id -> status. Empty when the feed has none for the league. */
+export function loadInjuries(lg: League): Promise<Map<string, Injury>> {
+    let p = injuries.get(lg.id);
+    if (!p) {
+        p = getJson(`https://site.api.espn.com/apis/site/v2/sports/${lg.path}/injuries`).then((r) => {
+            const m = new Map<string, Injury>();
+            for (const t of (r.injuries ?? []) as any[]) for (const i of (t.injuries ?? []) as any[]) {
+                const href = (i.athlete?.links ?? []).map((l: any) => String(l.href ?? '')).find((h: string) => /\/id\/\d+/.test(h)) ?? '';
+                const id = String(i.athlete?.id ?? href.match(/\/id\/(\d+)/)?.[1] ?? '');
+                if (id) m.set(id, { status: String(i.status ?? i.type?.description ?? ''), note: String(i.shortComment ?? ''), date: String(i.date ?? '') });
+            }
+            return m;
+        }).catch(() => new Map());
+        injuries.set(lg.id, p);
+        p.then(() => setTimeout(() => injuries.delete(lg.id), 10 * 60_000));
+    }
+    return p;
+}
+
+export interface Defense { abbr: string; allowed: number; rank: number; record: string; last10: string }
+const defense = new Map<string, Promise<Map<string, Defense>>>();
+/**
+ * Points (goals in hockey) each team allows per game this season, from the standings.
+ * rank 1 = allows the fewest (toughest), rank N = allows the most (softest).
+ */
+export function loadDefense(lg: League): Promise<Map<string, Defense>> {
+    let p = defense.get(lg.id);
+    if (!p) {
+        p = getJson(`https://site.api.espn.com/apis/v2/sports/${lg.path}/standings`).then((r) => {
+            const entries: any[] = [];
+            const walk = (n: any) => { if (n?.standings?.entries) entries.push(...n.standings.entries); for (const c of n?.children ?? []) walk(c); };
+            walk(r);
+            const rows = entries.flatMap((e) => {
+                const st = (k: string) => (e.stats ?? []).find((x: any) => x.name === k || x.type === k);
+                const allowed = Number(st('avgPointsAgainst')?.value ?? NaN);
+                const num = (k: string) => Number(st(k)?.value ?? 0) || 0;
+                const gp = Number(st('gamesPlayed')?.value ?? NaN) || num('wins') + num('losses') + num('ties') + num('otLosses');
+                const total = Number(st('pointsAgainst')?.value ?? NaN);
+                const per = Number.isFinite(allowed) ? allowed : Number.isFinite(total) && gp > 0 ? total / gp : NaN;
+                if (!e.team?.abbreviation || !Number.isFinite(per)) return [];
+                return [{ abbr: String(e.team.abbreviation), allowed: per, rank: 0, record: String(st('overall')?.displayValue ?? ''), last10: String(st('Last Ten Games')?.displayValue ?? '') }];
+            });
+            rows.sort((a, b) => a.allowed - b.allowed).forEach((x, i) => { x.rank = i + 1; });
+            return new Map(rows.map((x) => [x.abbr, x]));
+        }).catch(() => new Map());
+        defense.set(lg.id, p);
+    }
+    return p;
+}
+
+/* ---------- Game logs ---------- */
+export interface Log { games: LogGame[]; last?: LogGame[] }
+const logs = new Map<string, Promise<LogGame[]>>();
+function seasonLog(lg: League, id: string, season?: string): Promise<LogGame[]> {
+    const k = `${lg.id}${id}${season ?? ''}`; let p = logs.get(k);
+    if (!p) {
+        const base = `https://site.web.api.espn.com/apis/common/v3/sports/${lg.path}/athletes/${id}/gamelog`;
+        p = getJson(season ? `${base}?season=${season}` : base).then((raw) => ({ raw, games: parse(raw, season ? 'last' : 'this') })).then(({ raw, games }) => {
+            if (!season) lastSeason.set(lg.id + id, prevSeasonParam(raw));
+            return games;
+        });
+        p.catch(() => logs.delete(k)); logs.set(k, p);
+    }
+    return p;
+}
+const lastSeason = new Map<string, string>();
+function prevSeasonParam(raw: any): string {
+    const label: string = (raw?.seasonTypes ?? []).find((s: any) => /regular/i.test(s.displayName ?? ''))?.displayName ?? '';
+    const y = label.match(/(\d{4})(-\d{2})?/);
+    return y ? (y[2] ? y[1] : String(Number(y[1]) - 1)) : '';
+}
+/** This season's games (one request; enough for the table). */
+export const thisSeason = (lg: League, id: string) => seasonLog(lg, id);
+/** This season and last season, oldest first (for Explore mode). */
+export async function bothSeasons(lg: League, id: string): Promise<LogGame[]> {
+    const now = await seasonLog(lg, id);
+    const prev = lastSeason.get(lg.id + id);
+    const old = prev ? await seasonLog(lg, id, prev).catch(() => []) : [];
+    return [...old, ...now];
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+/* ---------- Lines ---------- */
+/** Prop market keys (The Odds API names, also used by the import center) for each stat in the catalog. */
+export const MARKET_FOR: Record<string, Record<string, string>> = {
+    nba: { points: 'player_points', reb: 'player_rebounds', ast: 'player_assists', '3pm': 'player_threes', pra: 'player_points_rebounds_assists', pr: 'player_points_rebounds', pa: 'player_points_assists', ra: 'player_rebounds_assists', stl: 'player_steals', blk: 'player_blocks' },
+    nfl: { passyds: 'player_pass_yds', passtd: 'player_pass_tds', comp: 'player_pass_completions', patt: 'player_pass_attempts', int: 'player_pass_interceptions', rec: 'player_receptions', recyds: 'player_reception_yds', rushyds: 'player_rush_yds', rushatt: 'player_rush_attempts', rryds: 'player_rush_reception_yds', lngrec: 'player_reception_longest', lngrush: 'player_rush_longest' },
+    nhl: { sog: 'player_shots_on_goal', pts: 'player_points', g: 'player_goals', a: 'player_assists', ppp: 'player_power_play_points' },
+};
+export interface BookLine { line: number; over?: number; under?: number; overBook?: string; underBook?: string; books: number; source: 'import' }
+/** Lines per player and stat from the prices the visitor imported in the Market Scanner (kept in this browser). */
+export async function importedLines(lg: League): Promise<{ at: number; lines: Map<string, BookLine> } | null> {
+    const snap = await get<{ events: OddsEvent[]; observedTo: number } | null>('import', null);
+    if (!snap?.events?.length) return null;
+    const want = MARKET_FOR[lg.id] ?? {}; const byMarket = new Map(Object.entries(want).map(([stat, mk]) => [mk, stat]));
+    const acc = new Map<string, { pts: number[]; over?: [number, string]; under?: [number, string]; books: Set<string> }>();
+    for (const e of snap.events) for (const b of e.bookmakers ?? []) for (const m of b.markets ?? []) {
+        const stat = byMarket.get(m.key); if (!stat) continue;
+        for (const o of m.outcomes ?? []) {
+            if (!o.description || o.point == null) continue;
+            const k = `${normName(o.description)}|${stat}`;
+            const a = acc.get(k) ?? { pts: [], books: new Set<string>() };
+            a.pts.push(o.point); a.books.add(b.title || b.key);
+            if (/^over$/i.test(o.name) && (!a.over || o.price > a.over[0])) a.over = [o.price, b.title || b.key];
+            if (/^under$/i.test(o.name) && (!a.under || o.price > a.under[0])) a.under = [o.price, b.title || b.key];
+            acc.set(k, a);
+        }
+    }
+    const lines = new Map<string, BookLine>();
+    for (const [k, a] of acc) {
+        const s = [...a.pts].sort((x, y) => x - y); const line = s[s.length >> 1];
+        lines.set(k, { line, over: a.over?.[0], under: a.under?.[0], overBook: a.over?.[1], underBook: a.under?.[1], books: a.books.size, source: 'import' });
+    }
+    return { at: snap.observedTo, lines };
+}
+
+/* ---------- Math on a game log (pure, tested) ---------- */
+export const statDefs = (lg: League): StatDef[] => CATALOG[lg.id] ?? [];
+export const series = (games: LogGame[], d: StatDef) => games.flatMap((g) => { const v = d.calc(g.s); return v === undefined ? [] : [{ g, v }]; });
+/** Hits over the line; pushes (exactly the line) are left out of both counts. */
+export function hits(xs: number[], line: number) {
+    let over = 0, under = 0, push = 0;
+    for (const v of xs) { if (v > line) over++; else if (v < line) under++; else push++; }
+    const n = over + under;
+    return { over, under, push, n, pct: n ? Math.round((over / n) * 100) : null };
+}
+export const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+export function streakOf(xs: number[], line: number) {
+    const r = [...xs].reverse().filter((v) => v !== line); if (!r.length) return null;
+    const over = r[0] > line; let n = 0; for (const v of r) { if ((v > line) === over) n++; else break; }
+    return { over, n };
+}
+export const refLine = (xs: number[]) => halfLine(xs);
+/** Implied chance from decimal odds, as a whole percent. */
+export const implied = (dec?: number) => (dec && dec > 1 ? Math.round(100 / dec) : null);
+
+/* ---------- The slate ---------- */
+export interface Slate { games: Game[]; teams: { game: Game; side: Side; opp: Side; home: boolean }[] }
+export async function loadSlate(lg: League, day: Date): Promise<Slate> {
+    const games = (await loadGames(lg, day)).filter((g) => g.state !== 'post');
+    const teams = games.flatMap((g) => [{ game: g, side: g.away, opp: g.home, home: false }, { game: g, side: g.home, opp: g.away, home: true }]);
+    return { games, teams };
+}

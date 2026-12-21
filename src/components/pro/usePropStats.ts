@@ -5,7 +5,7 @@ import { matchPlayer, hitRate, type RosterTeam } from './engine/identity';
 import type { EvRow } from './engine/scan';
 
 /* Hit rates for player-prop rows at the sportsbook's own line, from the player's real game log. */
-const STAT: Record<string, Record<string, string>> = {
+export const STAT: Record<string, Record<string, string>> = {
     nba: { player_points: 'points', player_rebounds: 'reb', player_assists: 'ast', player_threes: '3pm', player_points_rebounds_assists: 'pra' },
     nfl: { player_pass_yds: 'passyds', player_rush_yds: 'rushyds', player_receptions: 'rec', player_reception_yds: 'recyds' },
     nhl: { player_points: 'pts', player_shots_on_goal: 'sog', player_goals: 'g' },
