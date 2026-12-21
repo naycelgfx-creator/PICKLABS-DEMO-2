@@ -147,7 +147,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                 <div className="hp-wrap">
                     <div className="hp-pill">
                         <a href="/" aria-label="PickLabs home" className="hp-brand"><img src="/picklabs-full-logo.svg" alt="PickLabs" /></a>
-                        <nav className="hp-nav" aria-label="Sections"><a href="#sports">Sports</a><a href="#charts">Charts</a><a href="#product">Product</a><a href="#compare">Free vs Pro</a><a href="#pricing">Pricing</a></nav>
+                        <nav className="hp-nav" aria-label="Sections"><a href="#sports">Sports</a><a href="#charts">Charts</a><a href="#product">Product</a><a href="#compare">Free vs Pro</a><a href="/record">Track record</a><a href="#pricing">Pricing</a></nav>
                         <div className="hp-top__end">
                             <button className="hp-btn quiet sm" onClick={() => onNavigate('login')}>Log in</button>
                             <button className="hp-btn sm" onClick={() => onNavigate('create')}>Get started <span aria-hidden="true">→</span></button>
@@ -308,7 +308,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
             <footer className="hp-foot">
                 <div className="hp-wrap hp-foot__grid">
                     <div><img src="/picklabs-full-logo.svg" alt="PickLabs" className="hp-foot__logo" /><p>Sports research on real data.</p></div>
-                    <nav aria-label="Product"><b>Product</b><a href="#product">Features</a><a href="#every-screen">Apps</a><a href="#pricing">Pricing</a></nav>
+                    <nav aria-label="Product"><b>Product</b><a href="#product">Features</a><a href="#every-screen">Apps</a><a href="/record">Track record</a><a href="#pricing">Pricing</a></nav>
                     <nav aria-label="Community"><b>Community</b><a href={FREE_DISCORD} {...ext}>Free Discord</a><a href={WHOP} {...ext}>Whop</a></nav>
                     <nav aria-label="Account"><b>Account</b><button onClick={() => onNavigate('login')}>Log in</button><button onClick={() => onNavigate('create')}>Create account</button></nav>
                 </div>

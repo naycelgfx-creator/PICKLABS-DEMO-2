@@ -75,6 +75,7 @@ export function ProApp({ onNavigate }: { onNavigate: (p: string) => void }) {
                 <div className="pro-side__builder">{Builder}</div>
                 <div className="pro-side__foot">
                     <a className="pro-discord" href={FREE_DISCORD} target="_blank" rel="noreferrer"><Icon d="M8 7c2.7-1 5.3-1 8 0l1.5 9c-1.2.9-2.4 1.5-3.5 1.8l-.8-1.4M8 7 6.5 16c1.2.9 2.4 1.5 3.5 1.8l.8-1.4M9.5 12.5h.01M14.5 12.5h.01" /><span>Join the free Discord</span></a>
+                    <button onClick={() => onNavigate('record')}><Icon d="M4 20V10m6 10V4m6 16v-7m6 7H2" /><span>Track record</span></button>
                     <button onClick={() => onNavigate('app')}><Icon d="M15 18l-6-6 6-6" /><span>Back to app</span></button>
                 </div>
             </aside>
