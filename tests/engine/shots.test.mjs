@@ -60,3 +60,10 @@ test('shots against a team leave out its own players', () => {
     assert.equal(S.shotsAgainst([sum], 'POR').length, 0);
     assert.equal(S.shotsAgainst([sum], 'CHA').length, 5);
 });
+test('usage rate uses the team totals from the same box score', () => {
+    const b = (id, team, min, fga, fta, to) => ({ id, teamId: team, min, s: { minutes: min, fieldGoalsAttempted: fga, freeThrowsAttempted: fta, turnovers: to } });
+    const sums = [{ box: [b('1', 'A', 40, 20, 5, 3), b('2', 'A', 40, 15, 0, 2), b('3', 'A', 40, 15, 0, 2), b('4', 'A', 40, 15, 0, 2), b('5', 'A', 40, 15, 0, 2), b('9', 'B', 48, 30, 0, 0)] }];
+    // 100 * (25.2 * (200 / 5)) / (40 * (80 + 2.2 + 11)) = 27.0
+    assert.equal(S.usageRate(sums, '1'), 27);
+    assert.equal(S.usageRate(sums, 'x'), null);
+});

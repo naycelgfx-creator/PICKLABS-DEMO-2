@@ -143,7 +143,24 @@ async function pool<T, R>(xs: T[], n: number, f: (x: T) => Promise<R>): Promise<
 /** The player's shots in his last n games this season. */
 export async function playerShots(lg: League, playerId: string, eventIds: string[]) {
     const sums = (await pool(eventIds, 4, (e) => loadSummary(lg, e).catch(() => null))).filter(Boolean) as Summary[];
-    return { games: sums.length, shots: sums.flatMap((s) => s.shots.filter((x) => x.player === playerId)) };
+    return { games: sums.length, shots: sums.flatMap((s) => s.shots.filter((x) => x.player === playerId)), usage: usageRate(sums, playerId) };
+}
+/**
+ * Usage rate over these games: the share of his team's possessions he used while on the floor (Basketball-Reference formula),
+ * 100 x ((FGA + 0.44 FTA + TOV) x (team minutes / 5)) / (minutes x (team FGA + 0.44 team FTA + team TOV)), summed over the games.
+ */
+export function usageRate(sums: Summary[], playerId: string): number | null {
+    let num = 0, den = 0;
+    for (const s of sums) {
+        const me = s.box.find((b) => b.id === playerId); if (!me || !me.min) continue;
+        const team = s.box.filter((b) => b.teamId === me.teamId);
+        const t = (k: string) => team.reduce((a, b) => a + (b.s[k] ?? 0), 0);
+        const tmMin = t('minutes'); const tmPoss = t('fieldGoalsAttempted') + 0.44 * t('freeThrowsAttempted') + t('turnovers');
+        const mine = (me.s.fieldGoalsAttempted ?? 0) + 0.44 * (me.s.freeThrowsAttempted ?? 0) + (me.s.turnovers ?? 0);
+        if (!(tmMin > 0 && tmPoss > 0)) continue;
+        num += mine * (tmMin / 5); den += me.min * tmPoss;
+    }
+    return den > 0 ? Math.round((1000 * num) / den) / 10 : null;
 }
 /** The opponent's last n completed games: summaries, newest first. */
 export async function teamRecent(lg: League, teamId: string, n: number): Promise<Summary[]> {

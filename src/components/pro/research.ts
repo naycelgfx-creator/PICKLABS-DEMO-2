@@ -4,13 +4,13 @@
  */
 import type { League, Game as SlateGame } from './data';
 
-export interface LogGame { id: string; date: string; opp: string; atVs: string; season: 'this' | 'last'; s: Record<string, number> }
+export interface LogGame { id: string; date: string; opp: string; atVs: string; season: 'this' | 'last'; s: Record<string, number>; res?: 'W' | 'L' }
 export interface Athlete { id: string; name: string; short: string; pos: string; jersey: string; headshot: string; team: string; teamName: string; teamColor: string; teamLogo: string; games: LogGame[]; seasonLabel: string }
 
 const relay = (u: string) => `/api/espn?u=${encodeURIComponent(u)}`;
 async function getJson(u: string) { const r = await fetch(relay(u), { headers: { accept: 'application/json' } }); if (!r.ok) throw new Error(`The sports feed answered ${r.status}`); return r.json(); }
 
-type Raw = { names?: string[]; events?: Record<string, { gameDate?: string; atVs?: string; opponent?: { abbreviation?: string } }>; seasonTypes?: { displayName?: string; categories?: { events?: { eventId: string | number; stats?: string[] }[] }[] }[] };
+type Raw = { names?: string[]; events?: Record<string, { gameDate?: string; atVs?: string; gameResult?: string; opponent?: { abbreviation?: string } }>; seasonTypes?: { displayName?: string; categories?: { events?: { eventId: string | number; stats?: string[] }[] }[] }[] };
 export function parse(raw: Raw, season: 'this' | 'last'): LogGame[] {
     const names = raw.names ?? []; const seen = new Set<string>(); const out: LogGame[] = [];
     for (const st of raw.seasonTypes ?? []) {
@@ -26,7 +26,8 @@ export function parse(raw: Raw, season: 'this' | 'last'): LogGame[] {
                 if (parts.length === 2 && vals.length === 2) { s[parts[0]] = Number(vals[0]); s[parts[1]] = Number(vals[1]); }
                 else { const x = Number(v.replace(/[^0-9.-]/g, '')); if (v !== '' && Number.isFinite(x)) s[n] = x; }
             });
-            out.push({ id, date: m.gameDate, opp: m.opponent?.abbreviation ?? '', atVs: m.atVs ?? '', season, s });
+            const res = m.gameResult === 'W' || m.gameResult === 'L' ? m.gameResult : undefined;
+            out.push({ id, date: m.gameDate, opp: m.opponent?.abbreviation ?? '', atVs: m.atVs ?? '', season, s, ...(res ? { res } : {}) });
         }
     }
     return out.sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -59,6 +60,8 @@ export function loadAthlete(lg: League, id: string): Promise<Athlete> {
 /* ---------- Stats each league's feed records ---------- */
 export interface StatDef { id: string; label: string; long: string; calc: (s: Record<string, number>) => number | undefined }
 const one = (k: string) => (s: Record<string, number>) => s[k];
+/** How many of points, rebounds, assists, steals and blocks reached 10. */
+const tens = (s: Record<string, number>) => (['points', 'totalRebounds', 'assists'].some((k) => s[k] === undefined) ? undefined : ['points', 'totalRebounds', 'assists', 'steals', 'blocks'].filter((k) => (s[k] ?? 0) >= 10).length);
 const sum = (...k: string[]) => (s: Record<string, number>) => (k.some((x) => s[x] === undefined) ? undefined : k.reduce((t, x) => t + s[x], 0));
 export const CATALOG: Record<string, StatDef[]> = {
     nba: [
@@ -67,6 +70,14 @@ export const CATALOG: Record<string, StatDef[]> = {
         { id: 'pra', label: 'PRA', long: 'Pts + Reb + Ast', calc: sum('points', 'totalRebounds', 'assists') }, { id: 'pr', label: 'PR', long: 'Pts + Reb', calc: sum('points', 'totalRebounds') },
         { id: 'pa', label: 'PA', long: 'Pts + Ast', calc: sum('points', 'assists') }, { id: 'ra', label: 'RA', long: 'Reb + Ast', calc: sum('totalRebounds', 'assists') },
         { id: 'stl', label: 'STL', long: 'Steals', calc: one('steals') }, { id: 'blk', label: 'BLK', long: 'Blocks', calc: one('blocks') },
+        { id: 'sb', label: 'STL+BLK', long: 'Steals + Blocks', calc: sum('steals', 'blocks') },
+        { id: 'tov', label: 'TOV', long: 'Turnovers', calc: one('turnovers') },
+        { id: 'fta', label: 'FTA', long: 'Free throws attempted', calc: one('freeThrowsAttempted') },
+        { id: 'fga', label: 'FGA', long: 'Shots attempted', calc: one('fieldGoalsAttempted') },
+        // PrizePicks' published NBA scoring: point 1, rebound 1.2, assist 1.5, block 3, steal 3, turnover -1.
+        { id: 'fpp', label: 'FANTASY', long: 'Fantasy score (PrizePicks)', calc: (s) => (['points', 'totalRebounds', 'assists', 'blocks', 'steals', 'turnovers'].some((k) => s[k] === undefined) ? undefined : Math.round((s.points + 1.2 * s.totalRebounds + 1.5 * s.assists + 3 * s.blocks + 3 * s.steals - s.turnovers) * 10) / 10) },
+        { id: 'dd', label: 'DD', long: 'Double double', calc: (s) => tens(s) === undefined ? undefined : (tens(s)! >= 2 ? 1 : 0) },
+        { id: 'td', label: 'TD', long: 'Triple double', calc: (s) => tens(s) === undefined ? undefined : (tens(s)! >= 3 ? 1 : 0) },
     ],
     nfl: [
         { id: 'passyds', label: 'PASS YDS', long: 'Passing yards', calc: one('passingYards') }, { id: 'passtd', label: 'PASS TD', long: 'Passing TDs', calc: one('passingTouchdowns') },

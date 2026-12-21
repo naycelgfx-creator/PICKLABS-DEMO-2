@@ -5,7 +5,7 @@
       "destination": "/api/whop?step=:step"
     },
     {
-      "source": "/((?!api/archive$|api/feeds$|api/espn$|api/player$|api/receiving$|api/whop$|api/whop/|app/|assets/).*)",
+      "source": "/((?!api/archive$|api/feeds$|api/espn$|api/player$|api/receiving$|api/defense$|api/whop$|api/whop/|app/|assets/).*)",
       "destination": "/index.html"
     }
   ],
@@ -35,5 +35,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/defense.mjs": {
+      "maxDuration": 60
+    }
+  }
 }

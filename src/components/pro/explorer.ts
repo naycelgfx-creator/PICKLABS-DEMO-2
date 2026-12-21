@@ -147,7 +147,7 @@ export async function bothSeasons(lg: League, id: string): Promise<LogGame[]> {
 /* ---------- Lines ---------- */
 /** Prop market keys (The Odds API names, also used by the import center) for each stat in the catalog. */
 export const MARKET_FOR: Record<string, Record<string, string>> = {
-    nba: { points: 'player_points', reb: 'player_rebounds', ast: 'player_assists', '3pm': 'player_threes', pra: 'player_points_rebounds_assists', pr: 'player_points_rebounds', pa: 'player_points_assists', ra: 'player_rebounds_assists', stl: 'player_steals', blk: 'player_blocks' },
+    nba: { points: 'player_points', reb: 'player_rebounds', ast: 'player_assists', '3pm': 'player_threes', pra: 'player_points_rebounds_assists', pr: 'player_points_rebounds', pa: 'player_points_assists', ra: 'player_rebounds_assists', stl: 'player_steals', blk: 'player_blocks', sb: 'player_blocks_steals', tov: 'player_turnovers', dd: 'player_double_double', td: 'player_triple_double' },
     nfl: { passyds: 'player_pass_yds', passtd: 'player_pass_tds', comp: 'player_pass_completions', patt: 'player_pass_attempts', int: 'player_pass_interceptions', rec: 'player_receptions', recyds: 'player_reception_yds', rushyds: 'player_rush_yds', rushatt: 'player_rush_attempts', rryds: 'player_rush_reception_yds', lngrec: 'player_reception_longest', lngrush: 'player_rush_longest' },
     nhl: { sog: 'player_shots_on_goal', pts: 'player_points', g: 'player_goals', a: 'player_assists', ppp: 'player_power_play_points' },
 };
@@ -204,4 +204,49 @@ export async function loadSlate(lg: League, day: Date): Promise<Slate> {
     const games = (await loadGames(lg, day)).filter((g) => g.state !== 'post');
     const teams = games.flatMap((g) => [{ game: g, side: g.away, opp: g.home, home: false }, { game: g, side: g.home, opp: g.away, home: true }]);
     return { games, teams };
+}
+
+/* ---------- Defense by position, pace and defensive rating (NBA, /api/defense) ---------- */
+export interface DefPos {
+    asOf: string; days: number; games: number;
+    byPos: { teams: Record<string, { gp: number; pos: Record<'G' | 'F' | 'C', Record<string, number>> }>; n: number };
+    pace: Record<string, { pace: number; defRtg: number | null }>;
+}
+let defPos: Promise<DefPos | null> | null = null;
+export function loadDefPos(lg: League): Promise<DefPos | null> {
+    if (lg.id !== 'nba') return Promise.resolve(null);
+    if (!defPos) { defPos = fetch('/api/defense?league=nba').then((r) => (r.ok ? r.json() : null)).catch(() => null); defPos.then((x) => { if (!x) defPos = null; }); }
+    return defPos;
+}
+export const posFamily = (p: string): 'G' | 'F' | 'C' | '' => (/C/.test(p) ? 'C' : /F/.test(p) ? 'F' : /G/.test(p) ? 'G' : '');
+export interface Ranked { value: number; rank: number; n: number }
+/** What this team allowed a game to this position in this stat, and its rank (1 = allows the fewest). Undefined when the stat can't be counted from box scores. */
+export function defVsPos(dp: DefPos | null, d: StatDef, opp: string, pos: string): Ranked | undefined {
+    const f = posFamily(pos); if (!dp || !f || d.id === 'dd' || d.id === 'td' || d.id === 'fta' || d.id === 'fga') return undefined;
+    const vals = Object.entries(dp.byPos.teams).flatMap(([abbr, t]) => { const v = d.calc(t.pos[f]); return v === undefined ? [] : [{ abbr, v }]; });
+    const me = vals.find((x) => x.abbr === opp); if (!me) return undefined;
+    return { value: me.v, rank: vals.filter((x) => x.v < me.v).length + 1, n: vals.length };
+}
+/** Rank by pace (1 = slowest) or by defensive rating (1 = best defense, fewest points per 100 possessions). */
+export function teamRank(dp: DefPos | null, opp: string, key: 'pace' | 'defRtg'): Ranked | undefined {
+    if (!dp) return undefined;
+    const vals = Object.entries(dp.pace).flatMap(([abbr, t]) => (t[key] == null ? [] : [{ abbr, v: t[key] as number }]));
+    const me = vals.find((x) => x.abbr === opp); if (!me) return undefined;
+    return { value: me.v, rank: vals.filter((x) => x.v < me.v).length + 1, n: vals.length };
+}
+/** Letter grade for the matchup from the defense-vs-position rank: the softer the defense, the better the grade for an over. */
+export function grade(r?: Ranked): string | null {
+    if (!r || r.n < 5) return null;
+    const p = (r.rank - 1) / (r.n - 1); // 0 = toughest, 1 = softest
+    return p >= 0.9 ? 'A+' : p >= 0.8 ? 'A' : p >= 0.7 ? 'A-' : p >= 0.6 ? 'B+' : p >= 0.5 ? 'B' : p >= 0.4 ? 'C+' : p >= 0.3 ? 'C' : p >= 0.2 ? 'D' : 'F';
+}
+/** Days of rest before each game (from the dates in the log): 0 = second night of a back-to-back. */
+export function restDays(games: LogGame[]): Map<string, number> {
+    const m = new Map<string, number>(); const gs = [...games].sort((a, b) => (a.date < b.date ? -1 : 1));
+    for (let i = 1; i < gs.length; i++) {
+        const a = new Date(gs[i - 1].date), b = new Date(gs[i].date);
+        const days = Math.round((Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate()) - Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate())) / 86_400_000) - 1;
+        if (days >= 0 && days < 30) m.set(gs[i].id, days);
+    }
+    return m;
 }

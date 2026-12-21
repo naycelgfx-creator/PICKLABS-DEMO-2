@@ -11,7 +11,7 @@ interface P { id: string; short: string; pos: string; teamAbbr: string; oppId: s
 const GAMES = 10, OPP_GAMES = 8;
 
 export function ShotPanels({ lg, p, d, log }: { lg: League; p: P; d: StatDef; log: LogGame[] | null }) {
-    const [mine, setMine] = useState<{ games: number; shots: Shot[] } | null>(null);
+    const [mine, setMine] = useState<{ games: number; shots: Shot[]; usage: number | null } | null>(null);
     const [opp, setOpp] = useState<Summary[] | null>(null);
     const [err, setErr] = useState('');
     const [view, setView] = useState<'player' | 'opp'>('player');
@@ -50,7 +50,7 @@ export function ShotPanels({ lg, p, d, log }: { lg: League; p: P; d: StatDef; lo
             </section>
             <section className="px-card">
                 <h3>How he scores <small>last {mine?.games ?? GAMES} games</small></h3>
-                {!mine ? <p className="pro-muted" role="status">Reading play-by-play…</p> : <Scoring shots={mine.shots} games={mine.games} />}
+                {!mine ? <p className="pro-muted" role="status">Reading play-by-play…</p> : <Scoring shots={mine.shots} games={mine.games} usage={mine.usage} />}
             </section>
             <SimilarPanel lg={lg} p={p} d={d} opp={opp} />
         </>
@@ -109,7 +109,7 @@ function Kinds({ shots }: { shots: Shot[] }) {
     );
 }
 
-function Scoring({ shots, games }: { shots: Shot[]; games: number }) {
+function Scoring({ shots, games, usage }: { shots: Shot[]; games: number; usage: number | null }) {
     const s = scoring(shots, games);
     if (!s.total) return <p className="pro-muted">No points in these games.</p>;
     return (
@@ -117,6 +117,7 @@ function Scoring({ shots, games }: { shots: Shot[]; games: number }) {
             <table className="px-mini"><thead><tr><th scope="col">Points from</th><th scope="col">Per game</th><th scope="col">Share</th></tr></thead>
                 <tbody>{s.rows.map((r) => <tr key={r.label}><td>{r.label}</td><td className="num">{r.perGame.toFixed(1)}</td><td className="num">{r.share}%</td></tr>)}</tbody>
             </table>
+            {usage != null && <p className="px-usage"><b>{usage}%</b> usage rate: the share of his team's possessions he used while on the floor (box scores, same games).</p>}
             <p className="px-legend">{s.assistedPct != null ? `${s.assistedPct}% of his made field goals were assisted. ` : ''}Counted from {games} games of play-by-play.</p>
         </>
     );

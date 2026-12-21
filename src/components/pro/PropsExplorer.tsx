@@ -5,7 +5,7 @@
  * their own odds key in the Market Scanner); without them the table shows a reference line (the player's season
  * average, rounded to a half point) and says so.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { normName, type League, type Game, type MyPick } from './data';
 import type { LogGame, StatDef } from './research';
 import { scoped } from '../../lib/profile';
@@ -13,9 +13,11 @@ import { Avatar } from './PlayerView';
 import { fmt as fmtOdds } from './engine/math';
 import {
     loadSlate, loadTeam, loadInjuries, loadDefense, thisSeason, bothSeasons, importedLines, statDefs, series, hits, avg, streakOf, refLine, implied,
-    type RosterPlayer, type Defense, type Injury, type BookLine, type Slate,
+    loadDefPos, defVsPos, teamRank, grade, restDays,
+    type RosterPlayer, type Defense, type Injury, type BookLine, type Slate, type DefPos, type Ranked,
 } from './explorer';
 import { ShotPanels } from './ShotPanels';
+import { CheatSheet, ParlayCalc, Glossary } from './ExplorerExtras';
 import './explorer.css';
 
 type Open = (id: string, game?: Game, stat?: string, line?: number) => void;
@@ -23,7 +25,8 @@ interface Props { lg: League; has: (id: string) => boolean; toggle: (p: MyPick) 
 interface SlatePlayer extends RosterPlayer { game: Game; opp: Game['home']; home: boolean }
 type Win = 'l5' | 'l10' | 'l20' | 'szn';
 const WIN: { id: Win; label: string; n?: number }[] = [{ id: 'l5', label: 'L5', n: 5 }, { id: 'l10', label: 'L10', n: 10 }, { id: 'l20', label: 'L20', n: 20 }, { id: 'szn', label: 'Season' }];
-type SortKey = 'player' | 'line' | 'avg' | 'l5' | 'l10' | 'l20' | 'szn' | 'h2h' | 'oppd' | 'streak';
+type SortKey = 'player' | 'line' | 'avg' | 'l5' | 'l10' | 'l20' | 'szn' | 'h2h' | 'oppd' | 'streak' | 'grade' | 'dvp' | 'rtg' | 'pace' | 'min';
+type ColId = 'line' | 'spark' | 'avg' | 'l5' | 'l10' | 'l20' | 'szn' | 'h2h' | 'grade' | 'dvp' | 'rtg' | 'pace' | 'oppd' | 'min' | 'streak';
 interface Filters { minHit: number; oppD: 'any' | 'soft' | 'tough'; bookOnly: boolean; favOnly: boolean; hideOut: boolean; minGames: number }
 const FILTERS0: Filters = { minHit: 0, oppD: 'any', bookOnly: false, favOnly: false, hideOut: true, minGames: 5 };
 const PAGE = 20;
@@ -46,6 +49,7 @@ function useExplorerData(lg: League, when: 0 | 1) {
     const [inj, setInj] = useState<Map<string, Injury>>(new Map());
     const [def, setDef] = useState<Map<string, Defense>>(new Map());
     const [book, setBook] = useState<{ at: number; lines: Map<string, BookLine> } | null>(null);
+    const [dp, setDp] = useState<DefPos | null | undefined>(undefined);
     const [err, setErr] = useState('');
     const [at, setAt] = useState(0);
     useEffect(() => {
@@ -54,6 +58,7 @@ function useExplorerData(lg: League, when: 0 | 1) {
         void loadInjuries(lg).then((m) => live && setInj(m));
         void loadDefense(lg).then((m) => live && setDef(m));
         void importedLines(lg).then((b) => live && setBook(b));
+        setDp(undefined); void loadDefPos(lg).then((x) => live && setDp(x));
         (async () => {
             try {
                 const s = await loadSlate(lg, d); if (!live) return; setSlate(s);
@@ -73,7 +78,7 @@ function useExplorerData(lg: League, when: 0 | 1) {
         })();
         return () => { live = false; };
     }, [lg, when]);
-    return { slate, players, logs, inj, def, book, err, at };
+    return { slate, players, logs, inj, def, book, dp, err, at };
 }
 
 /* ---------- One row's numbers ---------- */
@@ -81,11 +86,14 @@ interface Row {
     p: SlatePlayer; loaded: boolean; xs: { g: LogGame; v: number }[]; line: number | null; src: 'book' | 'ref' | null; bl?: BookLine;
     avg: number | null; l5: number | null; l10: number | null; l20: number | null; szn: number | null; h2h: { pct: number | null; over: number; n: number } | null;
     oppd: Defense | null; streak: { over: boolean; n: number } | null; injury?: Injury;
+    dvp?: Ranked; pace?: Ranked; rtg?: Ranked; grade: string | null; min5: number | null; minS: number | null;
 }
-function makeRow(p: SlatePlayer, log: LogGame[] | null | undefined, d: StatDef, book: Map<string, BookLine> | undefined, def: Map<string, Defense>, inj: Map<string, Injury>, win: Win, stat: string): Row {
+function makeRow(p: SlatePlayer, log: LogGame[] | null | undefined, d: StatDef, book: Map<string, BookLine> | undefined, def: Map<string, Defense>, inj: Map<string, Injury>, win: Win, stat: string, dp: DefPos | null = null): Row {
     const injury = inj.get(p.id) ?? p.injury;
     const oppd = def.get(p.opp.abbr) ?? null;
-    if (!log) return { p, loaded: log !== undefined, xs: [], line: null, src: null, avg: null, l5: null, l10: null, l20: null, szn: null, h2h: null, oppd, streak: null, injury };
+    const dvp = defVsPos(dp, d, p.opp.abbr, p.pos); const pace = teamRank(dp, p.opp.abbr, 'pace'); const rtg = teamRank(dp, p.opp.abbr, 'defRtg');
+    const extra = { dvp, pace, rtg, grade: grade(dvp) };
+    if (!log) return { p, loaded: log !== undefined, xs: [], line: null, src: null, avg: null, l5: null, l10: null, l20: null, szn: null, h2h: null, oppd, streak: null, injury, ...extra, min5: null, minS: null };
     const xs = series(log.filter((g) => g.season === 'this'), d); const vals = xs.map((x) => x.v);
     const bl = book?.get(`${normName(p.name)}|${stat}`);
     const line = bl ? bl.line : vals.length ? refLine(vals) : null;
@@ -96,7 +104,9 @@ function makeRow(p: SlatePlayer, log: LogGame[] | null | undefined, d: StatDef, 
     return {
         p, loaded: true, xs, line, src: bl ? 'book' : line == null ? null : 'ref', bl,
         avg: avg(n ? vals.slice(-n) : vals), l5: pct(5), l10: pct(10), l20: pct(20), szn: pct(), h2h: h ? { pct: h.pct, over: h.over, n: h.n } : null,
-        oppd, streak: line == null ? null : streakOf(vals, line), injury,
+        oppd, streak: line == null ? null : streakOf(vals, line), injury, ...extra,
+        min5: avg(log.filter((g) => g.season === 'this').slice(-5).map((g) => g.s.minutes).filter((v): v is number => v !== undefined)),
+        minS: avg(log.filter((g) => g.season === 'this').map((g) => g.s.minutes).filter((v): v is number => v !== undefined)),
     };
 }
 
@@ -117,6 +127,11 @@ const Rank = ({ d, n }: { d: Defense | null; n: number }) => {
     const soft = d.rank > n * 2 / 3, tough = d.rank <= n / 3;
     return <span className={`px-rank ${soft ? 'soft' : tough ? 'tough' : ''}`} title={`Allows ${d.allowed.toFixed(1)} a game; 1 = allows the fewest`}>#{d.rank}</span>;
 };
+const RankCell = ({ r, fmtv }: { r?: Ranked; soft: 'high'; fmtv: (v: number) => string }) => {
+    if (!r) return <span className="px-rank na">—</span>;
+    const p = (r.rank - 1) / Math.max(1, r.n - 1);
+    return <span className={`px-rank ${p >= 2 / 3 ? 'soft' : p <= 1 / 3 ? 'tough' : ''}`} title={`${fmtv(r.value)} · rank ${r.rank} of ${r.n}`}>#{r.rank}<small>{fmtv(r.value)}</small></span>;
+};
 const InjTag = ({ i }: { i?: Injury }) => i ? <span className={`px-inj ${OUT.test(i.status) ? 'out' : 'q'}`} title={i.note || i.status}>{i.status.replace(/injured reserve/i, 'IR')}</span> : null;
 const Star = ({ on, onClick, name }: { on: boolean; onClick: () => void; name: string }) => (
     <button className={`px-star ${on ? 'on' : ''}`} aria-pressed={on} aria-label={on ? `Remove ${name} from favorites` : `Add ${name} to favorites`} onClick={onClick}>
@@ -127,8 +142,9 @@ const Star = ({ on, onClick, name }: { on: boolean; onClick: () => void; name: s
 /* ---------- Main ---------- */
 export function PropsExplorer({ lg, has, toggle, openPlayer }: Props) {
     const defs = statDefs(lg);
-    const [mode, setModeRaw] = useState<'board' | 'explore'>(() => (sessionStorage.getItem('pl_px_mode') === 'explore' ? 'explore' : 'board'));
-    const setMode = (m: 'board' | 'explore') => { setModeRaw(m); try { sessionStorage.setItem('pl_px_mode', m); } catch { /* storage blocked */ } };
+    type Mode = 'board' | 'explore' | 'sheet' | 'tools';
+    const [mode, setModeRaw] = useState<Mode>(() => { const m = sessionStorage.getItem('pl_px_mode'); return m === 'explore' || m === 'sheet' || m === 'tools' ? m : 'board'; });
+    const setMode = (m: Mode) => { setModeRaw(m); try { sessionStorage.setItem('pl_px_mode', m); } catch { /* storage blocked */ } };
     const [when, setWhen] = useState<0 | 1>(0);
     const [stat, setStat] = useState(defs[0]?.id ?? '');
     const [focus, setFocus] = useState<string | null>(null);
@@ -151,6 +167,8 @@ export function PropsExplorer({ lg, has, toggle, openPlayer }: Props) {
                 <div className="px-seg" role="tablist" aria-label="View">
                     <button role="tab" aria-selected={mode === 'board'} className={mode === 'board' ? 'on' : ''} onClick={() => setMode('board')}>Props table</button>
                     <button role="tab" aria-selected={mode === 'explore'} className={mode === 'explore' ? 'on' : ''} onClick={() => setMode('explore')}>Explore mode</button>
+                    <button role="tab" aria-selected={mode === 'sheet'} className={mode === 'sheet' ? 'on' : ''} onClick={() => setMode('sheet')}>Cheat sheet</button>
+                    <button role="tab" aria-selected={mode === 'tools'} className={mode === 'tools' ? 'on' : ''} onClick={() => setMode('tools')}>Tools</button>
                 </div>
                 <div className="px-seg" role="group" aria-label="Day">
                     <button aria-pressed={when === 0} className={when === 0 ? 'on' : ''} onClick={() => setWhen(0)}>Today</button>
@@ -160,9 +178,11 @@ export function PropsExplorer({ lg, has, toggle, openPlayer }: Props) {
             </div>
             {data.err && <div className="pro-empty">The schedule didn't load ({data.err}). Try again in a minute.</div>}
             {!data.err && data.slate && !data.slate.games.length && <div className="pro-empty">No {lg.label} games left {when === 0 ? 'today' : 'tomorrow'}. {when === 0 && <button className="pro-link" onClick={() => setWhen(1)}>See tomorrow</button>}</div>}
+            {mode === 'sheet' && <CheatSheet lg={lg} defs={defs} games={data.slate?.games ?? []} players={data.players ?? []} logs={data.logs} dp={data.dp} def={data.def} explore={explore} />}
+            {mode === 'tools' && <div className="px-panels"><ParlayCalc /><Glossary /></div>}
             {mode === 'board'
                 ? <Board lg={lg} d={d} defs={defs} stat={stat} setStat={setStat} data={data} favs={favs} fav={fav} has={has} toggle={toggle} explore={explore} />
-                : <Explore lg={lg} d={d} defs={defs} stat={stat} setStat={setStat} data={data} focus={focus} setFocus={setFocus} favs={favs} fav={fav} has={has} toggle={toggle} openPlayer={openPlayer} />}
+                : mode === 'explore' && <Explore lg={lg} d={d} defs={defs} stat={stat} setStat={setStat} data={data} focus={focus} setFocus={setFocus} favs={favs} fav={fav} has={has} toggle={toggle} openPlayer={openPlayer} />}
         </div>
     );
 }
@@ -188,7 +208,10 @@ function Board({ lg, d, defs, stat, setStat, data, favs, fav, has, toggle, explo
     const [page, setPage] = useState(0);
     useEffect(() => setPage(0), [q, gid, f, stat, sort, lg]);
     const nTeams = data.def.size || 30;
-    const rows = useMemo(() => (data.players ?? []).map((p) => makeRow(p, data.logs[p.id], d, data.book?.lines, data.def, data.inj, win, stat)), [data.players, data.logs, d, data.book, data.def, data.inj, win, stat]);
+    const rows = useMemo(() => (data.players ?? []).map((p) => makeRow(p, data.logs[p.id], d, data.book?.lines, data.def, data.inj, win, stat, data.dp ?? null)), [data.players, data.logs, d, data.book, data.def, data.inj, win, stat, data.dp]);
+    const [hidden, setHidden] = useState<ColId[]>(() => store.read('pl_px_cols', []));
+    const [colsOpen, setColsOpen] = useState(false);
+    const nba = lg.id === 'nba';
     const shown = useMemo(() => {
         const ql = q.trim().toLowerCase();
         const winKey: SortKey = win;
@@ -209,6 +232,7 @@ function Board({ lg, d, defs, stat, setStat, data, favs, fav, has, toggle, explo
             switch (sort.k) {
                 case 'player': return r.p.name; case 'line': return r.line; case 'avg': return r.avg;
                 case 'h2h': return r.h2h?.pct ?? null; case 'oppd': return r.oppd?.rank ?? null; case 'streak': return r.streak ? (r.streak.over ? r.streak.n : -r.streak.n) : null;
+                case 'grade': case 'dvp': return r.dvp?.rank ?? null; case 'rtg': return r.rtg?.rank ?? null; case 'pace': return r.pace?.rank ?? null; case 'min': return r.min5;
                 default: return r[sort.k];
             }
         };
@@ -263,59 +287,71 @@ function Board({ lg, d, defs, stat, setStat, data, favs, fav, has, toggle, explo
                 <div className="px-progress" role="status"><span style={{ width: `${(loaded / data.players.length) * 100}%` }} />Reading game logs: {loaded} of {data.players.length} players</div>
             )}
             {!data.players && !data.err && <div className="pro-empty" role="status"><span className="pro-spin" />Loading the slate…</div>}
-            {data.players && (
-                <div className="px-table" role="region" aria-label={`${d.long} props`} tabIndex={0}>
-                    <table>
-                        <thead><tr>
-                            <th scope="col" className="c-n">#</th>
-                            {head('player', 'Player')}
-                            {head('line', 'Line', 'Sportsbook line from your imported prices, or the reference line (season average)')}
-                            <th scope="col">Last 10</th>
-                            {head('avg', `Avg ${WIN.find((w) => w.id === win)!.label}`)}
-                            {head('l5', 'L5')}{head('l10', 'L10')}{head('l20', 'L20')}{head('szn', 'Season')}
-                            {head('h2h', 'H2H', 'Hit rate against this opponent this season')}
-                            {head('oppd', 'Opp D', 'Opponent rank by points allowed a game: 1 allows the fewest, the highest number allows the most')}
-                            {head('streak', 'Streak')}
-                            <th scope="col"><span className="sr-only">Actions</span></th>
-                        </tr></thead>
-                        <tbody>
-                            {view.map((r, i) => {
-                                const pid = `px-${lg.id}-${r.p.id}-${stat}`; const on = has(pid);
-                                return (
-                                    <tr key={r.p.id} className={favs.includes(r.p.id) ? 'fav' : ''}>
-                                        <td className="c-n">{pg * PAGE + i + 1}</td>
-                                        <td className="c-p"><div className="px-pcell">
-                                            <button className="px-pl" onClick={() => explore(r.p.id)} aria-label={`Explore ${r.p.name}`}>
-                                                <Avatar src={r.p.headshot} jersey={r.p.jersey} color={r.p.color} logo={r.p.teamLogo} size={38} />
-                                                <span><b>{r.p.short}</b><small>{r.p.team} {r.p.home ? 'vs' : '@'} {r.p.opp.abbr} · {r.p.pos}</small></span>
-                                            </button>
-                                            <InjTag i={r.injury} />
-                                        </div></td>
-                                        <td className="c-line">{r.line == null ? '—' : (
-                                            <span className={`px-line ${r.src}`}>
-                                                <b>{r.line}</b>
-                                                {r.src === 'book' && r.bl ? <small>O {odds(r.bl.over) || '—'} · U {odds(r.bl.under) || '—'}</small> : <small>ref</small>}
-                                            </span>
-                                        )}</td>
-                                        <td>{r.loaded ? <Spark xs={r.xs.map((x) => x.v)} line={r.line} /> : <span className="px-load" />}</td>
-                                        <td className="num">{fmt(r.avg)}</td>
-                                        <td><Hit v={r.l5} /></td><td><Hit v={r.l10} /></td><td><Hit v={r.l20} /></td><td><Hit v={r.szn} /></td>
-                                        <td>{r.h2h ? <Hit v={r.h2h.pct} sub={`${r.h2h.over}/${r.h2h.n}`} /> : <span className="px-hit na">—</span>}</td>
-                                        <td><Rank d={r.oppd} n={nTeams} /></td>
-                                        <td className="num">{r.streak ? <span className={r.streak.over ? 'px-up' : 'px-down'}>{r.streak.n} {r.streak.over ? 'over' : 'under'}</span> : '—'}</td>
-                                        <td><div className="c-act">
-                                            <Star on={favs.includes(r.p.id)} onClick={() => fav(r.p.id)} name={r.p.name} />
-                                            {r.line != null && <button className={`px-add ${on ? 'on' : ''}`} aria-pressed={on} aria-label={on ? `Remove ${r.p.short} ${d.long} from Pick Builder` : `Add ${r.p.short} over ${r.line} ${d.long} to Pick Builder`}
-                                                onClick={() => toggle({ id: pid, label: `${r.p.short} over ${r.line} ${d.long}`, sub: `${r.p.team} ${r.p.home ? 'vs' : '@'} ${r.p.opp.abbr} · L10 ${r.l10 ?? '—'}% · ${r.src === 'book' ? 'sportsbook line' : 'reference line'}` })}>{on ? '✓' : '+'}</button>}
-                                        </div></td>
-                                    </tr>
-                                );
-                            })}
-                            {!view.length && <tr><td colSpan={13} className="px-none">{loaded ? 'No players match these filters.' : 'Reading game logs…'}</td></tr>}
-                        </tbody>
-                    </table>
-                </div>
-            )}
+            {data.players && (() => {
+                const wl = WIN.find((w) => w.id === win)!.label;
+                const COLS: { id: ColId; label: string; title?: string; sort?: SortKey; nba?: boolean; cell: (r: Row) => React.ReactNode }[] = [
+                    { id: 'line', label: 'Line', sort: 'line', title: 'Sportsbook line from your imported prices, or the reference line (season average)', cell: (r) => r.line == null ? '—' : <span className={`px-line ${r.src}`}><b>{r.line}</b>{r.src === 'book' && r.bl ? <small>O {odds(r.bl.over) || '—'} · U {odds(r.bl.under) || '—'}</small> : <small>ref</small>}</span> },
+                    { id: 'spark', label: 'Last 10', cell: (r) => r.loaded ? <Spark xs={r.xs.map((x) => x.v)} line={r.line} /> : <span className="px-load" /> },
+                    { id: 'avg', label: `Avg ${wl}`, sort: 'avg', cell: (r) => <span className="num">{fmt(r.avg)}</span> },
+                    { id: 'l5', label: 'L5', sort: 'l5', cell: (r) => <Hit v={r.l5} /> },
+                    { id: 'l10', label: 'L10', sort: 'l10', cell: (r) => <Hit v={r.l10} /> },
+                    { id: 'l20', label: 'L20', sort: 'l20', cell: (r) => <Hit v={r.l20} /> },
+                    { id: 'szn', label: 'Season', sort: 'szn', cell: (r) => <Hit v={r.szn} /> },
+                    { id: 'h2h', label: 'H2H', sort: 'h2h', title: 'Hit rate against this opponent this season', cell: (r) => r.h2h ? <Hit v={r.h2h.pct} sub={`${r.h2h.over}/${r.h2h.n}`} /> : <span className="px-hit na">—</span> },
+                    { id: 'grade', label: 'Matchup', sort: 'grade', nba: true, title: 'Grade from what this defense allowed to his position in this stat over the last 2 weeks: A+ softest, F toughest', cell: (r) => r.grade ? <span className={`px-grade g-${r.grade[0]}`}>{r.grade}</span> : <span className="px-hit na">—</span> },
+                    { id: 'dvp', label: 'Def vs pos', sort: 'dvp', nba: true, title: 'Opponent rank in this stat allowed to his position a game, last 2 weeks of box scores: 1 allows the fewest', cell: (r) => <RankCell r={r.dvp} soft="high" fmtv={(v) => v.toFixed(1)} /> },
+                    { id: 'rtg', label: 'Opp def rtg', sort: 'rtg', nba: true, title: 'Opponent points allowed per 100 possessions (estimated from season averages): 1 is the best defense', cell: (r) => <RankCell r={r.rtg} soft="high" fmtv={(v) => v.toFixed(1)} /> },
+                    { id: 'pace', label: 'Opp pace', sort: 'pace', nba: true, title: 'Opponent possessions a game (estimated from season averages): 1 is the slowest', cell: (r) => <RankCell r={r.pace} soft="high" fmtv={(v) => v.toFixed(1)} /> },
+                    { id: 'oppd', label: 'Opp D', sort: 'oppd', title: 'Opponent rank by points allowed a game (standings): 1 allows the fewest', cell: (r) => <Rank d={r.oppd} n={nTeams} /> },
+                    { id: 'min', label: 'Min L5', sort: 'min', nba: true, title: 'Average minutes, last 5 games (season average below): his expected role', cell: (r) => r.min5 == null ? '—' : <span className="px-min"><b>{r.min5.toFixed(1)}</b><small>{r.minS == null ? '' : `szn ${r.minS.toFixed(1)}`}</small></span> },
+                    { id: 'streak', label: 'Streak', sort: 'streak', cell: (r) => r.streak ? <span className={r.streak.over ? 'px-up' : 'px-down'}>{r.streak.n} {r.streak.over ? 'over' : 'under'}</span> : '—' },
+                ];
+                const cols = COLS.filter((c) => (!c.nba || nba) && !hidden.includes(c.id));
+                return (
+                    <>
+                        <div className="px-colbar">
+                            <button className="px-chip" aria-expanded={colsOpen} onClick={() => setColsOpen((v) => !v)}>Columns ({cols.length})</button>
+                            {colsOpen && <div className="px-cols" role="group" aria-label="Show columns">{COLS.filter((c) => !c.nba || nba).map((c) => (
+                                <label key={c.id} className="px-check"><input type="checkbox" checked={!hidden.includes(c.id)} onChange={(e) => { const n = e.target.checked ? hidden.filter((x) => x !== c.id) : [...hidden, c.id]; setHidden(n); store.write('pl_px_cols', n); }} /> {c.label}</label>
+                            ))}</div>}
+                        </div>
+                        <div className="px-table" role="region" aria-label={`${d.long} props`} tabIndex={0}>
+                            <table>
+                                <thead><tr>
+                                    <th scope="col" className="c-n">#</th>
+                                    {head('player', 'Player')}
+                                    {cols.map((c) => c.sort ? <Fragment key={c.id}>{head(c.sort, c.label, c.title)}</Fragment> : <th key={c.id} scope="col" title={c.title}>{c.label}</th>)}
+                                    <th scope="col"><span className="sr-only">Actions</span></th>
+                                </tr></thead>
+                                <tbody>
+                                    {view.map((r, i) => {
+                                        const pid = `px-${lg.id}-${r.p.id}-${stat}`; const on = has(pid);
+                                        return (
+                                            <tr key={r.p.id} className={favs.includes(r.p.id) ? 'fav' : ''}>
+                                                <td className="c-n">{pg * PAGE + i + 1}</td>
+                                                <td className="c-p"><div className="px-pcell">
+                                                    <button className="px-pl" onClick={() => explore(r.p.id)} aria-label={`Explore ${r.p.name}`}>
+                                                        <Avatar src={r.p.headshot} jersey={r.p.jersey} color={r.p.color} logo={r.p.teamLogo} size={38} />
+                                                        <span><b>{r.p.short}</b><small>{r.p.team} {r.p.home ? 'vs' : '@'} {r.p.opp.abbr} · {r.p.pos}</small></span>
+                                                    </button>
+                                                    <InjTag i={r.injury} />
+                                                </div></td>
+                                                {cols.map((c) => <td key={c.id} className={c.id === 'line' ? 'c-line' : undefined}>{c.cell(r)}</td>)}
+                                                <td><div className="c-act">
+                                                    <Star on={favs.includes(r.p.id)} onClick={() => fav(r.p.id)} name={r.p.name} />
+                                                    {r.line != null && <button className={`px-add ${on ? 'on' : ''}`} aria-pressed={on} aria-label={on ? `Remove ${r.p.short} ${d.long} from Pick Builder` : `Add ${r.p.short} over ${r.line} ${d.long} to Pick Builder`}
+                                                        onClick={() => toggle({ id: pid, label: `${r.p.short} over ${r.line} ${d.long}`, sub: `${r.p.team} ${r.p.home ? 'vs' : '@'} ${r.p.opp.abbr} · L10 ${r.l10 ?? '—'}% · ${r.src === 'book' ? 'sportsbook line' : 'reference line'}` })}>{on ? '✓' : '+'}</button>}
+                                                </div></td>
+                                            </tr>
+                                        );
+                                    })}
+                                    {!view.length && <tr><td colSpan={cols.length + 3} className="px-none">{loaded ? 'No players match these filters.' : 'Reading game logs…'}</td></tr>}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
+                );
+            })()}
             {data.players && shown.length > PAGE && (
                 <nav className="px-pager" aria-label="Pages">
                     <button disabled={pg === 0} onClick={() => setPage(pg - 1)}>‹ Previous page</button>
@@ -393,6 +429,13 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
     const [err, setErr] = useState('');
     useEffect(() => { let live = true; setAll(null); setErr(''); bothSeasons(lg, p.id).then((g) => live && setAll(g)).catch((e) => live && setErr((e as Error).message)); return () => { live = false; }; }, [lg, p.id]);
     const [season, setSeason] = useState<Season>('this');
+    const [ftab, setFtab] = useState<'basic' | 'splits' | 'opp' | 'stats' | 'mates'>('basic');
+    const [result, setResult] = useState<'any' | 'W' | 'L'>('any');
+    const [rest, setRest] = useState<'any' | 'b2b' | '1' | '2'>('any');
+    const [oppTier, setOppTier] = useState<'any' | 'top' | 'bottom'>('any');
+    const [maxMin, setMaxMin] = useState(0);
+    const [minFga, setMinFga] = useState(0);
+    const [customN, setCustomN] = useState('');
     const [n, setN] = useState<number | 0>(20);
     const [venue, setVenue] = useState<Venue>('all');
     const [h2h, setH2h] = useState(false);
@@ -414,10 +457,19 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
         if (venue !== 'all') gs = gs.filter((g) => (venue === 'home') === (g.atVs !== '@'));
         if (h2h) gs = gs.filter((g) => g.opp === p.opp.abbr);
         if (minMin && lg.id === 'nba') gs = gs.filter((g) => (g.s.minutes ?? 0) >= minMin);
+        if (maxMin && lg.id === 'nba') gs = gs.filter((g) => (g.s.minutes ?? 0) <= maxMin);
+        if (minFga && lg.id === 'nba') gs = gs.filter((g) => (g.s.fieldGoalsAttempted ?? 0) >= minFga);
+        if (result !== 'any') gs = gs.filter((g) => g.res === result);
+        if (rest !== 'any') { const rd = restDays(all ?? []); gs = gs.filter((g) => { const r = rd.get(g.id); return r !== undefined && (rest === 'b2b' ? r === 0 : rest === '1' ? r === 1 : r >= 2); }); }
+        if (oppTier !== 'any' && data.def.size) {
+            // Today's standings ranks (points allowed a game); "top" = the third that allows the fewest.
+            const third = data.def.size / 3;
+            gs = gs.filter((g) => { const r = data.def.get(g.opp)?.rank; return r !== undefined && (oppTier === 'top' ? r <= third : r > data.def.size - third); });
+        }
         for (const [id, want] of Object.entries(mates)) { const s = playedIn.get(id); if (s) gs = gs.filter((g) => s.has(g.id) === (want === 'with')); }
         const xs = series(gs, d);
         return n ? xs.slice(-n) : xs;
-    }, [all, season, anyMate, venue, h2h, minMin, mates, playedIn, d, n, p.opp.abbr, lg.id]);
+    }, [all, season, anyMate, venue, h2h, minMin, maxMin, minFga, result, rest, oppTier, data.def, mates, playedIn, d, n, p.opp.abbr, lg.id]);
     const vals = filtered.map((x) => x.v);
     const h = L == null ? null : hits(vals, L);
     const oppd = data.def.get(p.opp.abbr);
@@ -469,12 +521,32 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                 {showFilters && (
                     <aside className="px-filters" aria-label="Filters">
                         <h3>Filters</h3>
-                        <fieldset><legend>Season</legend><div className="px-seg sm">{(['this', 'last', 'both'] as Season[]).map((s) => <button key={s} aria-pressed={season === s} className={season === s ? 'on' : ''} onClick={() => setSeason(s)}>{s === 'this' ? 'This' : s === 'last' ? 'Last' : 'Both'}</button>)}</div></fieldset>
-                        <fieldset><legend>Games</legend><div className="px-seg sm">{[5, 10, 20, 0].map((k) => <button key={k} aria-pressed={n === k} className={n === k ? 'on' : ''} onClick={() => setN(k)}>{k ? `L${k}` : 'All'}</button>)}</div></fieldset>
-                        <fieldset><legend>Venue</legend><div className="px-seg sm">{(['all', 'home', 'away'] as Venue[]).map((v) => <button key={v} aria-pressed={venue === v} className={venue === v ? 'on' : ''} onClick={() => setVenue(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div></fieldset>
-                        <label className="px-check"><input type="checkbox" checked={h2h} onChange={(e) => setH2h(e.target.checked)} /> Only vs {p.opp.abbr}</label>
-                        {lg.id === 'nba' && <label className="px-sel"><span>Minutes at least</span><select value={minMin} onChange={(e) => setMinMin(Number(e.target.value))}>{[0, 15, 20, 25, 30, 35].map((m) => <option key={m} value={m}>{m ? `${m} min` : 'Any'}</option>)}</select></label>}
-                        <fieldset className="px-mates"><legend>Teammates</legend>
+                        <div className="px-ftabs" role="tablist" aria-label="Filter groups">
+                            {([['basic', 'Basics'], ['splits', 'Splits'], ['opp', 'Opp rankings'], ['stats', 'Stats'], ['mates', 'Teammates']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={ftab === id} className={ftab === id ? 'on' : ''} onClick={() => setFtab(id)}>{label}</button>)}
+                        </div>
+                        {ftab === 'basic' && <>
+                            <fieldset><legend>Season</legend><div className="px-seg sm">{(['this', 'last', 'both'] as Season[]).map((s) => <button key={s} aria-pressed={season === s} className={season === s ? 'on' : ''} onClick={() => setSeason(s)}>{s === 'this' ? 'This' : s === 'last' ? 'Last' : 'Both'}</button>)}</div></fieldset>
+                            <fieldset><legend>Games</legend><div className="px-seg sm">{[5, 10, 20, 0].map((k) => <button key={k} aria-pressed={n === k && !customN} className={n === k && !customN ? 'on' : ''} onClick={() => { setN(k); setCustomN(''); }}>{k ? `L${k}` : 'All'}</button>)}</div>
+                                <label className="px-sel"><span>Last how many</span><input className="px-num" type="number" min={1} max={200} inputMode="numeric" value={customN} placeholder="e.g. 15" onChange={(e) => { setCustomN(e.target.value); const v = Math.floor(Number(e.target.value)); if (v > 0) setN(v); }} /></label></fieldset>
+                            <fieldset><legend>Venue</legend><div className="px-seg sm">{(['all', 'home', 'away'] as Venue[]).map((v) => <button key={v} aria-pressed={venue === v} className={venue === v ? 'on' : ''} onClick={() => setVenue(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div></fieldset>
+                            <label className="px-check"><input type="checkbox" checked={h2h} onChange={(e) => setH2h(e.target.checked)} /> Only vs {p.opp.abbr}</label>
+                        </>}
+                        {ftab === 'splits' && <>
+                            <fieldset><legend>Team result</legend><div className="px-seg sm">{([['any', 'Any'], ['W', 'Wins'], ['L', 'Losses']] as const).map(([v, l]) => <button key={v} aria-pressed={result === v} className={result === v ? 'on' : ''} onClick={() => setResult(v)}>{l}</button>)}</div></fieldset>
+                            <fieldset><legend>Rest before the game</legend><div className="px-seg sm">{([['any', 'Any'], ['b2b', 'Back-to-back'], ['1', '1 day'], ['2', '2+ days']] as const).map(([v, l]) => <button key={v} aria-pressed={rest === v} className={rest === v ? 'on' : ''} onClick={() => setRest(v)}>{l}</button>)}</div></fieldset>
+                            <p className="pro-muted">Rest is counted from the dates in his game log.</p>
+                        </>}
+                        {ftab === 'opp' && <>
+                            <fieldset><legend>Opponent defense</legend><div className="px-seg sm">{([['any', 'Any'], ['top', 'Top third'], ['bottom', 'Bottom third']] as const).map(([v, l]) => <button key={v} aria-pressed={oppTier === v} className={oppTier === v ? 'on' : ''} onClick={() => setOppTier(v)}>{l}</button>)}</div></fieldset>
+                            <p className="pro-muted">Games against teams that allow the fewest (top third) or the most (bottom third) {lg.id === 'nhl' ? 'goals' : 'points'} a game, by today's standings.</p>
+                        </>}
+                        {ftab === 'stats' && (lg.id === 'nba' ? <>
+                            <label className="px-sel"><span>Minutes at least</span><select value={minMin} onChange={(e) => setMinMin(Number(e.target.value))}>{[0, 15, 20, 25, 30, 35].map((m) => <option key={m} value={m}>{m ? `${m} min` : 'Any'}</option>)}</select></label>
+                            <label className="px-sel"><span>Minutes at most</span><select value={maxMin} onChange={(e) => setMaxMin(Number(e.target.value))}>{[0, 20, 25, 30, 35, 40].map((m) => <option key={m} value={m}>{m ? `${m} min` : 'Any'}</option>)}</select></label>
+                            <label className="px-sel"><span>Shots at least</span><select value={minFga} onChange={(e) => setMinFga(Number(e.target.value))}>{[0, 5, 10, 15, 20].map((m) => <option key={m} value={m}>{m ? `${m} FGA` : 'Any'}</option>)}</select></label>
+                        </> : <p className="pro-muted">Minute and shot filters are for the NBA.</p>)}
+                        {ftab === 'mates' && <>
+                        <fieldset className="px-mates"><legend className="sr-only">Teammates</legend>
                             {mateList.length ? mateList.slice(0, 14).map((m) => {
                                 const v = mates[m.id]; const set = (w?: 'with' | 'without') => setMates((o) => { const c = { ...o }; if (w) c[m.id] = w; else delete c[m.id]; return c; });
                                 const missed = (all ?? []).filter((g) => g.season === 'this' && !playedIn.get(m.id)?.has(g.id)).length;
@@ -491,6 +563,8 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                             }) : <p className="pro-muted">Teammates' game logs are still loading.</p>}
                             {anyMate && <p className="pro-note">Teammate filters use this season's games only.</p>}
                         </fieldset>
+                        </>}
+                        {(result !== 'any' || rest !== 'any' || oppTier !== 'any' || minMin || maxMin || minFga || h2h || venue !== 'all' || anyMate) ? <button className="pro-link" onClick={() => { setResult('any'); setRest('any'); setOppTier('any'); setMinMin(0); setMaxMin(0); setMinFga(0); setH2h(false); setVenue('all'); setMates({}); }}>Clear filters</button> : null}
                     </aside>
                 )}
             </div>
