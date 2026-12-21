@@ -1,0 +1,57 @@
+/* Homepage effects (see effects.tsx). PickLabs lime and violet on near-black. */
+.fx-trails { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: .9; }
+
+/* Ask box */
+.fx-ask { display: grid; gap: 12px; margin-top: 24px; max-width: 560px; }
+.fx-ask__box { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(10,12,16,.78); backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgba(139,92,246,.0), 0 10px 40px rgba(0,0,0,.4); transition: box-shadow .2s, border-color .2s; }
+.fx-ask__box:focus-within { border-color: rgba(163,254,0,.55); box-shadow: 0 0 0 3px rgba(163,254,0,.15), 0 10px 40px rgba(0,0,0,.4); }
+.fx-ask__tag { font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: #a3fe00; padding-right: 12px; border-right: 1px solid rgba(255,255,255,.14); }
+.fx-ask__field { position: relative; flex: 1; min-width: 0; }
+.fx-ask__field input { width: 100%; min-height: 44px; border: 0; outline: 0; background: transparent; color: #f3f5f8; font: 500 16px/1.2 inherit; font-family: inherit; }
+.fx-ask__ghost { position: absolute; inset: 0; display: flex; align-items: center; color: #a8afbd; font-size: 16px; pointer-events: none; white-space: nowrap; overflow: hidden; }
+.fx-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; background: #a3fe00; animation: fx-blink 1s steps(1) infinite; }
+@keyframes fx-blink { 50% { opacity: 0; } }
+.fx-ask__run { min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #a3fe00; color: #06070a; font: 800 15px/1 inherit; font-family: inherit; cursor: pointer; }
+.fx-ask__run:focus-visible, .fx-chips a:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 2px; }
+.fx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fx-chips a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(10,12,16,.7); color: #e5e7eb; font-size: 14px; text-decoration: none; transition: border-color .15s, color .15s; }
+.fx-chips a:hover { border-color: rgba(163,254,0,.5); color: #fff; }
+.fx-chips svg { width: 16px; height: 16px; fill: none; stroke: #a3fe00; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* League strip */
+.fx-mq { position: relative; overflow: hidden; padding: 18px 0; border-block: 1px solid rgba(255,255,255,.06); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.fx-mq__track { display: flex; width: max-content; animation: fx-mq 38s linear infinite; }
+.fx-mq:hover .fx-mq__track { animation-play-state: paused; }
+.fx-mq__row { display: flex; gap: 56px; padding-right: 56px; }
+.fx-mq__item { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font: italic 800 22px/1 'Barlow Condensed', system-ui, sans-serif; text-transform: uppercase; color: #c9cfda; }
+.fx-mq__item img { width: 28px; height: 28px; object-fit: contain; }
+@keyframes fx-mq { to { transform: translateX(-50%); } }
+
+/* Words that light up */
+.fx-words { margin: 0 auto; max-width: 22ch; font: 600 clamp(30px, 5.4vw, 60px)/1.12 'Barlow', system-ui, sans-serif; letter-spacing: -.02em; }
+.fx-words span { color: rgba(243,245,248,.16); transition: color .25s; }
+.fx-words span.on { color: #f3f5f8; }
+.fx-words span.on.hi { color: #a3fe00; }
+
+/* Timeline */
+.fx-steps { position: relative; list-style: none; margin: 0 auto; padding: 0 0 0 36px; max-width: 760px; display: grid; gap: 16px; }
+.fx-steps__rail { position: absolute; left: 10px; top: 8px; bottom: 8px; width: 2px; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.18) 0 3px, transparent 3px 8px); }
+.fx-steps__rail::before { content: ''; position: absolute; left: 0; top: 0; width: 2px; height: calc(var(--p, 0) * 100%); background: linear-gradient(#8b5cf6, #a3fe00); }
+.fx-steps__dot { position: absolute; left: 50%; top: calc(var(--p, 0) * 100%); width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(163,254,0,.25), 0 0 18px 6px rgba(163,254,0,.55); }
+.fx-step { padding: 20px 22px; border-radius: 16px; border: 1px solid rgba(255,255,255,.08); background: #0d0f14; opacity: .45; transform: translateY(6px); transition: opacity .35s, transform .35s, border-color .35s; }
+.fx-step.on { opacity: 1; transform: none; border-color: rgba(163,254,0,.28); }
+.fx-step__n { font: 600 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #8b5cf6; }
+.fx-step.on .fx-step__n { color: #a3fe00; }
+.fx-step h3 { margin: 10px 0 6px; font-size: 20px; }
+.fx-step p { margin: 0; color: #a8afbd; line-height: 1.5; max-width: 60ch; }
+.fx-step code { display: block; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #c4b5fd; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-mq__track { animation: none; flex-wrap: wrap; width: auto; }
+  .fx-mq__row + .fx-mq__row { display: none; }
+  .fx-mq__row { flex-wrap: wrap; justify-content: center; gap: 24px; padding: 0 16px; }
+  .fx-mq { -webkit-mask-image: none; mask-image: none; }
+  .fx-caret { animation: none; }
+  .fx-step, .fx-words span { transition: none; }
+}
+.fx-how .hp-head { margin-top: 72px; } .fx-how .fx-words { text-align: center; }

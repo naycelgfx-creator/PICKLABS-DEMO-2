@@ -15,6 +15,7 @@ function ChartsGate() {
 }
 import './home.css';
 import { WHOP, FREE_DISCORD, PLANS } from '../../lib/plans';
+import { LightTrails, AskBox, LeagueMarquee, ScrollWords, StepsTimeline } from './effects';
 import { SportsSection } from './sports';
 import { PhoneScene, AndroidScene, TabletScene, ChatScene, PropChartCard, TicketCard, WinChanceCard, PropsBoardCard, PickBuilderCard } from './scenes';
 
@@ -140,6 +141,8 @@ function Pricing({ onNavigate }: { onNavigate: (p: string) => void }) {
 export function LandingPageView({ onNavigate }: LandingPageViewProps) {
     const [faq, setFaq] = useState<number | null>(0);
     const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
+    // Open a page with its section (for example /pro#scan/calc) without reloading the site.
+    const goTo = (to: string) => { window.history.pushState({}, '', to); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo(0, 0); };
     return (
         <div className="hp">
             <a className="hp-bar" href={FREE_DISCORD} {...ext}><DiscordIcon /><span>Join the <b>free PickLabs Discord</b> for game-day chat and free picks</span><em aria-hidden="true">→</em></a>
@@ -158,12 +161,13 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
 
             <main>
                 <section className="hp-hero">
-                    <div className="hp-grid-floor" aria-hidden="true" />
+                    <LightTrails />
                     <div className="hp-wrap hp-hero__grid">
                         <div className="hp-hero__copy">
                             <span className="hp-eyebrow"><i className="hp-pulse" />Live scores, props and picks</span>
                             <h1>Research <i>player props</i> and compare matchups</h1>
                             <p className="hp-lead">Hit rates, matchups, projections and live tracking for every game, built from real game logs. One place for the NBA, NFL, NHL, MLB, soccer and more.</p>
+                            <AskBox onGo={goTo} />
                             <div className="hp-actions">
                                 <button className="hp-btn lg" onClick={() => onNavigate('pro')}>Explore free</button>
                                 <a className="hp-btn lg quiet" href="#product">See what's inside</a>
@@ -182,10 +186,25 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     </div>
                 </section>
 
+                <LeagueMarquee />
+
                 <section className="hp-sec hp-duo-sec">
                     <div className="hp-wrap hp-duo">
                         <div className="hp-duo__item"><PropsBoardCard /><h2 className="hp-duo__h">Daily props board</h2><p>The best player props of the day, ranked by how often each player has cleared his line lately. Real game logs, updated every day.</p></div>
                         <div className="hp-duo__item"><PickBuilderCard /><h2 className="hp-duo__h">Easy pick builder</h2><p>Tap Over or Under on each player, then copy your list and place it in the app you use. PickLabs never places bets for you.</p></div>
+                    </div>
+                </section>
+
+                <section className="hp-sec fx-how" aria-labelledby="how-title">
+                    <div className="hp-wrap">
+                        <ScrollWords text="Every number on PickLabs comes from a real game log or a price you can check. When a number isn't there, you see a dash, not a guess." strong={['real', 'check', 'dash']} />
+                        <div className="hp-head"><h2 id="how-title">How PickLabs <i>works</i></h2></div>
+                        <StepsTimeline steps={[
+                            { title: 'Pick a game or a player', body: "Start from today's games or the props board. No account needed.", note: 'Games · Props · Insights' },
+                            { title: 'Read the game log', body: 'See how often he cleared the line in his last 5, 10 and 20 games, this season and against tonight\'s opponent, with home, road, rest and minutes filters.', note: 'L5 · L10 · L20 · Season · H2H' },
+                            { title: 'Check the price', body: 'Add your own odds key or import prices. Every fair price shows which books it came from and which were left out, and why.', note: 'Fair price = weighted average of reference books, cut removed' },
+                            { title: 'Save it and track it', body: 'Picks and saved prices stay on your device. Every PickLabs Daily Top Pick is graded on the public track record.', note: 'Saved on this device · Track record' },
+                        ]} />
                     </div>
                 </section>
 

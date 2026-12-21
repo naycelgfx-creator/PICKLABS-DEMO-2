@@ -46,6 +46,7 @@ Duplicate destinations still present (partial): the bundled iframe app keeps its
 | Props: line source label, filters, sample warning | Partial | Logic unit-tested. The real player page could not be loaded from the test machine (sports feed blocked there; preview behind Vercel sign-in). |
 | Props → Scanner and back | Partial | Built; not browser-tested with live data for the same reason. |
 | Starter, teammate in/out, opponent rank, defense vs position, usage, injury timestamps | Blocked | The public game log doesn't include them. Not shown rather than guessed. Games a player missed aren't in the log, so DNPs can't be counted; the page says so. |
+| Homepage effects (light trails, ask box with shortcuts, league strip, scroll-lit words, timeline) | Verified | Own code, ideas from the Celer template. Still versions when reduce motion is on (tested). |
 | Charts (bars, donut, line, heatmap, team radar) | Verified with test-only data | Radar uses league ranks only when the ranks agree with the values; otherwise it scales to the two teams and says so. |
 | Track record data | Blocked | Needs the app's `pick-record.json` copied from the Mac. |
 | Real server auth (no local passwords, server-side permissions, cloud sync) | Blocked | Needs a server (free Supabase was offered). Until then accounts stay local and the page says "Saved on this device". |
@@ -59,6 +60,7 @@ Duplicate destinations still present (partial): the bundled iframe app keeps its
   - free-access: 26/26
   - import-prices: 24/24 (1440 and 390 wide)
   - charts: 20/20 (1440 and 390 wide)
+  - home-effects: 24/24 (1440, 390, and 390 with reduce motion)
 - Screen sizes (`tests/browser/matrix.cjs`): 11 routes × 320, 390, 430, 768, 1024, 1440, 1920. All 77 had no page-wide horizontal scroll and no page errors. axe-core found no serious or critical problems at 390 and 1440, after two contrast fixes (sidebar group labels, Pick Builder button).
 - **Not run:** WebKit/iOS Safari (WebKit isn't installed here, and the download isn't reachable from this machine). Android was checked with Chromium phone emulation only. Pinch-zoom, reconnect, and keyboard-only use of every control were not fully tested.
 
