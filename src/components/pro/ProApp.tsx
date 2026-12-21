@@ -13,6 +13,7 @@ import { loadRoster } from './data';
 import { FREE_DISCORD } from '../../lib/plans';
 import { SAVES_CHANGED } from './DeviceSaves';
 import { ModeSwitch, ThemeSwitch } from './Learn';
+import { PlayerCard } from './PlayerCard';
 import './pro.css';
 
 type Tab = 'insights' | 'games' | 'props' | 'scan';
@@ -320,8 +321,8 @@ function Props({ lg, has, toggle, openPlayer }: { lg: League; has: (id: string) 
     const [openId, setOpenId] = useState('');
     const rows = useMemo(() => (res?.players ?? []).map((p) => {
         const line = avgLine(p, s); const last = p.games.slice(-10);
-        return { p, line, l5: rate(p, s, line, 5)?.pct ?? 0, l10: rate(p, s, line, 10)?.pct ?? 0, l20: rate(p, s, line, 20)?.pct ?? 0, szn: rate(p, s, line)?.pct ?? 0, avg: last.reduce((t, g) => t + val(g, s), 0) / last.length, st: streak(p, s, line) };
-    }).sort((a, b) => b[sort] - a[sort]), [res, s, sort]);
+        return { p, line, l5: rate(p, s, line, 5)?.pct ?? null, l10: rate(p, s, line, 10)?.pct ?? null, l20: rate(p, s, line, 20)?.pct ?? null, szn: rate(p, s, line)?.pct ?? null, avg: last.reduce((t, g) => t + val(g, s), 0) / last.length, st: streak(p, s, line) };
+    }).sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1)), [res, s, sort]);
     if (!lg.props) return <SoonProps lg={lg} />;
     if (err) return <Empty>{err}. Try again in a moment.</Empty>;
     if (!games) return <Loading text="Loading today's games…" />;
@@ -334,7 +335,13 @@ function Props({ lg, has, toggle, openPlayer }: { lg: League; has: (id: string) 
             <div className="pro-filters" role="group" aria-label="Stat">
                 {STATS.map((x) => <button key={x.id} className={s === x.id ? 'on' : ''} aria-pressed={s === x.id} onClick={() => setS(x.id)}>{x.long}</button>)}
             </div>
-            <div className="pro-table-wrap">
+            <div className="pl-cards" aria-label="Players">
+                {rows.map((r) => { const id = `${r.p.id}-${s}-${r.line}`; const g = res.game[r.p.id]; return (
+                    <PlayerCard key={id} added={has(id)} onAdd={() => toggle({ id, label: `${r.p.name} Over ${r.line} ${st.long}`, sub: `${g.away.abbr} @ ${g.home.abbr}` })} onOpen={() => openPlayer(r.p.id, g, NBA_STAT[s], r.line)}
+                        d={{ name: r.p.name, photo: r.p.headshot, teamLogo: r.p.teamLogo, team: r.p.team, opp: r.p.team === g.home.abbr ? g.away.abbr : g.home.abbr, when: time(g.date), market: st.long, line: r.line, lineSource: 'season average, not a sportsbook line', projection: r.avg, rates: { l5: r.l5, l10: r.l10, l20: r.l20, szn: r.szn }, last: r.p.games.slice(-10).map((x) => val(x, s)) }} />
+                ); })}
+            </div>
+            <div className="pro-table-wrap pl-cards-alt">
                 <table className="pro-table">
                     <thead><tr><th>Player · reference line <small className="pro-muted">(season average, not a sportsbook line)</small></th><Th k="avg">Avg L10</Th><Th k="l5">L5</Th><Th k="l10">L10</Th><Th k="l20">L20</Th><Th k="szn">SZN</Th><th>Streak</th><th><span className="sr-only">Add</span></th></tr></thead>
                     <tbody>

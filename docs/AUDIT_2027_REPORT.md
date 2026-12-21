@@ -86,3 +86,27 @@ Production status: **not deployed.** picklabs.bet still runs 3a06ae4. Both pull 
 
 ## Costs
 $0. No paid services.
+
+---
+
+# Round 2 (after PR #2 and #3 went live at 0aa7dba)
+
+| Item from "finish the rest" | Status | What was done |
+|---|---|---|
+| PickLabs app (`/picklabs`) source | Searched the workspace and the Mac's Downloads (`PickLabs-source-1.9.14-with-iphone.zip`): the renderer exists only as built files there too. | Changes made through the site's own add-on scripts (`site-embed.js`, `menu-groups.js`), as before; no minified code edited. |
+| Single-book "+107% EV" screen, duplicate scanner | Done | The app's EV+, Odds Screen, Calculator and its scanner are hidden on the website. **Market Scanner** opens the one website scanner, where every fair price shows its source books. |
+| 10-section menu | Done in the app frame | Home, Picks, Games, Player Props, Teams (with Injuries), Market Scanner, Analytics (with Forecast Lab and Track record), My Bets, Notifications, Settings. The ordering code now settles: it was re-ordering 4,320 times in 3 seconds during a first try, and 0 after the fix. |
+| Light theme | Done for the research app (`/pro`) | Dark/Light switch in the sidebar and in the phone More box. The choice applies before the first paint. axe found 0 contrast issues on 5 pages in light mode. The homepage, Track Record and app frame stay dark (the app frame has its own Light button). |
+| Shared player card | Done on phones (Props) | Same size whatever is missing. A missing number shows a dash; a missing photo shows a jersey. Also fixed: missing hit rates on the props board used to show as 0%, and now show "—". |
+| Extra free data sources | Checked; none added | See below |
+| Real model accuracy | First live result | Derrick White, threes made: Brier 0.202 (estimate) vs 0.204 (plain hit rate) vs 0.250 (coin flip) over 94 prior-only checks. The page says "not clearly better". Track Record check is still waiting on `pick-record.json`. |
+| Login server | Waiting on you | Needs a free Supabase project created in your name. |
+
+## Data source licenses
+| Source | Decision | Why |
+|---|---|---|
+| MLB Stats API (MLB-StatsAPI) | Not used | MLB's notice allows only individual, non-commercial use, and PickLabs sells Pro. |
+| nflverse data | Allowed with credit; not added yet | The data repo is CC BY 4.0. FTN participation data is CC-BY-SA 4.0 and must be credited to FTN. It mostly repeats the ESPN game logs already used. |
+| StatsBomb open data | Not used | Released for research and genuine interest, with a user agreement and required logo credit. Use in a paid product would need their OK. |
+| TheSportsDB | Not used | The free key can't be used in published store apps, and paid use requires credit. Most images are fan-made, with third-party logo rights kept by their owners. |
+| nba_api (stats.nba.com) | Not used | NBA.com terms weren't verified here, and stats.nba.com is known to block cloud servers. |

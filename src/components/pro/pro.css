@@ -210,7 +210,7 @@
 .pro-builder li div { flex: 1; min-width: 0; } .pro-builder li b { display: block; font-size: 13px; line-height: 1.3; } .pro-builder li small { color: var(--tx2); font-size: 11.5px; }
 .pro-builder li button { border: 0; background: none; color: var(--tx2); font-size: 18px; line-height: 1; }
 .pro-builder__act { display: flex; gap: 6px; } .pro-builder__act .pro-copy { flex: 1; min-height: 36px; } .pro-builder__act .pro-btn { min-height: 36px; padding: 0 12px; }
-.pro-discord { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 12px; margin-bottom: 6px; border-radius: 12px; background: #5865f2; color: var(--tx-1); font-weight: 700; font-size: 14px; text-decoration: none; }
+.pro-discord { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 12px; margin-bottom: 6px; border-radius: 12px; background: #4752c4; color: #fff; font-weight: 700; font-size: 14px; text-decoration: none; }
 .pro-discord svg { stroke: #fff; }
 .pro-top { position: sticky; top: 0; z-index: 20; margin: -14px -20px 14px; padding: 14px 20px 10px; background: linear-gradient(180deg, rgb(var(--bgrgb) / .96), rgb(var(--bgrgb) / .88)); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .pro-top::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--vio), var(--lime)); }
@@ -532,3 +532,28 @@ html[data-theme="light"] .pro-side nav button.on { box-shadow: inset 2px 0 0 #3b
 html[data-theme="light"] .pro :focus-visible { outline-color: #6d28d9; }
 html[data-theme="light"] .pro img.pro-logo__img, html[data-theme="light"] .pro-logo img { filter: none; }
 html[data-theme="light"] .pro .pro-discord, html[data-theme="light"] .pro .pro-discord span { color: #fff; }
+
+/* Shared player card (phones): same size whatever data is missing */
+.pl-cards { display: none; }
+@media (max-width: 560px) {
+  .pl-cards { display: grid; gap: 12px; }
+  .pl-cards-alt { display: none; }
+}
+.pl-card { display: grid; grid-template-rows: auto auto auto 44px; gap: 12px; padding: 16px; min-height: 300px; border-radius: var(--ui-r-card); border: 1px solid var(--line); background: var(--s1); box-sizing: border-box; }
+.pl-card__top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 44px; gap: 12px; align-items: center; }
+.pl-card__who { display: grid; gap: 2px; min-width: 0; }
+.pl-card__who small { color: var(--tx2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-card__name { all: unset; cursor: pointer; font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 24px; }
+.pl-card__name:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.pl-card .pro-add { width: 44px; height: 44px; }
+.pl-card__line { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pl-card__line span { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--s2); min-height: 76px; box-sizing: border-box; }
+.pl-card__line small, .pl-card__line em { color: var(--tx2); font-size: 12px; font-style: normal; }
+.pl-card__line b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.pl-card__rates { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
+.pl-card__rates div { text-align: center; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--line); }
+.pl-card__rates dt { font-size: 12px; color: var(--tx2); } .pl-card__rates dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pl-card__rates dd.hi { color: var(--lime-tx); } .pl-card__rates dd.lo { color: var(--red); }
+.pl-card__spark { display: flex; align-items: flex-end; gap: 4px; height: 44px; }
+.pl-card__spark i { flex: 1; border-radius: 3px 3px 0 0; background: var(--tx2); opacity: .5; }
+.pl-card__spark i.hit { background: var(--lime); opacity: 1; } .pl-card__spark i.miss { background: var(--red); opacity: .8; } .pl-card__spark i.push { background: var(--tx2); opacity: .8; }
