@@ -100,6 +100,7 @@ export function AuthPage({ onNavigate, initialMode = 'signin' }: { onNavigate: (
                     {cloudEnabled && (mode === 'signin' || creating) && <p className="auth__switch auth__fine">
                         <button type="button" onClick={() => setLocal((v) => !v)}>{local ? 'Use a PickLabs account that works on every device' : 'Use a profile saved only in this browser'}</button>
                     </p>}
+                    <p className="auth__fine auth__privacy"><a href="/privacy">Privacy policy</a></p>
                 </form>
             </div>
         </div>

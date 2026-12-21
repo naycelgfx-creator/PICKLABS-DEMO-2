@@ -6,6 +6,7 @@ export function SiteFooter({ onNavigate }: { onNavigate: (p: string) => void }) 
                 <nav aria-label="Footer">
                     <button onClick={() => onNavigate('pricing')}>Plans</button>
                     <button onClick={() => onNavigate('account')}>Account</button>
+                    <button onClick={() => onNavigate('privacy')}>Privacy</button>
                 </nav>
             </div>
             <div className="site-container site-footer__legal">

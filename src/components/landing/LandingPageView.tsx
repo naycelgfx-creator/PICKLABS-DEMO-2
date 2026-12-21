@@ -330,7 +330,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     <div><img src="/picklabs-full-logo.svg" alt="PickLabs" className="hp-foot__logo" /><p>Sports research on real data.</p></div>
                     <nav aria-label="Product"><b>Product</b><a href="#product">Features</a><a href="#every-screen">Apps</a><a href="/record">Track record</a><a href="#pricing">Pricing</a></nav>
                     <nav aria-label="Community"><b>Community</b><a href={FREE_DISCORD} {...ext}>Free Discord</a><a href={WHOP} {...ext}>Whop</a></nav>
-                    <nav aria-label="Account"><b>Account</b><button onClick={() => onNavigate('login')}>Log in</button><button onClick={() => onNavigate('create')}>Create account</button></nav>
+                    <nav aria-label="Account"><b>Account</b><button onClick={() => onNavigate('login')}>Log in</button><button onClick={() => onNavigate('create')}>Create account</button><a href="/privacy">Privacy</a></nav>
                 </div>
                 <div className="hp-wrap hp-legal">
                     <p><span className="hp-21">21+</span> PickLabs is research software, not a sportsbook. Numbers are model estimates from public data, not guarantees and not betting advice. If gambling is a problem for you or someone you know, call 1-800-GAMBLER.</p>

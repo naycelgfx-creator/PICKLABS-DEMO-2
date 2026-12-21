@@ -650,3 +650,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .auth__or::before, .auth__or::after { content: ''; flex: 1; height: 1px; background: rgb(var(--border-muted)); }
 .auth__note { margin-top: 16px; color: rgb(var(--primary)); font-size: 15px; line-height: 1.5; }
 .auth__switch button { min-height: 44px; }
+
+/* Privacy policy */
+.legal { padding-top: 56px; padding-bottom: 80px; max-width: 72ch; }
+.legal h1 { font-size: 44px; }
+.legal__date { margin-top: 8px; color: rgb(var(--text-muted)); }
+.legal h2 { margin-top: 32px; font-size: 22px; }
+.legal p, .legal li { margin-top: 10px; line-height: 1.6; font-size: 17px; }
+.legal ul { padding-left: 1.25em; list-style: disc; }
+.legal a { text-decoration: underline; }
+.auth__privacy { text-align: center; }
+.auth__privacy a { text-decoration: underline; display: inline-block; min-height: 44px; line-height: 44px; }

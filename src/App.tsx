@@ -16,18 +16,19 @@ const LandingPageView = lazy(() => landingImport().then(m => ({ default: m.Landi
 const AuthPage = lazy(() => import('./components/site/AuthPage').then(m => ({ default: m.AuthPage })));
 const PlansPage = lazy(() => import('./components/site/PlansPage').then(m => ({ default: m.PlansPage })));
 const AccountPage = lazy(() => import('./components/site/AccountPage').then(m => ({ default: m.AccountPage })));
+const PrivacyPage = lazy(() => import('./components/site/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 const TrackRecord = lazy(() => import('./components/site/TrackRecord').then(m => ({ default: m.TrackRecord })));
 const ProApp = lazy(() => import('./components/pro/ProApp').then(m => ({ default: m.ProApp })));
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
-export type Page = 'forecast' | 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin' | 'pro' | 'record' | 'reset';
+export type Page = 'forecast' | 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin' | 'pro' | 'record' | 'reset' | 'privacy';
 
 const PATHS: Record<Page, string> = {
   forecast: '/forecast', landing: '/', login: '/login', create: '/signup', pricing: '/pricing',
-  app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin', pro: '/pro', record: '/record', reset: '/reset',
+  app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin', pro: '/pro', record: '/record', reset: '/reset', privacy: '/privacy',
 };
 // Research is free and open without an account. Only the account page and admin tools need a sign-in.
-const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing', 'record', 'pro', 'app', 'live', 'teams', 'players', 'forecast', 'reset']);
+const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing', 'record', 'pro', 'app', 'live', 'teams', 'players', 'forecast', 'reset', 'privacy']);
 const FULL_BLEED = new Set<Page>(['pro', 'landing', 'login', 'create', 'reset', 'app', 'live', 'teams', 'players']);
 
 // Older page names still used inside some screens map onto the new pages.
@@ -152,7 +153,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background-dark text-text-main">
-      {!FULL_BLEED.has(page) && !((page === 'pricing' || page === 'record') && !user) && <SiteHeader page={page} onNavigate={go} isAdmin={!!user && isAdminEmail(user.email)} onSignOut={signOut} />}
+      {!FULL_BLEED.has(page) && !((page === 'pricing' || page === 'record' || page === 'privacy') && !user) && <SiteHeader page={page} onNavigate={go} isAdmin={!!user && isAdminEmail(user.email)} onSignOut={signOut} />}
       {/* One loading boundary for page and footer, so the footer doesn't jump down when the page arrives. */}
       <Suspense fallback={<main className="flex-1" id="main"><Loading /></main>}>
       <main className="flex-1" id="main">
@@ -164,6 +165,7 @@ export default function App() {
           {page === 'forecast' && <ForecastLab />}
           {page === 'pro' && <ProApp key={user?.email ?? 'guest'} onNavigate={go} signedIn={!!user} />}
           {page === 'record' && (user ? <TrackRecord /> : <><PublicTop onNavigate={go} /><TrackRecord /></>)}
+          {page === 'privacy' && (user ? <PrivacyPage /> : <><PublicTop onNavigate={go} /><PrivacyPage /></>)}
           {page === 'app' && <PickLabsAppView />}
           {page === 'live' && <PickLabsAppView />}
           {page === 'teams' && <PickLabsAppView screen="Teams" />}
