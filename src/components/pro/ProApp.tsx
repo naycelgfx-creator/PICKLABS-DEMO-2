@@ -60,7 +60,7 @@ export function ProApp({ onNavigate, signedIn = false }: { onNavigate: (p: strin
     const goBack = () => {
         const b = back.current; if (!b) return; back.current = null;
         try { localStorage.setItem(qKey(), JSON.stringify(b.q)); } catch { /* storage blocked */ }
-        window.history.pushState(null, '', `#${b.tab}`); setTab(b.tab); setPv(b.pv); // pushState: no hashchange, so the player page stays open rerender((x) => x + 1); window.scrollTo(0, 0);
+        window.history.pushState(null, '', `#${b.tab}`); setTab(b.tab); setPv(b.pv); window.scrollTo(0, 0); // pushState: no hashchange, so the player page stays open
     };
     useEffect(() => { const f = () => setPicks(readPicks()); window.addEventListener(SAVES_CHANGED, f); return () => window.removeEventListener(SAVES_CHANGED, f); }, []);
     useEffect(() => { const f = () => { const t = tabFromHash(); setTab(t); setScanTabRaw(scanFromHash()); const b = back.current; if (b && t !== 'scan') { back.current = null; try { localStorage.setItem(qKey(), JSON.stringify(b.q)); } catch { /* storage blocked */ } setPv(b.pv); } else setPv(null); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
