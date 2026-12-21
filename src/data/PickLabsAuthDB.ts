@@ -238,7 +238,6 @@ export interface DBUser {
     referralsCount?: number;   // Added for referral loop
     otp?: string;              // For 2FA/Password Reset
     otpExpiry?: number;        // Epoch ms
-    lastKnownIp?: string;      // Mocked IP for 2FA trigger
     dripDay1Sent?: boolean;    // Drip Email Flags
     dripDay2Sent?: boolean;
     dripDay3Sent?: boolean;
@@ -254,6 +253,7 @@ export interface SessionData {
     email: string;
     isPremium: boolean;
     expiry: number;            // Session TTL
+    provider?: 'cloud';        // set when the session comes from a Supabase sign-in (lib/cloudAuth.ts)
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -271,17 +271,6 @@ async function hashPassword(msg: string): Promise<string> {
 async function checkPasswordHash(password: string, hash: string): Promise<boolean> {
     const pHash = await hashPassword(password);
     return pHash === hash;
-}
-
-// ─── Mock IP ──────────────────────────────────────────────────────────────────
-
-function getMockClientIP(): string {
-    let mockIp = sessionStorage.getItem('mockClientIp');
-    if (!mockIp) {
-        mockIp = `192.168.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`;
-        sessionStorage.setItem('mockClientIp', mockIp);
-    }
-    return mockIp;
 }
 
 // ─── DB Operations ────────────────────────────────────────────────────────────
@@ -392,23 +381,6 @@ export async function signup(email: string, password: string, referralCode?: str
     return { ok: true, message: 'Account created successfully!' };
 }
 
-export function generateOTP(email: string): string {
-    const users = getAllUsers();
-    const idx = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
-    if (idx === -1) return '';
-
-    // Generate 6 digit code
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    users[idx].otp = otp;
-    users[idx].otpExpiry = Date.now() + 10 * 60 * 1000; // 10 minutes
-    saveAllUsers(users);
-
-    // In a real app we'd trigger an email send here. Since we're client-side,
-    // we'll "leak" it via console for demo purposes, or return it to be auto-filled by UI.
-    console.log(`[SIMULATED EMAIL TO ${email}] Your OTP is: ${otp}`);
-    return otp;
-}
-
 export function downgradeUser(userEmail: string, adminEmail: string): boolean {
     const users = getAllUsers();
     // Verify Admin First
@@ -446,12 +418,6 @@ export function recordUserSessionLogout(userId: string) {
     }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function verifyOTP(..._args: any[]): boolean {
-    // Legacy Password Reset Placeholder
-    return false;
-}
-
 export async function resetPassword(email: string, newPassword: string): Promise<boolean> {
     const users = getAllUsers();
     const idx = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
@@ -485,8 +451,7 @@ export async function login(email: string, password: string): Promise<{ ok: bool
         user.isPremium = false;
     }
 
-    // Update known IP and login time on normal successful login
-    users[idx].lastKnownIp = getMockClientIP();
+    // Record the login time on this device
     users[idx].lastLoginAt = Date.now();
     saveAllUsers(users);
 
@@ -496,7 +461,7 @@ export async function login(email: string, password: string): Promise<{ ok: bool
     const session: SessionData = {
         userId: user.id,
         email: user.email,
-        isPremium: user.isPremium || isAdminEmail(user.email),
+        isPremium: user.isPremium,
         expiry: Date.now() + SESSION_TTL_MS,
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -520,12 +485,17 @@ export function getCurrentUser(): SessionData | null {
 
         const user = findUserById(session.userId);
         if (user) {
-            session.isPremium = user.isPremium || isAdminEmail(user.email);
+            session.isPremium = user.isPremium;
         }
         return session;
     } catch {
         return null;
     }
+}
+
+/** Owner tools open only for a real cloud sign-in (Supabase checks the email), never for an account kept on this device. */
+export function isOwnerSession(s: SessionData | null): boolean {
+    return !!s && s.provider === 'cloud' && isAdminEmail(s.email);
 }
 
 export function isAdminEmail(email: string): boolean {

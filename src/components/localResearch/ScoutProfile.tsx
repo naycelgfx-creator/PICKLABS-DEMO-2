@@ -1,5 +1,5 @@
-import {MatchForm} from './MatchForm'
-import {profileLoader} from './matchStats'
+import {MatchForm} from '../forecastLab/MatchForm'
+import {profileLoader} from '../forecastLab/matchStats'
 import { useEffect, useState } from 'react';
 import { SportsImage } from './SportsImage';
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
-import { getCurrentUser, isAdminEmail, logout, initDB } from './data/PickLabsAuthDB';
+import { getCurrentUser, isOwnerSession, logout, initDB } from './data/PickLabsAuthDB';
 import { clearAuth } from './utils/auth';
 import { clearTabSecrets } from './lib/profile';
 import { startCloud, cloudSignOut } from './lib/cloudAuth';
@@ -54,7 +54,7 @@ function allowed(page: Page): Page {
   if (page === 'landing' || page === 'login' || page === 'create') return 'app';
   if (page === 'reset') return 'reset';
   if (PUBLIC_PAGES.has(page)) return page;
-  if (page === 'admin' && !isAdminEmail(user.email)) return 'app';
+  if (page === 'admin' && !isOwnerSession(user)) return 'app';
   return page;
 }
 
@@ -153,7 +153,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background-dark text-text-main">
-      {!FULL_BLEED.has(page) && !((page === 'pricing' || page === 'record' || page === 'privacy') && !user) && <SiteHeader page={page} onNavigate={go} isAdmin={!!user && isAdminEmail(user.email)} onSignOut={signOut} />}
+      {!FULL_BLEED.has(page) && !((page === 'pricing' || page === 'record' || page === 'privacy') && !user) && <SiteHeader page={page} onNavigate={go} isAdmin={isOwnerSession(user)} onSignOut={signOut} />}
       {/* One loading boundary for page and footer, so the footer doesn't jump down when the page arrives. */}
       <Suspense fallback={<main className="flex-1" id="main"><Loading /></main>}>
       <main className="flex-1" id="main">
