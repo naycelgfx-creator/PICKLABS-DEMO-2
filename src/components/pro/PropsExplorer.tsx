@@ -23,8 +23,8 @@ interface SlatePlayer extends RosterPlayer { game: Game; opp: Game['home']; home
 type Win = 'l5' | 'l10' | 'l20' | 'szn';
 const WIN: { id: Win; label: string; n?: number }[] = [{ id: 'l5', label: 'L5', n: 5 }, { id: 'l10', label: 'L10', n: 10 }, { id: 'l20', label: 'L20', n: 20 }, { id: 'szn', label: 'Season' }];
 type SortKey = 'player' | 'line' | 'avg' | 'l5' | 'l10' | 'l20' | 'szn' | 'h2h' | 'oppd' | 'streak';
-interface Filters { minHit: number; oppD: 'any' | 'soft' | 'tough'; bookOnly: boolean; favOnly: boolean; hideOut: boolean }
-const FILTERS0: Filters = { minHit: 0, oppD: 'any', bookOnly: false, favOnly: false, hideOut: true };
+interface Filters { minHit: number; oppD: 'any' | 'soft' | 'tough'; bookOnly: boolean; favOnly: boolean; hideOut: boolean; minGames: number }
+const FILTERS0: Filters = { minHit: 0, oppD: 'any', bookOnly: false, favOnly: false, hideOut: true, minGames: 5 };
 const PAGE = 20;
 const OUT = /^(out|injured reserve|doubtful)/i;
 const time = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
@@ -180,7 +180,7 @@ function Board({ lg, d, defs, stat, setStat, data, favs, fav, has, toggle, explo
     const [q, setQ] = useState('');
     const [gid, setGid] = useState('all');
     const [win, setWin] = useState<Win>('l10');
-    const [f, setF] = useState<Filters>(() => store.read('pl_px_filters', FILTERS0));
+    const [f, setF] = useState<Filters>(() => ({ ...FILTERS0, ...store.read<Partial<Filters>>('pl_px_filters', {}) }));
     const setFilter = (p: Partial<Filters>) => setF((o) => { const n = { ...o, ...p }; store.write('pl_px_filters', n); return n; });
     const [presets, setPresets] = useState<{ name: string; f: Filters; win: Win; stat: string }[]>(() => store.read('pl_px_presets', []));
     const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: 'l10', dir: -1 });
@@ -193,6 +193,7 @@ function Board({ lg, d, defs, stat, setStat, data, favs, fav, has, toggle, explo
         const winKey: SortKey = win;
         const out = rows.filter((r) => {
             if (r.loaded && !r.xs.length) return false; // no games this season
+            if (r.loaded && r.xs.length < f.minGames) return false;
             if (gid !== 'all' && r.p.game.id !== gid) return false;
             if (ql && !`${r.p.name} ${r.p.teamName} ${r.p.team}`.toLowerCase().includes(ql)) return false;
             if (f.hideOut && r.injury && OUT.test(r.injury.status)) return false;
@@ -252,6 +253,7 @@ function Board({ lg, d, defs, stat, setStat, data, favs, fav, has, toggle, explo
                 <button className="px-chip" onClick={savePreset}>Save</button>
                 <label className="px-sel"><span className="sr-only">Minimum hit rate</span><select value={f.minHit} onChange={(e) => setFilter({ minHit: Number(e.target.value) })}><option value={0}>Hit rate: any</option>{[50, 60, 70, 80].map((n) => <option key={n} value={n}>{WIN.find((w) => w.id === win)!.label} hit rate ≥ {n}%</option>)}</select></label>
                 <label className="px-sel"><span className="sr-only">Opponent defense</span><select value={f.oppD} onChange={(e) => setFilter({ oppD: e.target.value as Filters['oppD'] })}><option value="any">Opp defense: any</option><option value="soft">Soft (bottom third)</option><option value="tough">Tough (top third)</option></select></label>
+                <label className="px-sel"><span className="sr-only">Minimum games played</span><select value={f.minGames} onChange={(e) => setFilter({ minGames: Number(e.target.value) })}>{[1, 5, 10, 20].map((n) => <option key={n} value={n}>{n === 1 ? 'Any games played' : `${n}+ games played`}</option>)}</select></label>
                 <button className={`px-chip ${f.bookOnly ? 'on' : ''}`} aria-pressed={f.bookOnly} onClick={() => setFilter({ bookOnly: !f.bookOnly })}>Sportsbook lines only</button>
                 <button className={`px-chip ${f.hideOut ? 'on' : ''}`} aria-pressed={f.hideOut} onClick={() => setFilter({ hideOut: !f.hideOut })}>Hide players ruled out</button>
                 {JSON.stringify(f) !== JSON.stringify(FILTERS0) && <button className="pro-link" onClick={() => { setF(FILTERS0); store.write('pl_px_filters', FILTERS0); }}>Clear filters</button>}
@@ -331,9 +333,21 @@ type Venue = 'all' | 'home' | 'away';
 function Explore({ lg, d, defs, stat, setStat, data, focus, setFocus, favs, fav, has, toggle, openPlayer }: ViewProps & { focus: string | null; setFocus: (id: string) => void; openPlayer: Open }) {
     const [gid, setGid] = useState<string>('all');
     const [q, setQ] = useState('');
-    const players = useMemo(() => (data.players ?? []).filter((p) => !(data.logs[p.id] !== undefined && !(data.logs[p.id] ?? []).length)), [data.players, data.logs]);
+    const order = useMemo(() => new Map((data.slate?.games ?? []).map((g, i) => [g.id, i])), [data.slate]);
+    const players = useMemo(() => {
+        const used = (id: string) => { const g = (data.logs[id] ?? []).filter((x) => x.season === 'this'); return g.length * 100 + (avg(g.map((x) => x.s.minutes ?? 0)) ?? 0); };
+        return (data.players ?? []).filter((p) => !(data.logs[p.id] !== undefined && !(data.logs[p.id] ?? []).length))
+            .map((p, i) => ({ p, i, gi: order.get(p.game.id) ?? 0, u: data.logs[p.id] === undefined ? -1 : used(p.id) }))
+            .sort((a, b) => a.gi - b.gi || b.u - a.u || a.i - b.i).map((x) => x.p);
+    }, [data.players, data.logs, order]);
     const p = players.find((x) => x.id === focus) ?? null;
-    useEffect(() => { if (!focus && players.length) { const firstLoaded = players.find((x) => (data.logs[x.id] ?? []).length); if (firstLoaded) setFocus(firstLoaded.id); } }, [focus, players, data.logs, setFocus]);
+    // Start on the busiest player of the first game once that game's logs are in.
+    useEffect(() => {
+        if (focus || !players.length) return;
+        const g0 = players[0].game.id; const same = players.filter((x) => x.game.id === g0);
+        if (same.some((x) => data.logs[x.id] === undefined)) return;
+        const best = same.find((x) => (data.logs[x.id] ?? []).length >= 5) ?? same[0]; setFocus(best.id);
+    }, [focus, players, data.logs, setFocus]);
     useEffect(() => { if (p) setGid(p.game.id); }, [p?.game.id]); // eslint-disable-line react-hooks/exhaustive-deps
     const list = players.filter((x) => (gid === 'all' || x.game.id === gid) && (!q || `${x.name} ${x.team}`.toLowerCase().includes(q.toLowerCase())));
     return (
