@@ -1,6 +1,7 @@
 /* Player matchup panel: tiles (Odds, Similar, Defense, Shooting, Rankings, Injuries) and their views. */
 .ptl { --ptl-g: #5fc46c; --ptl-r: #e0614f; --ptl-y: #e8b84a; color: var(--tx, #f2f4f5); }
-.ptl__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ptl__tiles { --ptl-cols: 4; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.ptl__tiles > button { flex: 1 1 calc((100% - (var(--ptl-cols) - 1) * 10px) / var(--ptl-cols)); min-width: 0; }
 .ptl__tiles button { display: grid; justify-items: center; gap: 8px; min-height: 88px; padding: 14px 6px; border-radius: 16px; border: 1px solid var(--line, #2a3036); background: var(--s2, #171b21); color: var(--tx2, #9aa3ab); font-weight: 700; font-size: 16px; }
 .ptl__tiles button.on { color: var(--tx, #fff); background: var(--s3, #232a33); border-color: var(--lime, #a3fe00); box-shadow: inset 0 0 0 1px var(--lime, #a3fe00); }
 .ptl__tiles button:focus-visible { outline: 3px solid var(--lime, #a3fe00); outline-offset: 2px; }
@@ -68,8 +69,36 @@
 .ptl-injr.me { box-shadow: inset 0 0 0 2px var(--ptl-y); }
 .ptl-injr b { font-size: 16px; } .ptl-injr small { color: var(--tx2, #9aa3ab); }
 @media (max-width: 480px) {
-  .ptl__tiles { grid-template-columns: repeat(3, 1fr); } .ptl__tiles button { min-height: 80px; font-size: 15px; }
+  .ptl__tiles { gap: 8px; } .ptl__tiles > button { flex-basis: calc((100% - (var(--ptl-cols) - 1) * 8px) / var(--ptl-cols)); min-height: 76px; padding: 12px 4px; font-size: 14px; gap: 6px; }
+  .ptl__head { flex-wrap: wrap; } .ptl__head small { flex-basis: 100%; }
   .ptl-tr { grid-template-columns: minmax(0, 1fr) 58px 92px; padding: 10px; }
   .ptl-odds__grid b { font-size: 19px; } .ptl-odds__col b { font-size: 19px; }
 }
 .ptl .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Head that wraps (title, then controls) */
+.ptl__head h3 img { flex: none; }
+.ptl__head--wrap { flex-wrap: wrap; }
+/* Segmented buttons (season, Rush att / Targets) */
+.ptl-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--s2, #171b21); border: 1px solid var(--line, #2a3036); }
+.ptl-seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--tx2, #9aa3ab); font: 700 15px var(--ui-font, Inter, system-ui, sans-serif); }
+.ptl-seg button[aria-pressed="true"] { background: var(--s3, #232a33); color: var(--tx, #fff); box-shadow: inset 0 0 0 1px var(--lime, #a3fe00); }
+.ptl-seg--wide { display: flex; margin: 14px 0 6px; } .ptl-seg--wide button { flex: 1; }
+/* Usage */
+.ptl-use__split { margin: 4px 0 6px; }
+.ptl-use__lbl { display: flex; justify-content: space-between; font-size: 15px; color: var(--tx2, #9aa3ab); margin-bottom: 8px; } .ptl-use__lbl b { color: var(--tx, #fff); font-size: 20px; margin-right: 4px; }
+.ptl-use__bar { display: flex; gap: 4px; height: 12px; } .ptl-use__bar i, .ptl-use__bar u { display: block; border-radius: 999px; } .ptl-use__bar i { background: #2dd4bf; } .ptl-use__bar u { background: #3b6cf6; }
+.ptl-donut--big { display: block; width: min(250px, 72%); margin: 14px auto 8px; color: var(--tx, #fff); }
+.ptl-use__tbl .ptl-tr { grid-template-columns: minmax(0, 1fr) 62px 54px 58px; align-items: center; }
+.ptl-use__tbl .ptl-tr > span:not(.ptl-who) { text-align: right; font-variant-numeric: tabular-nums; }
+.ptl-tr.me { box-shadow: inset 0 0 0 2px var(--lime, #a3fe00); border-radius: 12px; }
+.ptl-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.ptl-face.sm, .ptl-face.sm img { width: 36px; height: 36px; }
+/* Defense by position table */
+.ptl-rk--pos { margin-top: 6px; } .ptl-rk--pos td { text-align: right; white-space: nowrap; } .ptl-rk--pos tr.me th, .ptl-rk--pos tr.me td { color: var(--tx, #fff); background: rgba(163,254,0,.08); }
+/* Weather */
+.ptl-wx__roof { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--s2, #171b21); color: var(--tx, #fff); font-size: 15px; }
+.ptl-wx__now { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px; border-radius: 16px; background: var(--s2, #171b21); margin-bottom: 12px; }
+.ptl-wx__temp { display: flex; align-items: center; gap: 12px; } .ptl-wx__temp > b { font: 800 52px/1 var(--ui-font, Inter, system-ui, sans-serif); }
+.ptl-wx__temp > span, .ptl-wx__wind > span { display: flex; flex-direction: column; font-size: 17px; font-weight: 700; } .ptl-wx__temp small, .ptl-wx__wind small { color: var(--tx2, #9aa3ab); font-weight: 600; font-size: 14px; }
+.ptl-wx__wind { display: flex; align-items: center; gap: 10px; } .ptl-wx__wind b { font-size: 30px; }

@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NBA_STATS, boxValue, noVig, posGroup, rankOf, seasonAvg, spreads, zoneGrade, zoneTable, ZONES, type Shot, type ZoneId } from './engine/matchup';
 import './playertools.css';
+import { NflDefense, NflSimilar, Usage } from './NflTools';
+import { WeatherView } from './WeatherTool';
 
 /*
- * Player matchup panel, shared by picklabs.bet and the iPhone app: Odds, Similar, Defense, Shooting, Rankings, Injuries.
+ * Player matchup panel, shared by picklabs.bet and the iPhone app: Odds, Usage, Similar, Defense, Shooting, Injuries, Weather, Rankings.
+ * Football's Usage, Similar and Defense come from nflverse play-by-play (NflTools.tsx); Weather from Open-Meteo (WeatherTool.tsx).
  * Everything comes from ESPN's free public feeds (through the website's relay; the app reads them directly):
  *   Odds — DraftKings lines that ESPN publishes with each game (win chances are the moneylines with the margin removed).
  *   Similar / Defense — the opponent's last 10 box scores: players at the same position, against their own season averages.
@@ -11,12 +14,12 @@ import './playertools.css';
  *   Rankings — league standings. Injuries — ESPN's injury report for the game.
  * Nothing is estimated or filled in. Missing data says so.
  */
-export type Tile = 'odds' | 'similar' | 'defense' | 'shooting' | 'rankings' | 'injuries';
+export type Tile = 'odds' | 'usage' | 'similar' | 'defense' | 'shooting' | 'injuries' | 'weather' | 'rankings';
 export interface Team { id: string; abbr: string; name?: string; logo?: string }
 export interface ToolsProps {
     league: { id: string; path: string };
     player: { id: string; name: string; pos?: string };
-    stat: { id: string; label: string };
+    stat: { id: string; label: string; keys?: string[] };
     mine: Team; opp: Team;
     gameId?: string;
     tiles?: Tile[];
@@ -65,21 +68,26 @@ export function PlayerTools(props0: ToolsProps) {
     const pos = usePosition(props0);
     const props = { ...props0, player: { ...props0.player, pos } };
     const { league, opp } = props;
-    const nba = league.id === 'nba';
-    const all: [Tile, string][] = [['odds', 'Odds'], ['similar', 'Similar'], ['defense', 'Defense'], ['shooting', 'Shooting'], ['rankings', 'Rankings'], ['injuries', 'Injuries']];
-    const show = all.filter(([t]) => (props.tiles ?? all.map((x) => x[0])).includes(t) && (nba || (t !== 'similar' && t !== 'defense' && t !== 'shooting')));
+    const nba = league.id === 'nba', nfl = league.id === 'nfl';
+    const outdoor = /football|baseball|soccer/.test(league.path);
+    const all: [Tile, string][] = [['odds', 'Odds'], ['usage', 'Usage'], ['similar', 'Similar'], ['defense', 'Defense'], ['shooting', 'Shooting'], ['injuries', 'Injuries'], ['weather', 'Weather'], ['rankings', 'Rankings']];
+    const fits = (t: Tile) => (t === 'usage' ? nfl : t === 'similar' || t === 'defense' ? nba || nfl : t === 'shooting' ? nba : t === 'weather' ? outdoor : true);
+    const show = all.filter(([t]) => (props.tiles ?? all.map((x) => x[0])).includes(t) && fits(t));
+    const cols = show.length <= 4 ? show.length : show.length === 5 || show.length === 6 || show.length === 9 ? 3 : 4;
     const [tab, setTabRaw] = useState<Tile>(() => (lastTab && show.some(([t]) => t === lastTab) ? lastTab : show[0]?.[0] ?? 'odds'));
     const setTab = (t: Tile) => { lastTab = t; setTabRaw(t); };
     if (!show.length) return null;
     return (
         <section className="pro-pv__panel ptl" aria-label={`Matchup tools against ${opp.abbr}`}>
-            <div className="ptl__tiles" role="tablist" aria-label="Matchup tools">
+            <div className="ptl__tiles" role="tablist" aria-label="Matchup tools" style={{ '--ptl-cols': cols } as React.CSSProperties}>
                 {show.map(([t, l]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}><Icon t={t} /><span>{l}</span></button>)}
             </div>
             <div className="ptl__body" role="tabpanel">
                 {tab === 'odds' && <Odds {...props} />}
-                {tab === 'similar' && <Similar {...props} />}
-                {tab === 'defense' && <Defense {...props} />}
+                {tab === 'usage' && <Usage {...props} />}
+                {tab === 'similar' && (nfl ? <NflSimilar {...props} /> : <Similar {...props} />)}
+                {tab === 'defense' && (nfl ? <NflDefense {...props} /> : <Defense {...props} />)}
+                {tab === 'weather' && <Weather {...props} />}
                 {tab === 'shooting' && <Shooting {...props} />}
                 {tab === 'rankings' && <Rankings {...props} />}
                 {tab === 'injuries' && <Injuries {...props} />}
@@ -378,6 +386,14 @@ function Injuries(p: ToolsProps) {
     );
 }
 
+/* ── Weather (stadium from ESPN's game feed, forecast from Open-Meteo) ── */
+function Weather(p: ToolsProps) {
+    const g = useGame(p);
+    const v = g.data?.gameInfo?.venue, date = g.data?.header?.competitions?.[0]?.date;
+    const venue = v && date ? { name: v.fullName ?? '', city: v.address?.city ?? '', state: v.address?.state, country: v.address?.country, date } : null;
+    return <WeatherView venue={g.data === null ? null : venue} loading={g.data === undefined && !g.err} err={g.err} />;
+}
+
 /* ── Shooting: his made shots by zone, colored by what the opponent allows there ── */
 function Shooting(p: ToolsProps) {
     const data = useAsync(async () => {
@@ -449,6 +465,8 @@ function Icon({ t }: { t: Tile }) {
         shooting: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01',
         rankings: 'M10 6h11M10 12h11M10 18h11M4 5l1.5-1V9M3.5 13a1.5 1.5 0 1 1 2.5 1.1L3.5 17H6',
         injuries: 'M12 21s-8-4.8-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.2-8 11-8 11zM8 12h2l1.5-2.5 2 5 1.5-2.5h1',
+        usage: 'M12 3v9h9A9 9 0 1 1 12 3zM15 2.5a7 7 0 0 1 6.5 6.5H15z',
+        weather: 'M7 18a4 4 0 0 1-.6-7.9A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9zM6 3.5v1.6M2.6 6.6l1.1 1.1M10 6.6l-1.1 1.1',
     };
     return <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d[t]} /></svg>;
 }

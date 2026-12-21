@@ -78,3 +78,104 @@ export function zoneTally() {
         receiverIds: () => new Set(receivers.keys()),
     };
 }
+
+/*
+ * Matchup tallies from the same play-by-play: each player's line in each game, each offense's pass and run plays,
+ * and (at result time) what each defense allowed, by position. Kneels, spikes and two-point tries are left out.
+ * A pass play is a dropback (pass attempt or sack); a run is a rush attempt (QB scrambles count as runs, as in nflverse).
+ */
+const LINE = ['pyd', 'cmp', 'att', 'ptd', 'int', 'ra', 'ry', 'rtd', 'tg', 'rec', 'recyd', 'rectd'];
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+export function gameTally() {
+    const NEED = ['play_type', 'pass_attempt', 'rush_attempt', 'sack', 'qb_spike', 'qb_kneel', 'two_point_attempt', 'receiver_player_id', 'receiver_player_name', 'rusher_player_id', 'rusher_player_name',
+        'passer_player_id', 'passer_player_name', 'posteam', 'defteam', 'game_id', 'game_date', 'passing_yards', 'rushing_yards', 'receiving_yards', 'complete_pass', 'pass_touchdown', 'rush_touchdown', 'interception'];
+    let idx = null, lastGame = '';
+    const games = new Map(), teams = new Map(), players = new Map(), sacks = new Map();
+    const line = (id, name, gid, tm, opp) => {
+        let p = players.get(id); if (!p) players.set(id, (p = { n: name, tm, last: '', games: new Map() }));
+        let l = p.games.get(gid); if (!l) p.games.set(gid, (l = { tm, opp, s: Object.fromEntries(LINE.map((k) => [k, 0])) }));
+        const d = games.get(gid).date; if (d >= p.last) { p.last = d; p.tm = tm; }
+        return l.s;
+    };
+    return {
+        row(f) {
+            if (!idx) { idx = Object.fromEntries(NEED.map((n) => [n, f.indexOf(n)])); const miss = NEED.filter((n) => idx[n] < 0); if (miss.length) throw new Error(`nflverse file is missing ${miss.join(', ')}`); return; }
+            const g = (n) => f[idx[n]], ok = (v) => v && v !== 'NA';
+            if (g('two_point_attempt') === '1' || g('qb_spike') === '1' || g('qb_kneel') === '1') return;
+            const off = ok(g('posteam')) ? TEAM(g('posteam')) : '', def = ok(g('defteam')) ? TEAM(g('defteam')) : '', gid = g('game_id'), date = g('game_date');
+            if (!off || !def || !gid) return;
+            if (!games.has(gid)) games.set(gid, { date, teams: new Set() });
+            games.get(gid).teams.add(off); if (date > lastGame) lastGame = date;
+            let t = teams.get(off); if (!t) teams.set(off, (t = { pass: 0, run: 0, games: new Set() }));
+            t.games.add(gid);
+            if (g('pass_attempt') === '1') {
+                t.pass++;
+                if (g('sack') === '1') { const k = `${def}|${gid}`; sacks.set(k, (sacks.get(k) ?? 0) + 1); return; }
+                const done = g('complete_pass') === '1', td = g('pass_touchdown') === '1';
+                if (ok(g('passer_player_id'))) {
+                    const s = line(g('passer_player_id'), g('passer_player_name'), gid, off, def);
+                    s.att++; if (done) s.cmp++; s.pyd += num(g('passing_yards')); if (td) s.ptd++; if (g('interception') === '1') s.int++;
+                }
+                if (ok(g('receiver_player_id'))) {
+                    const s = line(g('receiver_player_id'), g('receiver_player_name'), gid, off, def);
+                    s.tg++; if (done) s.rec++; s.recyd += num(g('receiving_yards')); if (td) s.rectd++;
+                }
+            } else if (g('rush_attempt') === '1') {
+                t.run++;
+                if (ok(g('rusher_player_id'))) {
+                    const s = line(g('rusher_player_id'), g('rusher_player_name'), gid, off, def);
+                    s.ra++; s.ry += num(g('rushing_yards')); if (g('rush_touchdown') === '1') s.rtd++;
+                }
+            }
+        },
+        ids: () => new Set(players.keys()),
+        /** Everything a matchup screen needs, sliced on request. espnOf/posOf map nflverse ids to ESPN ids and positions. */
+        result(season, espnOf, posOf) {
+            const grp = (pos) => (pos === 'WR' || pos === 'TE' || pos === 'RB' || pos === 'QB' ? pos : pos === 'FB' || pos === 'HB' ? 'RB' : '');
+            const P = [...players].map(([id, p]) => ({ id, espn: espnOf.get(id) ?? null, n: p.n, tm: p.tm, pos: grp(posOf.get(id) ?? ''), games: p.games }));
+            // Per defense, per game: totals allowed, and by position.
+            const allowed = new Map();
+            const cell = (def, gid) => { let d = allowed.get(def); if (!d) allowed.set(def, (d = new Map())); let c = d.get(gid); if (!c) d.set(gid, (c = { all: Object.fromEntries(LINE.map((k) => [k, 0])), by: {}, sacks: sacks.get(`${def}|${gid}`) ?? 0 })); return c; };
+            for (const p of P) for (const [gid, l] of p.games) {
+                const c = cell(l.opp, gid);
+                for (const k of LINE) c.all[k] += l.s[k];
+                if (p.pos) { const b = (c.by[p.pos] ??= Object.fromEntries(LINE.map((k) => [k, 0]))); for (const k of LINE) b[k] += l.s[k]; }
+            }
+            for (const [k, n] of sacks) { const [def, gid] = k.split('|'); cell(def, gid).sacks = n; }
+            return { season, through: lastGame, games, teams, players: P, allowed };
+        },
+    };
+}
+export const LINE_KEYS = LINE;
+
+/** The matchup slice for one offense and one defense (small enough to send to a phone). */
+export function matchupSlice(m, off, def, lastN = 10) {
+    const sum = (rows) => { const o = Object.fromEntries(LINE.map((k) => [k, 0])); for (const r of rows) for (const k of LINE) o[k] += r[k]; return o; };
+    // Defense table: per-game averages allowed, overall and by position, for every team (for ranks).
+    const defense = {};
+    for (const [team, gs] of m.allowed) {
+        const cells = [...gs.values()], g = cells.length;
+        const per = (o) => Object.fromEntries(LINE.map((k) => [k, Math.round((o[k] / g) * 100) / 100]));
+        const by = {}; for (const pos of ['QB', 'RB', 'WR', 'TE']) by[pos] = per(sum(cells.map((c) => c.by[pos] ?? Object.fromEntries(LINE.map((k) => [k, 0])))));
+        defense[team] = { g, all: per(sum(cells.map((c) => c.all))), sacks: Math.round((cells.reduce((t, c) => t + c.sacks, 0) / g) * 100) / 100, by };
+    }
+    // Offense usage: team pass/run plays and each player's carries and targets.
+    const t = m.teams.get(off);
+    const usage = t ? {
+        team: off, g: t.games.size, pass: t.pass, run: t.run,
+        players: m.players.filter((p) => [...p.games.values()].some((l) => l.tm === off)).map((p) => {
+            const mine = [...p.games.values()].filter((l) => l.tm === off).map((l) => l.s), s = sum(mine);
+            return { id: p.espn, n: p.n, pos: p.pos, g: mine.length, ra: s.ra, ry: s.ry, tg: s.tg, rec: s.rec, recyd: s.recyd };
+        }).filter((p) => p.ra || p.tg).sort((a, b) => b.ra + b.tg - (a.ra + a.tg)),
+    } : null;
+    // The defense's last N games: every opposing player's line, with that player's own season per-game average.
+    const dg = [...(m.allowed.get(def)?.keys() ?? [])].sort((a, b) => m.games.get(b).date.localeCompare(m.games.get(a).date)).slice(0, lastN);
+    const vs = [];
+    for (const p of m.players) for (const gid of dg) {
+        const l = p.games.get(gid); if (!l || l.opp !== def) continue;
+        if (!(l.s.att || l.s.ra || l.s.tg)) continue;
+        const all = [...p.games.values()].map((x) => x.s), n = all.length, tot = sum(all);
+        vs.push({ id: p.espn, n: p.n, pos: p.pos, tm: l.tm, gid, date: m.games.get(gid).date, s: l.s, avg: Object.fromEntries(LINE.map((k) => [k, Math.round((tot[k] / n) * 100) / 100])), gp: n });
+    }
+    return { season: m.season, through: m.through, source: 'nflverse play-by-play', license: 'CC BY 4.0', off, def, usage, defense, vs, vsGames: dg.length };
+}
