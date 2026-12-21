@@ -63,3 +63,12 @@ test('new stats: fantasy score, double double, steals + blocks', () => {
     assert.equal(c('fpp')(s), 45.5); assert.equal(c('dd')(s), 1); assert.equal(c('td')(s), 0); assert.equal(c('sb')(s), 3);
     assert.equal(c('fpp')({ points: 10 }), undefined);
 });
+
+test('stat allowed to all positions together', async () => {
+    const { teamAllowed } = await import(pathToFileURL(out2).href);
+    const z = { points: 0 };
+    const dp = { byPos: { teams: { AAA: { pos: { G: { points: 40 }, F: { points: 30 }, C: { points: 20 } } }, BBB: { pos: { G: { points: 50 }, F: { points: 30 }, C: { points: 25 } } } } } };
+    const pts = Y.CATALOG.nba.find((x) => x.id === 'points');
+    assert.deepEqual(teamAllowed(dp, pts, 'BBB'), { value: 105, rank: 2, n: 2 });
+    assert.equal(teamAllowed(null, pts, 'BBB'), undefined); void z;
+});

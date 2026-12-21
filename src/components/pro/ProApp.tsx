@@ -26,7 +26,7 @@ const TITLES: Record<Tab, string> = { insights: 'Insights', games: 'Games', prop
 // Old links (#ev, #arb, #mid) open the matching scanner view.
 const LEGACY: Record<string, ScanTab> = { ev: 'ev', arb: 'arb', mid: 'mid', calc: 'calc' };
 const scanFromHash = (): ScanTab => { const h = window.location.hash.slice(1); const sub = h.startsWith('scan/') ? h.slice(5) : LEGACY[h]; return SCAN_TABS.some((t) => t.id === sub) ? (sub as ScanTab) : 'ev'; };
-const tabFromHash = (): Tab => { const h = window.location.hash.slice(1); if (h.startsWith('scan') || LEGACY[h]) return 'scan'; return NAV.some((n) => n.id === h) ? (h as Tab) : 'insights'; };
+const tabFromHash = (): Tab => { const h = window.location.hash.slice(1); if (h.startsWith('scan') || LEGACY[h]) return 'scan'; if (h.startsWith('props/')) return 'props'; return NAV.some((n) => n.id === h) ? (h as Tab) : 'insights'; };
 const time = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 // The scanner's Positive EV search box, for the active profile.
 const qKey = () => scoped('pl_scan_ev_q');

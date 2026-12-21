@@ -1,73 +1,7 @@
 /*
  * Props Explorer extras: the matchup cheat sheet, a parlay calculator and a glossary.
  */
-import { useMemo, useState } from 'react';
-import type { League, Game } from './data';
-import type { LogGame, StatDef } from './research';
-import type { RosterPlayer, DefPos, Defense, Injury } from './explorer';
-import { defVsPos, series, hits, refLine, posFamily } from './explorer';
-
-interface SlatePlayer extends RosterPlayer { game: Game; opp: Game['home']; home: boolean }
-const POS: Record<string, string> = { G: 'guards', F: 'forwards', C: 'centers' };
-
-/* ---------- Cheat sheet ---------- */
-export function CheatSheet({ lg, defs, games, players, logs, dp, def, inj, explore }: {
-    lg: League; defs: StatDef[]; games: Game[]; players: SlatePlayer[]; logs: Record<string, LogGame[] | null>; dp: DefPos | null | undefined; def: Map<string, Defense>; inj: Map<string, Injury>; explore: (id: string) => void;
-}) {
-    const want = defs.filter((d) => ['points', 'reb', 'ast', '3pm', 'pra'].includes(d.id));
-    const rows = useMemo(() => {
-        if (!dp) return [];
-        return games.flatMap((g) => want.flatMap((d) => {
-            // For each side: the position this opponent is softest against in this stat.
-            return [{ side: g.away, opp: g.home }, { side: g.home, opp: g.away }].flatMap(({ side, opp }) => {
-                const fams = (['G', 'F', 'C'] as const).map((f) => ({ f, r: defVsPos(dp, d, opp.abbr, f) })).filter((x) => x.r);
-                if (!fams.length) return [];
-                const best = fams.sort((a, b) => b.r!.rank - a.r!.rank)[0];
-                if (best.r!.rank <= best.r!.n * 2 / 3) return []; // only the softest third of the league
-                const cands = players.filter((p) => p.teamId === side.id && posFamily(p.pos) === best.f && !/^(out|injured reserve|doubtful)/i.test((inj.get(p.id) ?? p.injury)?.status ?? '')).flatMap((p) => {
-                    const vals = series((logs[p.id] ?? []).filter((x) => x.season === 'this'), d).map((x) => x.v);
-                    if (vals.length < 5) return [];
-                    const line = refLine(vals); const h = hits(vals.slice(-10), line);
-                    const mins = (logs[p.id] ?? []).filter((x) => x.season === 'this').slice(-5).map((x) => x.s.minutes ?? 0);
-                    const mAvg = mins.reduce((a, b) => a + b, 0) / Math.max(1, mins.length);
-                    return lg.id === 'nba' && mAvg < 20 ? [] : [{ p, line, h }];
-                }).sort((a, b) => (b.h.pct ?? 0) - (a.h.pct ?? 0)).slice(0, 2);
-                return [{ g, d, side, opp, f: best.f, r: best.r!, cands }];
-            });
-        }));
-    }, [games, want, players, logs, dp, lg.id, inj]);
-    if (lg.id !== 'nba') {
-        const soft = games.flatMap((g) => [{ side: g.away, opp: g.home }, { side: g.home, opp: g.away }]).map((x) => ({ ...x, d: def.get(x.opp.abbr) })).filter((x) => x.d).sort((a, b) => b.d!.rank - a.d!.rank);
-        return (
-            <section className="px-card">
-                <h3>Matchup cheat sheet <small>{lg.label}: by {lg.id === 'nhl' ? 'goals' : 'points'} allowed a game (standings)</small></h3>
-                {soft.length ? <table className="px-mini"><thead><tr><th scope="col">Offense</th><th scope="col">Faces</th><th scope="col">Allows a game</th><th scope="col">Rank (1 allows fewest)</th></tr></thead>
-                    <tbody>{soft.map((x) => <tr key={x.side.id}><td>{x.side.name}</td><td>{x.opp.name}</td><td className="num">{x.d!.allowed.toFixed(1)}</td><td className="num">#{x.d!.rank} of {def.size}</td></tr>)}</tbody></table> : <p className="pro-muted">Standings are loading.</p>}
-                <p className="px-legend">Defense by position needs every game's box score; that is built for the NBA so far.</p>
-            </section>
-        );
-    }
-    return (
-        <section className="px-card">
-            <h3>Matchup cheat sheet <small>the softest defense per stat in every game, and who benefits</small></h3>
-            {dp === undefined ? <p className="pro-muted" role="status">Counting the last two weeks of box scores…</p> : dp === null ? <p className="pro-muted">Defense by position isn't available right now. Try again in a few minutes.</p> : !rows.length ? <p className="pro-muted">No soft position matchups on this slate (every defense here is in the league's tougher two thirds for these stats).</p> : (
-                <table className="px-mini px-sheettable">
-                    <thead><tr><th scope="col">Game</th><th scope="col">Stat</th><th scope="col">Soft spot</th><th scope="col">Allowed a game</th><th scope="col">Who benefits (L10 hit rate at his reference line)</th></tr></thead>
-                    <tbody>{rows.map((x) => (
-                        <tr key={`${x.g.id}-${x.d.id}-${x.side.id}`}>
-                            <td>{x.g.away.abbr} @ {x.g.home.abbr}</td>
-                            <td>{x.d.long}</td>
-                            <td><b>{x.opp.abbr}</b> vs {POS[x.f]} <span className="px-rank soft">#{x.r.rank}/{x.r.n}</span></td>
-                            <td className="num">{x.r.value.toFixed(1)}</td>
-                            <td>{x.cands.length ? x.cands.map((c) => <button key={c.p.id} className="px-benefit" onClick={() => explore(c.p.id)}>{c.p.short} <small>{c.line} · {c.h.pct ?? '—'}% ({c.h.over}/{c.h.n})</small></button>) : <span className="pro-muted">No healthy regular at that position (5+ games, 20+ minutes)</span>}</td>
-                        </tr>
-                    ))}</tbody>
-                </table>
-            )}
-            <p className="px-legend">From the last 14 days of NBA box scores: what each team allowed to guards, forwards and centers a game. Rank 1 allows the fewest. Only the softest third of the league is listed.{dp ? ` ${dp.games} games counted.` : ''}</p>
-        </section>
-    );
-}
+import { useState } from 'react';
 
 /* ---------- Parlay calculator ---------- */
 const toDec = (a: number) => (a >= 100 ? 1 + a / 100 : a <= -100 ? 1 + 100 / -a : NaN);

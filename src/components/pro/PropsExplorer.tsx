@@ -17,7 +17,8 @@ import {
     type RosterPlayer, type Defense, type Injury, type BookLine, type Slate, type DefPos, type Ranked,
 } from './explorer';
 import { ShotPanels } from './ShotPanels';
-import { CheatSheet, ParlayCalc, Glossary } from './ExplorerExtras';
+import { ParlayCalc, Glossary } from './ExplorerExtras';
+import { CheatSheetPage } from './CheatSheetPage';
 import './explorer.css';
 
 type Open = (id: string, game?: Game, stat?: string, line?: number) => void;
@@ -143,7 +144,7 @@ const Star = ({ on, onClick, name }: { on: boolean; onClick: () => void; name: s
 export function PropsExplorer({ lg, has, toggle, openPlayer }: Props) {
     const defs = statDefs(lg);
     type Mode = 'board' | 'explore' | 'sheet' | 'tools';
-    const [mode, setModeRaw] = useState<Mode>(() => { const m = sessionStorage.getItem('pl_px_mode'); return m === 'explore' || m === 'sheet' || m === 'tools' ? m : 'board'; });
+    const [mode, setModeRaw] = useState<Mode>(() => { if (window.location.hash === '#props/cheat-sheet') return 'sheet'; const m = sessionStorage.getItem('pl_px_mode'); return m === 'explore' || m === 'sheet' || m === 'tools' ? m : 'board'; });
     const setMode = (m: Mode) => { setModeRaw(m); try { sessionStorage.setItem('pl_px_mode', m); } catch { /* storage blocked */ } };
     const [when, setWhen] = useState<0 | 1>(0);
     const [stat, setStat] = useState(defs[0]?.id ?? '');
@@ -178,7 +179,7 @@ export function PropsExplorer({ lg, has, toggle, openPlayer }: Props) {
             </div>
             {data.err && <div className="pro-empty">The schedule didn't load ({data.err}). Try again in a minute.</div>}
             {!data.err && data.slate && !data.slate.games.length && <div className="pro-empty">No {lg.label} games left {when === 0 ? 'today' : 'tomorrow'}. {when === 0 && <button className="pro-link" onClick={() => setWhen(1)}>See tomorrow</button>}</div>}
-            {mode === 'sheet' && <CheatSheet lg={lg} defs={defs} games={data.slate?.games ?? []} players={data.players ?? []} logs={data.logs} dp={data.dp} def={data.def} inj={data.inj} explore={explore} />}
+            {mode === 'sheet' && <CheatSheetPage lg={lg} defs={defs} games={data.slate?.games ?? []} players={data.players ?? []} logs={data.logs} dp={data.dp} book={data.book?.lines} inj={data.inj} def={data.def} explore={explore} has={has} toggle={toggle} />}
             {mode === 'tools' && <div className="px-panels"><ParlayCalc /><Glossary /></div>}
             {mode === 'board'
                 ? <Board lg={lg} d={d} defs={defs} stat={stat} setStat={setStat} data={data} favs={favs} fav={fav} has={has} toggle={toggle} explore={explore} />

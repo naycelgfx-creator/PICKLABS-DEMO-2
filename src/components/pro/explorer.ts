@@ -250,3 +250,13 @@ export function restDays(games: LogGame[]): Map<string, number> {
     }
     return m;
 }
+/** What this team allowed a game in this stat to all positions together, and its rank (1 = allows the fewest). */
+export function teamAllowed(dp: DefPos | null, d: StatDef, opp: string): Ranked | undefined {
+    if (!dp) return undefined;
+    const vals = Object.entries(dp.byPos.teams).flatMap(([abbr, t]) => {
+        const v = (['G', 'F', 'C'] as const).map((f) => d.calc(t.pos[f]));
+        return v.some((x) => x === undefined) ? [] : [{ abbr, v: (v as number[]).reduce((a, b) => a + b, 0) }];
+    });
+    const me = vals.find((x) => x.abbr === opp); if (!me) return undefined;
+    return { value: me.v, rank: vals.filter((x) => x.v < me.v).length + 1, n: vals.length };
+}
