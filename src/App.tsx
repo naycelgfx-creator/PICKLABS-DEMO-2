@@ -14,16 +14,17 @@ const LandingPageView = lazy(() => landingImport().then(m => ({ default: m.Landi
 const AuthPage = lazy(() => import('./components/site/AuthPage').then(m => ({ default: m.AuthPage })));
 const PlansPage = lazy(() => import('./components/site/PlansPage').then(m => ({ default: m.PlansPage })));
 const AccountPage = lazy(() => import('./components/site/AccountPage').then(m => ({ default: m.AccountPage })));
+const TrackRecord = lazy(() => import('./components/site/TrackRecord').then(m => ({ default: m.TrackRecord })));
 const ProApp = lazy(() => import('./components/pro/ProApp').then(m => ({ default: m.ProApp })));
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel').then(m => ({ default: m.AdminPanel })));
 
-export type Page = 'forecast' | 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin' | 'pro';
+export type Page = 'forecast' | 'landing' | 'login' | 'create' | 'pricing' | 'app' | 'live' | 'teams' | 'players' | 'account' | 'admin' | 'pro' | 'record';
 
 const PATHS: Record<Page, string> = {
   forecast: '/forecast', landing: '/', login: '/login', create: '/signup', pricing: '/pricing',
-  app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin', pro: '/pro',
+  app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin', pro: '/pro', record: '/record',
 };
-const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing']);
+const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing', 'record']);
 const FULL_BLEED = new Set<Page>(['pro', 'landing', 'login', 'create', 'app', 'live', 'teams', 'players']);
 
 // Older page names still used inside some screens map onto the new pages.
@@ -47,6 +48,7 @@ function allowed(page: Page): Page {
   const user = getCurrentUser();
   if (!user) return PUBLIC_PAGES.has(page) ? page : 'login';
   if (page === 'landing' || page === 'login' || page === 'create') return 'app';
+  if (page === 'record') return 'record';
   if (page === 'admin' && !isAdminEmail(user.email)) return 'app';
   return page;
 }
@@ -90,7 +92,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const titles: Partial<Record<Page, string>> = { forecast: 'Forecast Lab', app: 'PickLabs', live: 'PickLabs LIVE', teams: 'Teams', players: 'Players', pro: 'Pro tools', account: 'Account', login: 'Log in', create: 'Create account', pricing: 'Plans' };
+    const titles: Partial<Record<Page, string>> = { forecast: 'Forecast Lab', app: 'PickLabs', live: 'PickLabs LIVE', teams: 'Teams', players: 'Players', pro: 'Pro tools', record: 'Track record', account: 'Account', login: 'Log in', create: 'Create account', pricing: 'Plans' };
     document.title = page === 'app' ? 'PickLabs' : titles[page] ? `${titles[page]} · PickLabs` : 'PickLabs · Sports research on real data';
   }, [page]);
 
@@ -99,7 +101,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background-dark text-text-main">
-      {!FULL_BLEED.has(page) && !(page === 'pricing' && !user) && <SiteHeader page={page} onNavigate={go} isAdmin={!!user && isAdminEmail(user.email)} onSignOut={signOut} />}
+      {!FULL_BLEED.has(page) && !((page === 'pricing' || page === 'record') && !user) && <SiteHeader page={page} onNavigate={go} isAdmin={!!user && isAdminEmail(user.email)} onSignOut={signOut} />}
       {/* One loading boundary for page and footer, so the footer doesn't jump down when the page arrives. */}
       <Suspense fallback={<main className="flex-1" id="main"><Loading /></main>}>
       <main className="flex-1" id="main">
@@ -109,6 +111,7 @@ export default function App() {
           {page === 'pricing' && (user ? <PlansPage onNavigate={go} signedIn /> : <><PublicTop onNavigate={go} /><PlansPage onNavigate={go} signedIn={false} /></>)}
           {page === 'forecast' && <ForecastLab />}
           {page === 'pro' && <ProApp onNavigate={go} />}
+          {page === 'record' && (user ? <TrackRecord /> : <><PublicTop onNavigate={go} /><TrackRecord /></>)}
           {page === 'app' && <PickLabsAppView />}
           {page === 'live' && <PickLabsAppView />}
           {page === 'teams' && <PickLabsAppView screen="Teams" />}
