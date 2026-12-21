@@ -30,6 +30,8 @@ function Filters({ count, children }: { count: number; children: React.ReactNode
     if (!phone) return <div className="pro-filters">{children}</div>;
     return <div className="sc-fbox"><button className="pro-btn ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Filters{count ? ` · ${count} on` : ''}</button>{open && <div className="pro-filters">{children}</div>}</div>;
 }
+// Invalidate every pending operation, including refreshes started after mount.
+function invalidate(version: { current: number }) { version.current++; }
 function useSaved<T>(k: string, d: T): [T, (v: T) => void] {
     const [v, setV] = useState<T>(() => { try { const x = localStorage.getItem(scoped('pl_scan_' + k)); return x ? (JSON.parse(x) as T) : d; } catch { return d; } });
     return [v, (x: T) => { try { localStorage.setItem(scoped('pl_scan_' + k), JSON.stringify(x)); } catch { /* blocked */ } setV(x); }];
@@ -77,31 +79,59 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
         load(); window.addEventListener(SAVES_CHANGED, load); return () => window.removeEventListener(SAVES_CHANGED, load);
     }, []);
     const histKey = `hist:${sportList.join(',')}`;
-    useEffect(() => { void get<Snapshot>(histKey, {}).then(setHist); }, [histKey]);
+    const historyVersion = useRef(0);
+    useEffect(() => {
+        const version = ++historyVersion.current;
+        setHist({});
+        void get<Snapshot>(histKey, {}).then(h => { if (version === historyVersion.current) setHist(h); });
+        return () => invalidate(historyVersion);
+    }, [histKey]);
     const setSaved = (s: Saved[]) => { setSavedRaw(s); void put('saved', s); };
 
-    useEffect(() => { if (!key) return; loadSports(key).then(setSports).catch((e) => setErr(e.message)); }, [key]);
+    useEffect(() => {
+        let active = true;
+        setSports([]);
+        if (key) loadSports(key).then(list => { if (active) setSports(list); })
+            .catch(e => { if (active) setErr(e.message); });
+        return () => { active = false; };
+    }, [key]);
     const events = useMemo(() => dedupeEvents(usingImport && snap ? snap.events : [...games, ...props]), [games, props, usingImport, snap]);
 
+    const request = useRef(0);
     const refresh = useCallback(async (force: boolean) => {
+        const version = ++request.current;
+        const current = () => request.current === version;
         if (!key || !regions.length || usingImport) return;
         setErr(''); setBusy('Loading prices…');
         try {
             const loaded = [] as OddsEvent[]; let fromCache = true;
-            for (const sp of sportList) { setBusy(`Loading prices… ${sp.replace(/_/g, ' ')}`); const g1 = await loadGames(sp, key, regions, force); loaded.push(...g1.events); fromCache = fromCache && g1.fromCache; }
+            for (const sp of sportList) { setBusy(`Loading prices… ${sp.replace(/_/g, ' ')}`); const g1 = await loadGames(sp, key, regions, force); if (!current()) return; loaded.push(...g1.events); fromCache = fromCache && g1.fromCache; }
             const g = { events: loaded, fromCache };
-            let p: OddsEvent[] = props;
-            if (withProps) { p = []; for (const sp of sportList.filter((x) => PROP_MARKETS[x])) p.push(...(await loadProps(sp, key, regions, maxGames, (i, n) => setBusy(`Loading player props (${sp.replace(/_/g, ' ')})… game ${i} of ${n}`))).events); }
+            const p: OddsEvent[] = [];
+            if (withProps) {
+                for (const sp of sportList.filter(x => PROP_MARKETS[x])) {
+                    const result = await loadProps(sp, key, regions, maxGames, (i, n) =>
+                        setBusy(`Loading player props (${sp.replace(/_/g, ' ')})… game ${i} of ${n}`), current);
+                    if (!current()) return;
+                    p.push(...result.events);
+                }
+            }
             setGames(g.events); setProps(withProps ? p : []); const now = Date.now(); setAt(now);
             if (!g.fromCache) {
-                const h = { ...(await get<Snapshot>(histKey, {})) }; const all = dedupeEvents([...g.events, ...(withProps ? p : [])]);
+                const h = { ...(await get<Snapshot>(histKey, {})) }; if (!current()) return;
+                historyVersion.current++;
+                const all = dedupeEvents([...g.events, ...(withProps ? p : [])]);
                 const n = addSnapshot(h, all, now); pruneSnapshot(h, new Set(all.map((e) => e.id))); setHist(h); setChanges(n); void put(histKey, h);
             }
-        } catch (e) { setErr((e as Error).message); }
-        finally { setBusy(''); }
+        } catch (e) { if (current()) setErr((e as Error).message); }
+        finally { if (current()) setBusy(''); }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key, sportList.join(','), regions, withProps, maxGames, usingImport]);
-    useEffect(() => { setGames([]); setProps([]); void refresh(false); }, [refresh]);
+    useEffect(() => {
+        setGames([]); setProps([]); setAt(0); setChanges(0); setBusy(''); setErr('');
+        void refresh(false);
+        return () => invalidate(request);
+    }, [refresh]);
     useEffect(() => { if (!auto || !key) return; const t = setInterval(() => { if (document.visibilityState === 'visible') void refresh(true); }, auto * 60000); return () => clearInterval(t); }, [auto, key, refresh]);
 
     // Imported prices are judged as of the newest price in the snapshot, so its own quotes aren't all called stale.

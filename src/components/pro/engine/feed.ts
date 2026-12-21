@@ -9,7 +9,7 @@ import { scoped } from '../../../lib/profile';
 const API = 'https://api.the-odds-api.com/v4/sports/';
 const KEY = 'pl_odds_key';
 export const getKey = () => { try { return sessionStorage.getItem(KEY) ?? ''; } catch { return ''; } };
-export const setKey = (k: string) => { try { if (k) sessionStorage.setItem(KEY, k); else sessionStorage.removeItem(KEY); } catch { /* storage blocked */ } };
+export const setKey = (k: string) => { cache.clear(); try { if (k) sessionStorage.setItem(KEY, k); else sessionStorage.removeItem(KEY); } catch { /* storage blocked */ } };
 
 /*
  * Hard request budget. The odds service charges per request (bet types × regions). PickLabs never polls until a key is
@@ -39,31 +39,35 @@ const setHealth = (h: Partial<Health>) => { Object.assign(health, h, { at: Date.
 
 class Refused extends Error {}
 const inflight = new Map<string, Promise<unknown>>();
+let reserved = 0;
 async function call<T>(url: string, key: string): Promise<T> {
-    const id = url; const cur = inflight.get(id); if (cur) return cur as Promise<T>;
+    const id = JSON.stringify([key, url]); const cur = inflight.get(id); if (cur) return cur as Promise<T>;
     const run = (async () => {
         const cost = requestCost(url), budget = getBudget();
-        if (cost > 0 && getSpent() + cost > budget) {
-            const msg = `Stopped before loading prices: this would use ${cost} requests and you have ${Math.max(0, budget - getSpent())} left of your limit of ${budget} for this session. Raise the limit in Settings, or use saved or imported prices.`;
+        if (cost > 0 && getSpent() + reserved + cost > budget) {
+            const msg = `Stopped before loading prices: this would use ${cost} requests and you have ${Math.max(0, budget - getSpent() - reserved)} left of your limit of ${budget} for this session. Raise the limit in Settings, or use saved or imported prices.`;
             setHealth({ ok: false, message: msg, spent: getSpent(), budget }); throw new Refused(msg);
         }
-        let wait = 800; const t0 = performance.now();
-        for (let attempt = 0; ; attempt++) {
-            try {
-                const r = await fetch(url, { headers: { 'x-api-key': key } });
-                if (r.status === 401) throw new Refused('The odds service did not accept this key. Check that it was copied in full.');
-                if (r.status === 429) throw new Refused('This key has used up its odds requests for now. The free plan resets monthly.');
-                if (r.status === 422) throw new Refused('The odds service has no such market for this sport.');
-                if (!r.ok) throw new Error(`The odds service answered ${r.status}.`);
-                const body = await r.json();
-                const charged = Number(r.headers.get('x-requests-last')); addSpent(Number.isFinite(charged) && r.headers.has('x-requests-last') ? charged : cost);
-                setHealth({ ok: true, message: '', left: r.headers.get('x-requests-remaining'), used: r.headers.get('x-requests-used'), ms: Math.round(performance.now() - t0), spent: getSpent(), budget });
-                return body as T;
-            } catch (e) {
-                if (e instanceof Refused || attempt >= 2) { setHealth({ ok: false, message: (e as Error).message || 'The odds service could not be reached.' }); throw e instanceof Refused ? e : new Error('The odds service could not be reached. Check your connection and try again.'); }
-                await new Promise((res) => setTimeout(res, wait)); wait *= 2.5; // 0.8 s, then 2 s
+        reserved += cost;
+        try {
+            let wait = 800; const t0 = performance.now();
+            for (let attempt = 0; ; attempt++) {
+                try {
+                    const r = await fetch(url, { headers: { 'x-api-key': key } });
+                    if (r.status === 401) throw new Refused('The odds service did not accept this key. Check that it was copied in full.');
+                    if (r.status === 429) throw new Refused('This key has used up its odds requests for now. The free plan resets monthly.');
+                    if (r.status === 422) throw new Refused('The odds service has no such market for this sport.');
+                    if (!r.ok) throw new Error(`The odds service answered ${r.status}.`);
+                    const body = await r.json();
+                    const charged = Number(r.headers.get('x-requests-last')); addSpent(Number.isFinite(charged) && r.headers.has('x-requests-last') ? charged : cost);
+                    setHealth({ ok: true, message: '', left: r.headers.get('x-requests-remaining'), used: r.headers.get('x-requests-used'), ms: Math.round(performance.now() - t0), spent: getSpent(), budget });
+                    return body as T;
+                } catch (e) {
+                    if (e instanceof Refused || attempt >= 2) { setHealth({ ok: false, message: (e as Error).message || 'The odds service could not be reached.' }); throw e instanceof Refused ? e : new Error('The odds service could not be reached. Check your connection and try again.'); }
+                    await new Promise((res) => setTimeout(res, wait)); wait *= 2.5; // 0.8 s, then 2 s
+                }
             }
-        }
+        } finally { reserved -= cost; }
     })();
     inflight.set(id, run); run.finally(() => inflight.delete(id)).catch(() => {});
     return run;
@@ -84,16 +88,16 @@ export const REGIONS: { id: string; label: string; books: string }[] = [
     { id: 'eu', label: 'EU', books: 'Pinnacle and European books' },
     { id: 'uk', label: 'UK', books: 'UK books' },
 ];
-const cache = new Map<string, { at: number; events: OddsEvent[] }>();
+const cache = new Map<string, { key: string; at: number; events: OddsEvent[] }>();
 /** Each refresh costs 3 bet types × the number of regions. */
 export const gameCost = (regions: string[]) => regions.length * 3;
 export async function loadGames(sport: string, key: string, regions: string[], force = false) {
     const markets = 'h2h,spreads,totals';
     const id = `g|${sport}|${regions.join(',')}`; const hit = cache.get(id);
-    if (!force && hit && Date.now() - hit.at < 60000) return { events: hit.events, fromCache: true };
+    if (!force && hit?.key === key && Date.now() - hit.at < 60000) return { events: hit.events, fromCache: true };
     const q = new URLSearchParams({ regions: regions.join(','), markets, oddsFormat: 'decimal', dateFormat: 'iso' });
     const events = (await call<OddsEvent[]>(`${API}${sport}/odds/?${q}`, key)).map((e) => ({ ...e, sport_key: e.sport_key ?? sport }));
-    cache.set(id, { at: Date.now(), events }); return { events, fromCache: false };
+    cache.set(id, { key, at: Date.now(), events }); return { events, fromCache: false };
 }
 
 /* ---------- Player props (one game at a time) ---------- */
@@ -107,14 +111,15 @@ export const PROP_MARKETS: Record<string, string[]> = {
     baseball_mlb: ['batter_hits', 'batter_total_bases', 'pitcher_strikeouts'],
 };
 export const propCost = (sport: string, games: number, regions: string[]) => games * (PROP_MARKETS[sport]?.length ?? 0) * regions.filter((r) => r === 'us' || r === 'us2').length;
-export async function loadProps(sport: string, key: string, regions: string[], maxGames: number, onStep?: (i: number, n: number) => void) {
+export async function loadProps(sport: string, key: string, regions: string[], maxGames: number, onStep?: (i: number, n: number) => void, current = () => true) {
     const mk = PROP_MARKETS[sport]; if (!mk) return { events: [] as OddsEvent[] };
+    if (!regions.some(r => r === "us" || r === "us2") || !current()) return { events: [] as OddsEvent[] };
     const list = await call<OddsEvent[]>(`${API}${sport}/events/?dateFormat=iso`, key);
     const soon = list.filter((e) => Date.parse(e.commence_time) > Date.now() - 3 * 3600e3).sort((a, b) => a.commence_time.localeCompare(b.commence_time)).slice(0, maxGames);
     const reg = regions.filter((r) => r === 'us' || r === 'us2'); if (!reg.length) return { events: [] as OddsEvent[] };
     const q = new URLSearchParams({ regions: reg.join(','), markets: mk.join(','), oddsFormat: 'decimal', dateFormat: 'iso' });
     const out: OddsEvent[] = [];
-    for (let i = 0; i < soon.length; i++) {
+    for (let i = 0; i < soon.length && current(); i++) {
         onStep?.(i + 1, soon.length);
         try { out.push({ ...(await call<OddsEvent>(`${API}${sport}/events/${soon[i].id}/odds/?${q}`, key)), sport_key: sport }); }
         catch (e) { if (e instanceof Refused) throw e; }

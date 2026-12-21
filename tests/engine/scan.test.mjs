@@ -78,3 +78,32 @@ test('player projection reports prior-only misses, pushes and small samples', as
     assert.equal(r.pushes,14); assert.equal(r.prob,null);
     assert.equal(projectStat(history.slice(1),10).error80,null);
 });
+
+test('odds feed isolates keys, shares identical requests and reserves in-flight costs', async t => {
+    const file=join(tmpdir(), 'pl-feed-'+process.pid+'.mjs');
+    await build({entryPoints:['src/components/pro/engine/feed.ts'],outfile:file,bundle:true,format:'esm',platform:'node'});
+    const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
+    globalThis.sessionStorage=storage();
+    globalThis.localStorage=storage();
+    const feed=await import(pathToFileURL(file).href);
+    let count=0;
+    t.mock.method(globalThis,'fetch',async (_,opts)=>{
+        count++;
+        return Response.json([{id:opts.headers['x-api-key']}]);
+    });
+    await t.test('different keys cannot use each other’s pending or cached prices',async()=>{
+        const load=k=>feed.loadGames('nba',k,['us']);
+        const result=await Promise.all([load('first'),load('first'),load('second')]);
+        assert.deepEqual(result.map(r=>r.events[0].id),['first','first','second']);
+        assert.equal(count,2);
+        assert.equal((await load('third')).events[0].id,'third');
+    });
+    await t.test('concurrent markets must fit the same tab budget',async()=>{
+        feed.resetSpent();feed.setBudget(3);
+        const results=await Promise.allSettled(['mlb','nhl'].map(s=>feed.loadGames(s,'first',['us'])));
+        assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+        assert.equal(feed.getSpent(),3);
+    });
+    delete globalThis.sessionStorage;
+    delete globalThis.localStorage;
+});
