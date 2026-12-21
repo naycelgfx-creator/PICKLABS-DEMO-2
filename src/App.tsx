@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
 import { getCurrentUser, isAdminEmail, logout, initDB } from './data/PickLabsAuthDB';
 import { clearAuth } from './utils/auth';
+import { clearTabSecrets } from './lib/profile';
 import { SiteHeader } from './components/layout/SiteHeader';
 import { SiteFooter } from './components/layout/SiteFooter';
 import { PickLabsAppView } from './components/shared/PickLabsAppView';
@@ -24,7 +25,8 @@ const PATHS: Record<Page, string> = {
   forecast: '/forecast', landing: '/', login: '/login', create: '/signup', pricing: '/pricing',
   app: '/picklabs', live: '/live', teams: '/teams', players: '/players', account: '/account', admin: '/admin', pro: '/pro', record: '/record',
 };
-const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing', 'record']);
+// Research is free and open without an account. Only the account page and admin tools need a sign-in.
+const PUBLIC_PAGES = new Set<Page>(['landing', 'login', 'create', 'pricing', 'record', 'pro', 'app', 'live', 'teams', 'players', 'forecast']);
 const FULL_BLEED = new Set<Page>(['pro', 'landing', 'login', 'create', 'app', 'live', 'teams', 'players']);
 
 // Older page names still used inside some screens map onto the new pages.
@@ -48,7 +50,7 @@ function allowed(page: Page): Page {
   const user = getCurrentUser();
   if (!user) return PUBLIC_PAGES.has(page) ? page : 'login';
   if (page === 'landing' || page === 'login' || page === 'create') return 'app';
-  if (page === 'record') return 'record';
+  if (PUBLIC_PAGES.has(page)) return page;
   if (page === 'admin' && !isAdminEmail(user.email)) return 'app';
   return page;
 }
@@ -71,12 +73,31 @@ function Loading() {
   return <div className="flex h-[60vh] w-full items-center justify-center" role="status" aria-label="Loading"><div className="w-8 h-8 border-2 border-primary border-t-transparent animate-spin" /></div>;
 }
 
+// Hash sections inside /pro that may be restored after login. Anything else is dropped.
+const PRO_HASH = /^#(insights|games|props|ev|arb|mid|calc|scan(\/(ev|arb|mid|moves|compare|saved|calc|history|alerts))?)$/;
+const RETURN_KEY = 'pl_return';
+/** Remember where the visitor was before opening Log in, so they come back to it. Only known pages are kept. */
+function rememberReturn() {
+  const here = pageFromLocation();
+  if (here === 'login' || here === 'create' || here === 'landing') return;
+  const hash = here === 'pro' && PRO_HASH.test(window.location.hash) ? window.location.hash : '';
+  try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ page: here, hash })); } catch { /* storage blocked */ }
+}
+function takeReturn(): { page: Page; hash: string } | null {
+  try {
+    const raw = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY);
+    const v = raw ? JSON.parse(raw) as { page?: string; hash?: string } : null;
+    if (!v || typeof v.page !== 'string' || !(v.page in PATHS)) return null;
+    return { page: v.page as Page, hash: v.page === 'pro' && typeof v.hash === 'string' && PRO_HASH.test(v.hash) ? v.hash : '' };
+  } catch { return null; }
+}
+
 export default function App() {
   // Keep only known internal destinations and validated scanner tabs across login.
   const [entry] = useState(() => {
     const target = pageFromLocation();
     const hash = window.location.hash;
-    const suffix = target === 'pro' && /^#(insights|games|props|ev|arb|mid|scan(\/(ev|arb|mid|moves|compare|saved|calc|history|alerts))?)$/.test(hash) ? hash : '';
+    const suffix = target === 'pro' && PRO_HASH.test(hash) ? hash : '';
     return { target, suffix, redirect: !getCurrentUser() && !PUBLIC_PAGES.has(target) };
   });
   const [page, setPage] = useState<Page>(() => allowed(pageFromLocation()));
@@ -84,6 +105,7 @@ export default function App() {
   useEffect(() => { void initDB(); }, []);
 
   const go = useCallback((target: string) => {
+    if (target === 'login' || target === 'create') rememberReturn();
     const next = allowed(toPage(target));
     setPage(next);
     if (window.location.pathname !== PATHS[next] || window.location.hash) window.history.pushState({}, '', PATHS[next]);
@@ -105,13 +127,16 @@ export default function App() {
 
   const user = getCurrentUser();
   const afterAuth = (target: string) => {
-    if (!entry.redirect || target !== 'app') return go(target);
-    const next = allowed(entry.target);
-    window.history.replaceState({}, '', PATHS[next] + (next === 'pro' ? entry.suffix : ''));
+    if (target !== 'app') return go(target);
+    const back = entry.redirect ? { page: entry.target, hash: entry.suffix } : takeReturn();
+    if (!back) return go(target);
+    const next = allowed(back.page);
+    window.history.replaceState({}, '', PATHS[next] + (next === 'pro' ? back.hash : ''));
     setPage(next);
     window.scrollTo(0, 0);
   };
-  const signOut = () => { clearAuth(); logout(); go('login'); };
+  // Signing out ends the account's session on this device and forgets the tab's odds key; the guest's own saves stay.
+  const signOut = () => { clearAuth(); logout(); clearTabSecrets(); go('landing'); };
 
   return (
     <div className="min-h-screen flex flex-col bg-background-dark text-text-main">
@@ -124,7 +149,7 @@ export default function App() {
           {page === 'create' && <AuthPage key="create" onNavigate={afterAuth} initialMode="create" />}
           {page === 'pricing' && (user ? <PlansPage onNavigate={go} signedIn /> : <><PublicTop onNavigate={go} /><PlansPage onNavigate={go} signedIn={false} /></>)}
           {page === 'forecast' && <ForecastLab />}
-          {page === 'pro' && <ProApp onNavigate={go} />}
+          {page === 'pro' && <ProApp key={user?.email ?? 'guest'} onNavigate={go} signedIn={!!user} />}
           {page === 'record' && (user ? <TrackRecord /> : <><PublicTop onNavigate={go} /><TrackRecord /></>)}
           {page === 'app' && <PickLabsAppView />}
           {page === 'live' && <PickLabsAppView />}

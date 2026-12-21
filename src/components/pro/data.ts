@@ -5,6 +5,7 @@
  *   (sessionStorage). Nothing is invented: when a number can't be loaded the screen says so.
  */
 import { loadPlayer, type Player } from '../landing/realData';
+import { scoped } from '../../lib/profile';
 
 export interface League { id: string; label: string; path: string; odds: string; logo: string; props?: boolean; groups?: string }
 export const LEAGUES: League[] = [
@@ -113,8 +114,8 @@ export const setKey = (k: string) => { try { if (k) sessionStorage.setItem(KEY, 
 /* ---------- My Picks (kept in this browser) ---------- */
 export interface MyPick { id: string; label: string; sub: string }
 const PK = 'pl_my_picks';
-export const readPicks = (): MyPick[] => { try { return JSON.parse(localStorage.getItem(PK) ?? '[]'); } catch { return []; } };
-export const writePicks = (p: MyPick[]) => { try { localStorage.setItem(PK, JSON.stringify(p)); } catch { /* storage blocked */ } };
+export const readPicks = (profile?: string): MyPick[] => { try { return JSON.parse(localStorage.getItem(scoped(PK, profile)) ?? '[]'); } catch { return []; } };
+export const writePicks = (p: MyPick[], profile?: string) => { try { localStorage.setItem(scoped(PK, profile), JSON.stringify(p)); } catch { /* storage blocked */ } };
 
 /* ---------- Rosters: match a sportsbook's player name to his game log ---------- */
 const rosters = new Map<string, Promise<{ id: string; name: string }[]>>();

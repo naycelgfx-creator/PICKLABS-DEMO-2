@@ -679,3 +679,4 @@
   .pb-face, .pb-row > :first-child { flex: none; }
   .hp-cmp__row > span:not(:first-child) { font-size: 12.5px; line-height: 1.25; }
 }
+.hp-free-note { margin: 12px 0 0; font-size: 14px; color: #a7adb8; }

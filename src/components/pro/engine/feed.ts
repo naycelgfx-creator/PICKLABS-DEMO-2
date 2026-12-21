@@ -4,14 +4,35 @@
  * A refused key (401) or a used-up quota (429) is never retried.
  */
 import type { OddsEvent } from './scan';
+import { scoped } from '../../../lib/profile';
 
 const API = 'https://api.the-odds-api.com/v4/sports/';
 const KEY = 'pl_odds_key';
 export const getKey = () => { try { return sessionStorage.getItem(KEY) ?? ''; } catch { return ''; } };
 export const setKey = (k: string) => { try { if (k) sessionStorage.setItem(KEY, k); else sessionStorage.removeItem(KEY); } catch { /* storage blocked */ } };
 
-export interface Health { ok: boolean; at: number; message: string; left: string | null; used: string | null; ms: number }
-export const health: Health = { ok: true, at: 0, message: '', left: null, used: null, ms: 0 };
+/*
+ * Hard request budget. The odds service charges per request (bet types × regions). PickLabs never polls until a key is
+ * added, and it stops before a request that would go past the visitor's limit for this tab. Lists of sports and
+ * events cost nothing and are not counted.
+ */
+const BUDGET = 'pl_odds_budget', SPENT = 'pl_odds_spent';
+export const DEFAULT_BUDGET = 50;
+export const getBudget = () => { try { const n = Number(localStorage.getItem(scoped(BUDGET))); return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_BUDGET; } catch { return DEFAULT_BUDGET; } };
+export const setBudget = (n: number) => { try { localStorage.setItem(scoped(BUDGET), String(Math.max(1, Math.min(10000, Math.floor(n))))); } catch { /* storage blocked */ } };
+export const getSpent = () => { try { return Number(sessionStorage.getItem(SPENT)) || 0; } catch { return 0; } };
+const addSpent = (n: number) => { try { sessionStorage.setItem(SPENT, String(getSpent() + n)); } catch { /* storage blocked */ } };
+export const resetSpent = () => { try { sessionStorage.removeItem(SPENT); } catch { /* storage blocked */ } };
+/** What a request will cost: bet types × regions for price requests, nothing for lists. */
+export function requestCost(url: string): number {
+    const u = new URL(url);
+    if (!/\/odds\/?$/.test(u.pathname)) return 0;
+    const n = (k: string) => (u.searchParams.get(k) ?? '').split(',').filter(Boolean).length;
+    return Math.max(1, n('markets')) * Math.max(1, n('regions'));
+}
+
+export interface Health { ok: boolean; at: number; message: string; left: string | null; used: string | null; ms: number; spent: number; budget: number }
+export const health: Health = { ok: true, at: 0, message: '', left: null, used: null, ms: 0, spent: 0, budget: DEFAULT_BUDGET };
 type Listener = () => void; const listeners = new Set<Listener>();
 export const onHealth = (f: Listener) => { listeners.add(f); return () => { listeners.delete(f); }; };
 const setHealth = (h: Partial<Health>) => { Object.assign(health, h, { at: Date.now() }); listeners.forEach((f) => f()); };
@@ -21,6 +42,11 @@ const inflight = new Map<string, Promise<unknown>>();
 async function call<T>(url: string, key: string): Promise<T> {
     const id = url; const cur = inflight.get(id); if (cur) return cur as Promise<T>;
     const run = (async () => {
+        const cost = requestCost(url), budget = getBudget();
+        if (cost > 0 && getSpent() + cost > budget) {
+            const msg = `Stopped before loading prices: this would use ${cost} requests and you have ${Math.max(0, budget - getSpent())} left of your limit of ${budget} for this session. Raise the limit in Settings, or use saved or imported prices.`;
+            setHealth({ ok: false, message: msg, spent: getSpent(), budget }); throw new Refused(msg);
+        }
         let wait = 800; const t0 = performance.now();
         for (let attempt = 0; ; attempt++) {
             try {
@@ -30,7 +56,8 @@ async function call<T>(url: string, key: string): Promise<T> {
                 if (r.status === 422) throw new Refused('The odds service has no such market for this sport.');
                 if (!r.ok) throw new Error(`The odds service answered ${r.status}.`);
                 const body = await r.json();
-                setHealth({ ok: true, message: '', left: r.headers.get('x-requests-remaining'), used: r.headers.get('x-requests-used'), ms: Math.round(performance.now() - t0) });
+                const charged = Number(r.headers.get('x-requests-last')); addSpent(Number.isFinite(charged) && r.headers.has('x-requests-last') ? charged : cost);
+                setHealth({ ok: true, message: '', left: r.headers.get('x-requests-remaining'), used: r.headers.get('x-requests-used'), ms: Math.round(performance.now() - t0), spent: getSpent(), budget });
                 return body as T;
             } catch (e) {
                 if (e instanceof Refused || attempt >= 2) { setHealth({ ok: false, message: (e as Error).message || 'The odds service could not be reached.' }); throw e instanceof Refused ? e : new Error('The odds service could not be reached. Check your connection and try again.'); }

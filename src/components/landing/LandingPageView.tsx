@@ -87,11 +87,11 @@ const FEATURES: [string, string, string][] = [
 function Cross() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" d="M7 7l10 10M17 7 7 17" /></svg>; }
 
 const COMPARE: [string, string, string, string][] = [
-    ['Account in your browser', 'M4 5h16v11H4zM8 20h8M12 16v4', 'Included', 'Included'],
+    ['Research on picklabs.bet, no account needed', 'M4 5h16v11H4zM8 20h8M12 16v4', 'Included', 'Included'],
     ['Game Day Chat on Discord', 'M7 9h10M7 13h6M5 19l2-3h11a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v13Z', 'Free channels', 'Free + VIP channels'],
-    ['Daily Top Picks', 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4', '', 'Every day'],
-    ['Player props with last-10 charts', 'M3 17l6-6 4 4 8-8M15 7h6v6', '', 'L5, L10, L20, season, H2H'],
-    ['Live board and lineup alerts', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', '', 'Live'],
+    ['Daily Top Picks', 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4', 'On the website', 'Website + VIP Discord'],
+    ['Player props with last-10 charts', 'M3 17l6-6 4 4 8-8M15 7h6v6', 'L5, L10, L20, season, H2H', 'L5, L10, L20, season, H2H'],
+    ['Live board and lineup alerts', 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', 'On the website', 'Website + VIP Discord'],
     ['VIP Discord and VIP chat', 'M12 3l2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.3 9.3l6.1-.7Z', '', 'Per-sport channels'],
     ['Price', 'M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7', '$0', 'From $25 a week'],
 ];
@@ -118,7 +118,7 @@ function Pricing({ onNavigate }: { onNavigate: (p: string) => void }) {
             </div>
             <div className="hp-pr__cards">
                 <div className="hp-pr__card pro">
-                    <div className="hp-pr__top"><div><h3>PickLabs Pro</h3><p>Picks, props research and the VIP Discord</p></div>{k === 'yearly' ? <span className="hp-pr__badge">Best value</span> : <span className="hp-pr__badge">Most popular</span>}</div>
+                    <div className="hp-pr__top"><div><h3>PickLabs Pro</h3><p>The VIP Discord, on top of the free website</p></div>{k === 'yearly' ? <span className="hp-pr__badge">Best value</span> : <span className="hp-pr__badge">Most popular</span>}</div>
                     <div className="hp-pr__price"><b>{plan.price}</b><span>{plan.per || ` for ${plan.name.toLowerCase()}`}</span></div>
                     <p className="hp-pr__note">{k === 'weekly' ? '1-day trial. ' : k === 'monthly' ? '1-day trial. ' : ''}{k !== 'weekly' ? `About $${perWeek.toFixed(2)} a week. ` : ''}Cancel anytime on Whop.</p>
                     <a className="hp-btn block lg" href={plan.url} target="_blank" rel="noopener noreferrer">Get Pro {plan.name.toLowerCase()}</a>
@@ -128,8 +128,8 @@ function Pricing({ onNavigate }: { onNavigate: (p: string) => void }) {
                     <div className="hp-pr__top"><div><h3>Free</h3><p>Start in your browser</p></div></div>
                     <div className="hp-pr__price"><b>$0</b><span>forever</span></div>
                     <p className="hp-pr__note">No card needed.</p>
-                    <button className="hp-btn quiet block lg" onClick={() => onNavigate('create')}>Create a free account</button>
-                    <div className="hp-pr__inc"><small>What's included</small>{[['Free account in your browser', 'M4 5h16v11H4zM8 20h8M12 16v4'], ["Today's games, scores and predictions", 'M3 5h18v14H3zM12 5v14M3 12h18'], ['Free Game Day Chat on Discord', 'M7 9h10M7 13h6M5 19l2-3h11a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v13Z']].map(([t, d]) => <div key={t}><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></i>{t}</div>)}</div>
+                    <button className="hp-btn quiet block lg" onClick={() => onNavigate('pro')}>Explore free</button>
+                    <div className="hp-pr__inc"><small>What's included</small>{[['Every research page, no account needed', 'M4 5h16v11H4zM8 20h8M12 16v4'], ["Games, player props, Daily Top Picks and the calculators", 'M3 5h18v14H3zM12 5v14M3 12h18'], ['Free Game Day Chat on Discord', 'M7 9h10M7 13h6M5 19l2-3h11a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v13Z']].map(([t, d]) => <div key={t}><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></i>{t}</div>)}</div>
                 </div>
             </div>
             <p className="hp-fine center">Paying, cancelling and promo codes are handled on Whop. Savings are compared with paying weekly.</p>
@@ -150,7 +150,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                         <nav className="hp-nav" aria-label="Sections"><a href="#sports">Sports</a><a href="#charts">Charts</a><a href="#product">Product</a><a href="#compare">Free vs Pro</a><a href="/record">Track record</a><a href="#pricing">Pricing</a></nav>
                         <div className="hp-top__end">
                             <button className="hp-btn quiet sm" onClick={() => onNavigate('login')}>Log in</button>
-                            <button className="hp-btn sm" onClick={() => onNavigate('create')}>Get started <span aria-hidden="true">→</span></button>
+                            <button className="hp-btn sm" onClick={() => onNavigate('pro')}>Explore free</button>
                         </div>
                     </div>
                 </div>
@@ -165,9 +165,10 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                             <h1>Research <i>player props</i> and compare matchups</h1>
                             <p className="hp-lead">Hit rates, matchups, projections and live tracking for every game, built from real game logs. One place for the NBA, NFL, NHL, MLB, soccer and more.</p>
                             <div className="hp-actions">
-                                <button className="hp-btn lg" onClick={() => onNavigate('create')}>Get started free</button>
-                                <a className="hp-btn lg quiet" href="#product">Explore features</a>
+                                <button className="hp-btn lg" onClick={() => onNavigate('pro')}>Explore free</button>
+                                <a className="hp-btn lg quiet" href="#product">See what's inside</a>
                             </div>
+                            <p className="hp-free-note">No account or card needed. Saves stay on your device.</p>
                             <StoreSoon />
                         </div>
                         <div className="hp-stage" aria-label="The PickLabs app on an iPhone and an Android phone">
@@ -261,7 +262,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
 
                 <section id="compare" className="hp-sec">
                     <div className="hp-wrap">
-                        <div className="hp-head"><h2>Free vs <i className="hp-ul">Pro</i></h2><p>Start free in your browser. Pro adds the daily picks, the props research and the VIP Discord.</p></div>
+                        <div className="hp-head"><h2>Free vs <i className="hp-ul">Pro</i></h2><p>All research on picklabs.bet is free, with no account. A Pro membership adds the VIP Discord channels for each sport.</p></div>
                         <div className="hp-cmp" role="table" aria-label="What Free and Pro include">
                             <div className="hp-cmp__row head" role="row"><span role="columnheader">Feature</span><span role="columnheader">Free</span><span role="columnheader" className="pro"><img src="/picklabs-logo.svg" alt="" />Pro <em>Best</em></span></div>
                             {COMPARE.map(([f, d, free, pro]) => (
@@ -299,8 +300,8 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                 <section className="hp-cta">
                     <div className="hp-wrap hp-cta__in">
                         <h2>Start with today's <i>slate</i></h2>
-                        <p>Free in your browser now. iPhone and Android apps are coming soon.</p>
-                        <div className="hp-actions center"><button className="hp-btn lg" onClick={() => onNavigate('create')}>Get started free</button><a className="hp-btn lg quiet" href={FREE_DISCORD} {...ext}><DiscordIcon /> Join the free Discord</a></div>
+                        <p>Free in your browser now, no account needed. iPhone and Android apps are coming soon.</p>
+                        <div className="hp-actions center"><button className="hp-btn lg" onClick={() => onNavigate('pro')}>Explore free</button></div>
                     </div>
                 </section>
             </main>

@@ -434,3 +434,17 @@
 .sc-card footer { display: grid; grid-template-columns: auto 1fr 1fr 1fr auto; gap: 8px; align-items: center; }
 .sc-card footer span { display: grid; min-width: 0; } .sc-card footer small { font-size: 11px; color: var(--tx2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sc-card footer b { font-size: 14px; font-variant-numeric: tabular-nums; }
 .sc-card footer .sc-q { display: inline-flex; font-size: 12px; color: var(--tx2); }
+
+/* Guest note and device saves */
+.pro-guest { display: grid; gap: 8px; padding: 12px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.02); }
+.pro-guest p { margin: 0; font-size: 13px; line-height: 1.4; color: #a7adb8; }
+.pro-guest p b { color: #fff; }
+.pro-guest .pro-btn { min-height: 44px; }
+.dev-saves { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding: 16px; margin-bottom: 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; }
+.dev-saves h3 { margin: 0 0 4px; font-size: 15px; }
+.dev-saves p { margin: 0; max-width: 60ch; }
+.dev-saves__act { display: flex; flex-wrap: wrap; gap: 8px; }
+.dev-saves__act .pro-btn { min-height: 44px; }
+.dev-saves > .pro-note { flex-basis: 100%; }
+.sc-budget small { display: block; margin-top: 4px; color: #a7adb8; }
+.pro-side__foot .pro-guest button { justify-content: center; min-height: 44px; border: 1px solid rgba(255,255,255,.16); color: var(--tx); }

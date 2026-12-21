@@ -1,12 +1,13 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { scoped } from '../../lib/profile';
 
 /*
  * One table for every scanner view: sticky header, click-to-sort columns, a column chooser saved in this browser,
  * compact or comfortable rows, and windowed rendering for long lists (only the rows on screen are drawn).
  */
 export interface Col<T> { id: string; label: string; sort?: (r: T) => number | string; render: (r: T) => React.ReactNode; num?: boolean; hide?: boolean; width?: number }
-const load = (k: string) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
-const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* blocked */ } };
+const load = (k: string) => { try { return JSON.parse(localStorage.getItem(scoped(k)) ?? 'null'); } catch { return null; } };
+const save = (k: string, v: unknown) => { try { localStorage.setItem(scoped(k), JSON.stringify(v)); } catch { /* blocked */ } };
 
 function TableImpl<T>({ id, rows, cols, rowKey, onRow, density, initialSort, empty, selected }: { id: string; rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; onRow?: (r: T) => void; density: 'compact' | 'comfortable'; initialSort?: [string, 'asc' | 'desc']; empty: React.ReactNode; selected?: string | null }) {
     const [hidden, setHidden] = useState<string[]>(() => load(`pl_cols_${id}`) ?? cols.filter((c) => c.hide).map((c) => c.id));

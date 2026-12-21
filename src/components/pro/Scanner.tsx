@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DataTable, type Col } from './DataTable';
 import { fmt, DEVIG_METHODS, toDecimal, devig, evPct, kelly, arbitrage, middle, balancedStakes, type DevigMethod, type OddsFormat } from './engine/math';
 import { evScan, arbScan, middleScan, compare, bookList, countPrices, addSnapshot, pruneSnapshot, moves, evByMethod, linesFor, DEFAULT_SETTINGS, MARKET_LABEL, type OddsEvent, type ScanSettings, type EvRow, type ArbRow, type MiddleRow, type Snapshot } from './engine/scan';
-import { getKey, setKey, loadSports, loadGames, loadProps, gameCost, propCost, REGIONS, PROP_MARKETS, health, onHealth, type Sport } from './engine/feed';
+import { getKey, setKey, getBudget, setBudget, getSpent, loadSports, loadGames, loadProps, gameCost, propCost, REGIONS, PROP_MARKETS, health, onHealth, type Sport } from './engine/feed';
 import { get, put, type Saved, type LogItem } from './engine/store';
+import { scoped } from '../../lib/profile';
+import { DeviceSaves, SAVES_CHANGED } from './DeviceSaves';
 import { loadResults, hasResults, frequency, type Results } from './engine/results';
 import { usePropStats } from './usePropStats';
 import { Avatar } from './PlayerView';
@@ -25,8 +27,8 @@ function Filters({ count, children }: { count: number; children: React.ReactNode
     return <div className="sc-fbox"><button className="pro-btn ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Filters{count ? ` · ${count} on` : ''}</button>{open && <div className="pro-filters">{children}</div>}</div>;
 }
 function useSaved<T>(k: string, d: T): [T, (v: T) => void] {
-    const [v, setV] = useState<T>(() => { try { const x = localStorage.getItem('pl_scan_' + k); return x ? (JSON.parse(x) as T) : d; } catch { return d; } });
-    return [v, (x: T) => { try { localStorage.setItem('pl_scan_' + k, JSON.stringify(x)); } catch { /* blocked */ } setV(x); }];
+    const [v, setV] = useState<T>(() => { try { const x = localStorage.getItem(scoped('pl_scan_' + k)); return x ? (JSON.parse(x) as T) : d; } catch { return d; } });
+    return [v, (x: T) => { try { localStorage.setItem(scoped('pl_scan_' + k), JSON.stringify(x)); } catch { /* blocked */ } setV(x); }];
 }
 
 export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab: (t: ScanTab) => void; Empty: (p: { children: React.ReactNode }) => React.ReactElement; Loading: (p: { text: string }) => React.ReactElement }) {
@@ -57,7 +59,10 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
     const [log, setLog] = useState<LogItem[]>([]);
     const [, tick] = useState(0);
     useEffect(() => onHealth(() => tick((x) => x + 1)), []);
-    useEffect(() => { void get<Saved[]>('saved', []).then(setSavedRaw); void get<LogItem[]>('evlog', []).then(setLog); }, []);
+    useEffect(() => {
+        const load = () => { void get<Saved[]>('saved', []).then(setSavedRaw); void get<LogItem[]>('evlog', []).then(setLog); };
+        load(); window.addEventListener(SAVES_CHANGED, load); return () => window.removeEventListener(SAVES_CHANGED, load);
+    }, []);
     const histKey = `hist:${sportList.join(',')}`;
     useEffect(() => { void get<Snapshot>(histKey, {}).then(setHist); }, [histKey]);
     const setSaved = (s: Saved[]) => { setSavedRaw(s); void put('saved', s); };
@@ -121,15 +126,15 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
          tab === 'saved' ? <SavedTab saved={saved} setSaved={setSaved} f={fmtOdds} density={density} /> :
          tab === 'history' ? <HistoryTab log={log} f={fmtOdds} density={density} /> : (
         <div className="pro-connect">
-            <h2>{SCAN_TABS.find(t => t.id === tab)?.label} · Connect prices</h2>
-            <p>Live comparisons and alerts require a key from The Odds API. You can use the calculator and review saved items and history without one.</p>
+            <h2>{SCAN_TABS.find(t => t.id === tab)?.label} · Live prices are off</h2>
+            <p>Live prices are off until you add your own key from The Odds API. Nothing is loaded and no requests are used until then. The calculator, saved items and history work without a key.</p>
             <button type="button" className="pro-btn" onClick={() => setTab('calc')}>Open calculator</button>
             <ol><li><a href="https://the-odds-api.com/" target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>Get a key from The Odds API ↗</a></li><li>Paste your key below. PickLabs keeps it in this tab until you close it.</li></ol>
             <form onSubmit={(e) => { e.preventDefault(); const k = draft.trim(); if (k) { setErr(""); setKey(k); setK(k); setDraft(''); } }}>
                 <label className="field"><span>API key</span><input type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
                 <button className="pro-btn" type="submit" disabled={!draft.trim()}>Connect</button>
             </form>
-            <p className="pro-muted">A game refresh uses 3 credits per sport and region. Player props use additional credits.</p>
+            <p className="pro-muted">A game refresh uses 3 requests per sport and region; player props use more. PickLabs stops at your request limit ({getBudget()} per session to start; change it in Settings) and never switches to a paid service.</p>
         </div>)}
         </div>
     );
@@ -157,7 +162,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
             </div>
             <p className="pro-note sc-status" role="status">
                 <span className={`sc-dot ${health.ok ? 'ok' : 'bad'}`} aria-hidden="true" />
-                {busy || (err ? err : `${freshness}${at ? ` · ${countPrices(events).toLocaleString()} prices from ${books.length} books` : ''}${health.left ? ` · ${health.left} requests left on your key` : ''}${changes ? ` · ${changes} price changes since last refresh` : ''}`)}
+                {busy || (err ? err : `${freshness}${at ? ` · ${countPrices(events).toLocaleString()} prices from ${books.length} books` : ''}${health.left ? ` · ${health.left} requests left on your key` : ''}${` · ${getSpent()} of ${getBudget()} used this session`}${changes ? ` · ${changes} price changes since last refresh` : ''}`)}
                 {' '}· Next refresh costs about {cost} request{cost === 1 ? '' : 's'}{auto ? ` (every ${auto} min while this page is open)` : ''}.
             </p>
             {showSettings && <SettingsPanel cfg={cfg} setCfg={setCfg} books={books} regions={regions} setRegions={setRegions} withProps={withProps} setWithProps={setWithProps} maxGames={maxGames} setMaxGames={setMaxGames} sport={sport} fmtOdds={fmtOdds} setFmtOdds={setFmtOdds} onRemoveKey={() => { setKey(''); setK(''); }} />}
@@ -230,6 +235,7 @@ function SettingsPanel({ cfg, setCfg, books, regions, setRegions, withProps, set
                     {Object.keys(cfg.weights).filter((k) => (cfg.weights[k] ?? 0) > 0 && !books.some((b) => b.key === k)).length > 0 && <p className="lo">Weighted but not in your odds feed: {Object.keys(cfg.weights).filter((k) => (cfg.weights[k] ?? 0) > 0 && !books.some((b) => b.key === k)).join(', ')}. They are skipped, not replaced.</p>}
                 </div>
             )}
+            <label className="field sc-budget"><span>Request limit for this session</span><input type="number" min={1} max={10000} defaultValue={getBudget()} onChange={(e) => { const n = Number(e.target.value); if (n >= 1) setBudget(n); }} /><small>PickLabs stops before any refresh that would go past this. Used so far: {getSpent()}.</small></label>
             <button className="pro-btn ghost" onClick={onRemoveKey}>Remove odds key</button>
         </section>
     );
@@ -549,7 +555,8 @@ function SavedTab({ saved, setSaved, f, density }: { saved: Saved[]; setSaved: (
     ];
     return (
         <>
-            <p className="pro-note">Saved in this browser. CLV (closing line value) compares your price with the last fair price PickLabs saw before the start; * means the game hasn't started yet. Refresh before the start to capture the close.</p>
+            <DeviceSaves />
+            <p className="pro-note">CLV (closing line value) compares your price with the last fair price PickLabs saw before the start; * means the game hasn't started yet. Refresh before the start to capture the close.</p>
             <DataTable id="saved" rows={saved} cols={cols} rowKey={(s) => s.id} density={density} initialSort={['saved', 'desc']} empty="Nothing saved yet. Tap the star on any opportunity." />
         </>
     );
@@ -617,14 +624,14 @@ function useAlertCfg(): AlertCfg { const [v] = useSaved<AlertCfg>('alerts', { on
 const sentKey = 'pl_scan_alert_sent';
 async function notify(cfg: AlertCfg, ev: EvRow[], arb: ArbRow[], mid: MiddleRow[], prev: Set<string>) {
     if (!cfg.on) return;
-    let sent: Record<string, number> = {}; try { sent = JSON.parse(localStorage.getItem(sentKey) ?? '{}'); } catch { /* none */ }
+    let sent: Record<string, number> = {}; try { sent = JSON.parse(localStorage.getItem(scoped(sentKey)) ?? '{}'); } catch { /* none */ }
     const now = Date.now(); const msgs: string[] = [];
     const fire = (id: string, text: string) => { if (prev.has(id) && sent[id]) return; if (sent[id] && now - sent[id] < cfg.cooldownMin * 60000) return; sent[id] = now; msgs.push(text); };
     for (const r of ev) if (r.ev >= cfg.ev) fire(r.id, `+EV ${r.ev.toFixed(1)}%: ${r.selection} ${fmt(r.price, 'american')} at ${r.book}`);
     for (const r of arb) if (r.profitPct >= cfg.arb) fire(r.id, `Arbitrage ${r.profitPct.toFixed(2)}%: ${r.event} ${r.market}`);
     for (const r of mid) if (r.gap >= cfg.gap) fire(r.id, `Middle ${r.gap} pts: ${r.event} ${r.market}`);
     for (const k of Object.keys(sent)) if (now - sent[k] > 86400e3) delete sent[k];
-    try { localStorage.setItem(sentKey, JSON.stringify(sent)); } catch { /* blocked */ }
+    try { localStorage.setItem(scoped(sentKey), JSON.stringify(sent)); } catch { /* blocked */ }
     if (!msgs.length) return;
     const body = msgs.slice(0, 5).join('\n') + (msgs.length > 5 ? `\n…and ${msgs.length - 5} more` : '');
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') { try { new Notification(`PickLabs: ${msgs.length} new opportunit${msgs.length === 1 ? 'y' : 'ies'}`, { body, tag: 'picklabs-scanner' }); } catch { /* not supported */ } }

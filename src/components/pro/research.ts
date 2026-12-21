@@ -96,6 +96,7 @@ export const median = (xs: number[]) => { if (!xs.length) return 0; const s = [.
 
 /** The players worth a look on a slate: leaders the feed names for each team (team or game level). */
 export async function slateLeaders(lg: League, games: SlateGame[]) {
+    void lg;
     const out: { id: string; name: string; stat: string; game: SlateGame }[] = [];
     for (const g of games) for (const sd of [g.away, g.home]) for (const l of sd.leaders) if (!out.some((x) => x.id === l.id)) out.push({ id: l.id, name: l.name, stat: l.stat, game: g });
     return out;

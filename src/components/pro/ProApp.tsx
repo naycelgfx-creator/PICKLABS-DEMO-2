@@ -9,6 +9,7 @@ import { PlayerView, Avatar } from './PlayerView';
 import { loadAthlete, statsFor, values, halfLine, CATALOG, type Athlete } from './research';
 import { loadRoster } from './data';
 import { FREE_DISCORD } from '../../lib/plans';
+import { SAVES_CHANGED } from './DeviceSaves';
 import './pro.css';
 
 type Tab = 'insights' | 'games' | 'props' | 'scan';
@@ -20,7 +21,7 @@ const NAV: { id: Tab; label: string; d: string }[] = [
 ];
 const TITLES: Record<Tab, string> = { insights: 'Insights', games: 'Games', props: 'Props', scan: 'Market Scanner' };
 // Old links (#ev, #arb, #mid) open the matching scanner view.
-const LEGACY: Record<string, ScanTab> = { ev: 'ev', arb: 'arb', mid: 'mid' };
+const LEGACY: Record<string, ScanTab> = { ev: 'ev', arb: 'arb', mid: 'mid', calc: 'calc' };
 const scanFromHash = (): ScanTab => { const h = window.location.hash.slice(1); const sub = h.startsWith('scan/') ? h.slice(5) : LEGACY[h]; return SCAN_TABS.some((t) => t.id === sub) ? (sub as ScanTab) : 'ev'; };
 const tabFromHash = (): Tab => { const h = window.location.hash.slice(1); if (h.startsWith('scan') || LEGACY[h]) return 'scan'; return NAV.some((n) => n.id === h) ? (h as Tab) : 'insights'; };
 const time = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
@@ -29,12 +30,12 @@ const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="tru
 const GROUPS: { label: string; ids: Tab[] }[] = [{ label: 'Research', ids: ['insights', 'games', 'props'] }, { label: 'Market intelligence', ids: ['scan'] }];
 const HELP: Record<Tab, string> = {
     insights: 'Trends from real game logs: players who cleared or missed a line again and again lately, and team home and road records.',
-    games: 'Every game on the schedule with records and top players. Add your odds key on EV+ to see the best price for each side here too.',
+    games: 'Every game on the schedule with records and top players.',
     props: 'Every player on today\'s slate with hit rates over his last 5, 10 and 20 games and the season. Tap a row for a chart.',
-    scan: 'Live prices from many sportsbooks: bets priced better than fair (Positive EV), prices that cover every side of a market (Arbitrage, not risk-free), gaps between two books\' lines (Middles), line movement, odds comparison, saved opportunities, calculators, history and alerts.',
+    scan: 'Prices from many sportsbooks once you add your own odds key (off until then): bets priced better than fair (Positive EV), prices that cover every side of a market (Arbitrage, not risk-free), gaps between two books\' lines (Middles), line movement, odds comparison, saved opportunities, calculators, history and alerts.',
 };
 
-export function ProApp({ onNavigate }: { onNavigate: (p: string) => void }) {
+export function ProApp({ onNavigate, signedIn = false }: { onNavigate: (p: string) => void; signedIn?: boolean }) {
     const [tab, setTab] = useState<Tab>(tabFromHash);
     const [scanTab, setScanTabRaw] = useState<ScanTab>(scanFromHash);
     const setScanTab = (t: ScanTab) => { setScanTabRaw(t); window.history.replaceState(null, '', `#scan/${t}`); };
@@ -44,6 +45,7 @@ export function ProApp({ onNavigate }: { onNavigate: (p: string) => void }) {
     const [sheet, setSheet] = useState(false);
     const [pv, setPv] = useState<{ id: string; game?: Game; stat?: string; line?: number } | null>(null);
     const openPlayer = (id: string, game?: Game, stat?: string, line?: number) => { setPv({ id, game, stat, line }); window.scrollTo(0, 0); };
+    useEffect(() => { const f = () => setPicks(readPicks()); window.addEventListener(SAVES_CHANGED, f); return () => window.removeEventListener(SAVES_CHANGED, f); }, []);
     useEffect(() => { const f = () => { setTab(tabFromHash()); setScanTabRaw(scanFromHash()); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
     const open = (t: Tab) => { window.location.hash = t; setTab(t); setHelp(false); setPv(null); window.scrollTo(0, 0); };
     const toggle = (p: MyPick) => setPicks((cur) => { const next = cur.some((x) => x.id === p.id) ? cur.filter((x) => x.id !== p.id) : [...cur, p]; writePicks(next); return next; });
@@ -51,7 +53,7 @@ export function ProApp({ onNavigate }: { onNavigate: (p: string) => void }) {
     const Builder = (
         <div className="pro-builder">
             <h2>Pick Builder <small>{picks.length}</small></h2>
-            {picks.length === 0 ? <p className="pro-muted">Tap + on any insight or prop to add it here. Saved in this browser.</p> : (
+            {picks.length === 0 ? <p className="pro-muted">Tap + on any insight or prop to add it here. Saved on this device.</p> : (
                 <ul>{picks.map((p) => <li key={p.id}><div><b>{p.label}</b><small>{p.sub}</small></div><button aria-label={`Remove ${p.label}`} onClick={() => toggle(p)}>×</button></li>)}</ul>
             )}
             {picks.length > 0 && <div className="pro-builder__act"><button className="pro-copy" onClick={() => void navigator.clipboard?.writeText(picks.map((p) => `${p.label} (${p.sub})`).join('\n'))}>Copy my picks</button><button className="pro-btn ghost" onClick={() => { writePicks([]); setPicks([]); }}>Clear</button></div>}
@@ -74,9 +76,10 @@ export function ProApp({ onNavigate }: { onNavigate: (p: string) => void }) {
                 </nav>
                 <div className="pro-side__builder">{Builder}</div>
                 <div className="pro-side__foot">
+                    {!signedIn && <div className="pro-guest"><p><b>Free, no account needed.</b> Your picks are saved on this device.</p><button className="pro-btn ghost" onClick={() => onNavigate('login')}>Log in</button></div>}
                     <a className="pro-discord" href={FREE_DISCORD} target="_blank" rel="noreferrer"><Icon d="M8 7c2.7-1 5.3-1 8 0l1.5 9c-1.2.9-2.4 1.5-3.5 1.8l-.8-1.4M8 7 6.5 16c1.2.9 2.4 1.5 3.5 1.8l.8-1.4M9.5 12.5h.01M14.5 12.5h.01" /><span>Join the free Discord</span></a>
                     <button onClick={() => onNavigate('record')}><Icon d="M4 20V10m6 10V4m6 16v-7m6 7H2" /><span>Track record</span></button>
-                    <button onClick={() => onNavigate('app')}><Icon d="M15 18l-6-6 6-6" /><span>Back to app</span></button>
+                    <button onClick={() => onNavigate('app')}><Icon d="M15 18l-6-6 6-6" /><span>PickLabs app</span></button>
                 </div>
             </aside>
 
