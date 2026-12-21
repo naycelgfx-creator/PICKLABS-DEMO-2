@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { scoped } from '../../lib/profile';
 import type { Player } from '../landing/realData';
 import {
     LEAGUES, STATS, type League, type Game, type Stat, type MyPick,
@@ -25,6 +26,8 @@ const LEGACY: Record<string, ScanTab> = { ev: 'ev', arb: 'arb', mid: 'mid', calc
 const scanFromHash = (): ScanTab => { const h = window.location.hash.slice(1); const sub = h.startsWith('scan/') ? h.slice(5) : LEGACY[h]; return SCAN_TABS.some((t) => t.id === sub) ? (sub as ScanTab) : 'ev'; };
 const tabFromHash = (): Tab => { const h = window.location.hash.slice(1); if (h.startsWith('scan') || LEGACY[h]) return 'scan'; return NAV.some((n) => n.id === h) ? (h as Tab) : 'insights'; };
 const time = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+// The scanner's Positive EV search box, for the active profile.
+const qKey = () => scoped('pl_scan_ev_q');
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
 const GROUPS: { label: string; ids: Tab[] }[] = [{ label: 'Research', ids: ['insights', 'games', 'props'] }, { label: 'Market intelligence', ids: ['scan'] }];
@@ -45,8 +48,22 @@ export function ProApp({ onNavigate, signedIn = false }: { onNavigate: (p: strin
     const [sheet, setSheet] = useState(false);
     const [pv, setPv] = useState<{ id: string; game?: Game; stat?: string; line?: number } | null>(null);
     const openPlayer = (id: string, game?: Game, stat?: string, line?: number) => { setPv({ id, game, stat, line }); window.scrollTo(0, 0); };
+    // "Compare prices" leaves the player page for the scanner and remembers how to come back to it.
+    const back = useRef<{ pv: NonNullable<typeof pv>; tab: Tab; q: string; name: string } | null>(null);
+    const [, rerender] = useState(0);
+    const compare = (name: string) => {
+        if (!pv) return;
+        let q = ''; try { q = JSON.parse(localStorage.getItem(qKey()) ?? '""'); localStorage.setItem(qKey(), JSON.stringify(name)); } catch { /* storage blocked */ }
+        back.current = { pv, tab, q, name };
+        setPv(null); setScanTabRaw('ev'); setTab('scan'); window.location.hash = 'scan/ev'; window.scrollTo(0, 0);
+    };
+    const goBack = () => {
+        const b = back.current; if (!b) return; back.current = null;
+        try { localStorage.setItem(qKey(), JSON.stringify(b.q)); } catch { /* storage blocked */ }
+        window.location.hash = b.tab; setTab(b.tab); setPv(b.pv); rerender((x) => x + 1); window.scrollTo(0, 0);
+    };
     useEffect(() => { const f = () => setPicks(readPicks()); window.addEventListener(SAVES_CHANGED, f); return () => window.removeEventListener(SAVES_CHANGED, f); }, []);
-    useEffect(() => { const f = () => { setTab(tabFromHash()); setScanTabRaw(scanFromHash()); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+    useEffect(() => { const f = () => { const t = tabFromHash(); setTab(t); setScanTabRaw(scanFromHash()); const b = back.current; if (b && t !== 'scan') { back.current = null; try { localStorage.setItem(qKey(), JSON.stringify(b.q)); } catch { /* storage blocked */ } setPv(b.pv); } }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
     const open = (t: Tab) => { window.location.hash = t; setTab(t); setHelp(false); setPv(null); window.scrollTo(0, 0); };
     const toggle = (p: MyPick) => setPicks((cur) => { const next = cur.some((x) => x.id === p.id) ? cur.filter((x) => x.id !== p.id) : [...cur, p]; writePicks(next); return next; });
     const has = (id: string) => picks.some((p) => p.id === id);
@@ -97,10 +114,11 @@ export function ProApp({ onNavigate, signedIn = false }: { onNavigate: (p: strin
                     {help && <p className="pro-top__help">{HELP[tab]}</p>}
                 </header>
                 <div className="pro-col">
-                    {pv && <PlayerView key={pv.id + lg.id} lg={lg} id={pv.id} game={pv.game} startStat={pv.stat} startLine={pv.line} onBack={() => setPv(null)} />}
+                    {pv && <PlayerView key={pv.id + lg.id} lg={lg} id={pv.id} game={pv.game} startStat={pv.stat} startLine={pv.line} onBack={() => setPv(null)} onCompare={compare} />}
                     {!pv && tab === 'insights' && <Insights lg={lg} has={has} toggle={toggle} openPlayer={openPlayer} />}
                     {!pv && tab === 'games' && <Games lg={lg} />}
                     {!pv && tab === 'props' && (lg.props ? <Props lg={lg} has={has} toggle={toggle} openPlayer={openPlayer} /> : CATALOG[lg.id] ? <LeagueProps lg={lg} openPlayer={openPlayer} /> : <SoonProps lg={lg} />)}
+                    {!pv && tab === 'scan' && back.current && <button className="pro-back" onClick={goBack}>← Back to {back.current.name}</button>}
                     {!pv && tab === 'scan' && <Scanner tab={scanTab} setTab={setScanTab} Empty={Empty} Loading={Loading} />}
                 </div>
             </div>
@@ -277,8 +295,10 @@ function Games({ lg }: { lg: League }) {
 type SortK = 'l5' | 'l10' | 'l20' | 'szn' | 'avg';
 function Props({ lg, has, toggle, openPlayer }: { lg: League; has: (id: string) => boolean; toggle: (p: MyPick) => void; openPlayer: Open }) {
     const { games, err, res } = useResearch(lg);
-    const [s, setS] = useState<Stat>('pts');
-    const [sort, setSort] = useState<SortK>('l10');
+    const [s, setSRaw] = useState<Stat>(() => { try { return (sessionStorage.getItem('pl_props_stat') as Stat) || 'pts'; } catch { return 'pts'; } });
+    const [sort, setSortRaw] = useState<SortK>(() => { try { return (sessionStorage.getItem('pl_props_sort') as SortK) || 'l10'; } catch { return 'l10'; } });
+    const setS = (v: Stat) => { setSRaw(v); try { sessionStorage.setItem('pl_props_stat', v); } catch { /* storage blocked */ } };
+    const setSort = (v: SortK) => { setSortRaw(v); try { sessionStorage.setItem('pl_props_sort', v); } catch { /* storage blocked */ } };
     const [openId, setOpenId] = useState('');
     const rows = useMemo(() => (res?.players ?? []).map((p) => {
         const line = avgLine(p, s); const last = p.games.slice(-10);
@@ -298,7 +318,7 @@ function Props({ lg, has, toggle, openPlayer }: { lg: League; has: (id: string) 
             </div>
             <div className="pro-table-wrap">
                 <table className="pro-table">
-                    <thead><tr><th>Player · line (season avg)</th><Th k="avg">Avg L10</Th><Th k="l5">L5</Th><Th k="l10">L10</Th><Th k="l20">L20</Th><Th k="szn">SZN</Th><th>Streak</th><th><span className="sr-only">Add</span></th></tr></thead>
+                    <thead><tr><th>Player · reference line <small className="pro-muted">(season average, not a sportsbook line)</small></th><Th k="avg">Avg L10</Th><Th k="l5">L5</Th><Th k="l10">L10</Th><Th k="l20">L20</Th><Th k="szn">SZN</Th><th>Streak</th><th><span className="sr-only">Add</span></th></tr></thead>
                     <tbody>
                         {rows.map((r) => {
                             const id = `${r.p.id}-${s}-${r.line}`; const g = res.game[r.p.id];

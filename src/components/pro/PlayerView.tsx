@@ -3,6 +3,7 @@ import type { League, Game } from './data';
 import { loadAthlete, statsFor, values, halfLine, median, type Athlete, type StatDef } from './research';
 import { ReceivingChart } from './ReceivingChart';
 import { hitRate } from './engine/identity';
+import { applySplit, restDays, describeSplit, minutesOf, NO_FILTER, SMALL_SAMPLE, type SplitFilter } from './engine/splits';
 
 const time = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' });
@@ -28,25 +29,34 @@ export function Jersey({ n, color = '#3a3f4d' }: { n?: string; color?: string })
     );
 }
 
-type Split = 'l5' | 'l10' | 'l20' | 'h2h' | 'this' | 'last';
-const SPLITS: { id: Split; label: string }[] = [{ id: 'l5', label: 'L5' }, { id: 'l10', label: 'L10' }, { id: 'l20', label: 'L20' }, { id: 'h2h', label: 'H2H' }, { id: 'this', label: 'This season' }, { id: 'last', label: 'Last season' }];
+type Split = 'l5' | 'l10' | 'l20' | 'h2h' | 'this' | 'last' | 'custom';
+const SPLITS: { id: Split; label: string }[] = [{ id: 'l5', label: 'L5' }, { id: 'l10', label: 'L10' }, { id: 'l20', label: 'L20' }, { id: 'h2h', label: 'H2H' }, { id: 'this', label: 'This season' }, { id: 'last', label: 'Last season' }, { id: 'custom', label: 'Custom dates' }];
 
-export function PlayerView({ lg, id, game, startStat, startLine, onBack }: { lg: League; id: string; game?: Game; startStat?: string; startLine?: number; onBack: () => void }) {
+export function PlayerView({ lg, id, game, startStat, startLine, onBack, onCompare }: { lg: League; id: string; game?: Game; startStat?: string; startLine?: number; onBack: () => void; onCompare?: (name: string) => void }) {
     const [a, setA] = useState<Athlete | null>(null);
     const [err, setErr] = useState('');
     const [statId, setStatId] = useState(startStat ?? '');
     const [split, setSplit] = useState<Split>('l10');
     const [line, setLine] = useState<number | null>(startLine ?? null);
     const [side, setSide] = useState<'over' | 'under'>('over');
+    const [flt, setFlt] = useState<SplitFilter>(NO_FILTER);
+    const setF = (p: Partial<SplitFilter>) => setFlt((cur) => ({ ...cur, ...p }));
     useEffect(() => { let live = true; setA(null); setErr(''); loadAthlete(lg, id).then((x) => live && setA(x)).catch((e) => live && setErr(e.message)); return () => { live = false; }; }, [lg, id]);
     const stats = useMemo(() => (a ? statsFor(lg, a) : []), [a, lg]);
     const d: StatDef | undefined = stats.find((s) => s.id === statId) ?? stats[0];
     const mine = game ? (game.home.abbr === a?.team ? game.home : game.away) : undefined;
     const opp = game ? (game.home.abbr === a?.team ? game.away : game.home) : undefined;
-    const all = useMemo(() => (a && d ? values(a, d) : []), [a, d]);
+    const logAll = useMemo(() => (a && d ? values(a, d) : []), [a, d]);
+    const rest = useMemo(() => restDays(logAll.map((x) => x.g)), [logAll]);
+    // Filters (home/away, minutes, rest, opponent, dates) apply to every split.
+    const all = useMemo(() => { const keep = new Set(applySplit(logAll.map((x) => x.g), flt, rest)); return logAll.filter((x) => keep.has(x.g)); }, [logAll, flt, rest]);
+    const hasMinutes = logAll.some((x) => minutesOf(x.g.s) != null);
+    const opps = useMemo(() => [...new Set(logAll.map((x) => x.g.opp).filter(Boolean))].sort(), [logAll]);
+    const active = describeSplit(flt);
     const thisSzn = all.filter((x) => x.g.season === 'this');
-    const ln = line ?? halfLine(thisSzn.map((x) => x.v));
-    const pick = (s: Split) => s === 'l5' ? thisSzn.slice(-5) : s === 'l10' ? all.slice(-10) : s === 'l20' ? all.slice(-20) : s === 'h2h' ? all.filter((x) => opp && x.g.opp === opp.abbr) : s === 'this' ? thisSzn : all.filter((x) => x.g.season === 'last');
+    // The reference line is the season average before any filter, so filtering never moves the line.
+    const ln = line ?? halfLine(logAll.filter((x) => x.g.season === 'this').map((x) => x.v));
+    const pick = (s: Split) => s === 'l5' ? thisSzn.slice(-5) : s === 'l10' ? all.slice(-10) : s === 'l20' ? all.slice(-20) : s === 'h2h' ? all.filter((x) => opp && x.g.opp === opp.abbr) : s === 'this' ? thisSzn : s === 'last' ? all.filter((x) => x.g.season === 'last') : all;
     // Pushes (landing exactly on the line) are counted separately and left out of the rate.
     const rate = (xs: { v: number }[]) => { const h = hitRate(xs.map((x) => x.v), ln, side); return h.pct == null ? null : { pct: Math.round(h.pct * 100), hits: h.hits, n: h.n, pushes: h.pushes }; };
     const shown = pick(split);
@@ -61,7 +71,7 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack }: { lg:
 
     return (
         <div className="pro-pv">
-            <button className="pro-back" onClick={onBack}>← Back</button>
+            <div className="pro-pv__top"><button className="pro-back" onClick={onBack}>← Back</button>{onCompare && <button className="pro-btn ghost" onClick={() => onCompare(a.name)}>Compare prices in the scanner</button>}</div>
             <header className="pro-pv__head">
                 <Avatar src={a.headshot} jersey={a.jersey} color={a.teamColor} logo={a.teamLogo} size={64} />
                 <div>
@@ -90,7 +100,21 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack }: { lg:
                         </button>
                     ); })}
                 </div>
-                <p className="pro-pv__sum"><b>{avg.toFixed(1)}</b> average · <b>{median(vs).toFixed(1)}</b> median · line <b>{ln}</b>{r10 ? <> · {side} in <b>{r10.hits} of his last {r10.n}</b>{r10.pushes ? ` (${r10.pushes} push)` : ''}</> : null} · hit rates are past results at this line, not a prediction</p>
+                <div className="pro-pv__filters" role="group" aria-label="Filter games">
+                    <label className="sc-sel">Where <select value={flt.where} onChange={(e) => setF({ where: e.target.value as SplitFilter['where'] })}><option value="all">All games</option><option value="home">Home</option><option value="away">Road</option></select></label>
+                    {hasMinutes && <label className="sc-sel">Minutes <select value={flt.minMinutes} onChange={(e) => setF({ minMinutes: Number(e.target.value) })}><option value={0}>Any</option><option value={10}>10+</option><option value={20}>20+</option><option value={25}>25+</option><option value={30}>30+</option><option value={35}>35+</option></select></label>}
+                    <label className="sc-sel">Rest <select value={flt.rest} onChange={(e) => setF({ rest: e.target.value as SplitFilter['rest'] })}><option value="all">Any</option><option value="b2b">Back-to-back</option><option value="1">1 day</option><option value="2+">2+ days</option></select></label>
+                    <label className="sc-sel">Opponent <select value={flt.opp} onChange={(e) => setF({ opp: e.target.value })}><option value="">All</option>{opps.map((o) => <option key={o} value={o}>{o}</option>)}</select></label>
+                    {split === 'custom' && <><label className="sc-sel">From <input type="date" value={flt.from} onChange={(e) => setF({ from: e.target.value })} /></label><label className="sc-sel">To <input type="date" value={flt.to} onChange={(e) => setF({ to: e.target.value })} /></label></>}
+                    {active.length > 0 && <button className="pro-btn ghost" onClick={() => setFlt(NO_FILTER)}>Clear filters</button>}
+                </div>
+                <p className="pro-pv__meta">
+                    <span><b>Line source:</b> {line === null ? 'season average (a reference number, not a sportsbook line)' : startLine != null && line === startLine ? 'season average (a reference number, not a sportsbook line)' : 'your own number'}.</span>
+                    <span>Every game below is checked against today's line; the lines offered for those past games are not shown.</span>
+                    <span><b>{shown.length}</b> game{shown.length === 1 ? '' : 's'} shown{active.length ? ` · filters: ${active.join(', ')}` : ''}. Games he did not play are not in the feed's game log, so they are not counted.</span>
+                    {shown.length > 0 && shown.length < SMALL_SAMPLE && <span className="sc-warn">Small sample: only {shown.length} game{shown.length === 1 ? '' : 's'}. Treat this rate with care.</span>}
+                </p>
+                <p className="pro-pv__sum"><b>{avg.toFixed(1)}</b> average · <b>{median(vs).toFixed(1)}</b> median · line <b>{ln}</b>{(() => { const h = hitRate(vs, ln, side); return <> · <b>{h.hits}</b> {side} · <b>{h.misses}</b> {side === 'over' ? 'under' : 'over'} · <b>{h.pushes}</b> push</>; })()}{r10 ? <> · {side} in <b>{r10.hits} of his last {r10.n}</b>{r10.pushes ? ` (${r10.pushes} push)` : ''}</> : null} · hit rates are past results at this line, not a prediction</p>
                 {!shown.length ? <div className="pro-empty">No games in this split{split === 'h2h' && opp ? ` against ${opp.abbr}` : ''}.</div> : (
                     <div className="pro-pvchart" role="img" aria-label={`${a.name} ${d.long.toLowerCase()}, ${shown.length} games, line ${ln}`}>
                         <div className="pro-pvchart__plot" style={{ ['--n' as string]: shown.length }}>

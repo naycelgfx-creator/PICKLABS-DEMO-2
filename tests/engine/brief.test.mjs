@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const out = join(tmpdir(), `pl-brief-${process.pid}.mjs`);
-await build({ stdin: { contents: "export * from './src/components/pro/engine/math.ts'; export * from './src/components/pro/engine/scan.ts'; export * from './src/components/pro/engine/presets.ts'; export * from './src/components/pro/engine/csv.ts'; export * from './src/components/pro/engine/identity.ts';", resolveDir: process.cwd(), loader: 'ts' }, outfile: out, bundle: true, format: 'esm', platform: 'node', logLevel: 'error' });
+await build({ stdin: { contents: "export * from './src/components/pro/engine/math.ts'; export * from './src/components/pro/engine/scan.ts'; export * from './src/components/pro/engine/presets.ts'; export * from './src/components/pro/engine/csv.ts'; export * from './src/components/pro/engine/identity.ts'; export * from './src/components/pro/engine/splits.ts';", resolveDir: process.cwd(), loader: 'ts' }, outfile: out, bundle: true, format: 'esm', platform: 'node', logLevel: 'error' });
 const E = await import(pathToFileURL(out).href);
 const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `expected ${b}, got ${a}`);
 const NOW = Date.parse('2026-12-20T20:00:00Z'); const ago = (m) => new Date(NOW - m * 60000).toISOString();
@@ -127,4 +127,23 @@ test('imported snapshot prices run through the same engine', () => {
     const east = ev.find((x) => x.side === 'East' && x.bookKey === 'booka');
     assert.ok(east, 'East at Book A is +EV against the Pinnacle reference');
     const pin = E.devig([1.8, 2.1], 'average').probs[0]; near(east.fairProb, pin, 1e-12); near(east.ev, (pin * 2.2 - 1) * 100, 1e-9);
+});
+
+/* ---------- Player splits ---------- */
+const g = (date, atVs, opp, min) => ({ date: `${date}T00:00Z`, atVs, opp, s: { minutes: min, points: 20 } });
+const log = [g('2026-12-01', 'vs', 'BOS', 34), g('2026-12-02', '@', 'NYK', 12), g('2026-12-05', '@', 'BOS', 30), g('2026-12-07', 'vs', 'MIA', 28)];
+test('splits: home/away, minutes, rest, opponent and dates', () => {
+    assert.equal(E.applySplit(log, { ...E.NO_FILTER, where: 'home' }).length, 2);
+    assert.equal(E.applySplit(log, { ...E.NO_FILTER, where: 'away' }).length, 2);
+    assert.equal(E.applySplit(log, { ...E.NO_FILTER, minMinutes: 25 }).length, 3);
+    assert.deepEqual(E.applySplit(log, { ...E.NO_FILTER, rest: 'b2b' }).map((x) => x.opp), ['NYK']);
+    assert.deepEqual(E.applySplit(log, { ...E.NO_FILTER, rest: '1' }).map((x) => x.opp), ['MIA']);
+    assert.deepEqual(E.applySplit(log, { ...E.NO_FILTER, rest: '2+' }).map((x) => x.opp), ['BOS']);
+    assert.equal(E.applySplit(log, { ...E.NO_FILTER, opp: 'BOS' }).length, 2);
+    assert.equal(E.applySplit(log, { ...E.NO_FILTER, from: '2026-12-02', to: '2026-12-05' }).length, 2);
+    assert.deepEqual(E.describeSplit({ ...E.NO_FILTER, where: 'home', minMinutes: 20 }), ['Home games', '20+ minutes']);
+});
+test('splits: a minutes filter never keeps games without minutes recorded', () => {
+    assert.equal(E.applySplit([{ date: '2026-12-01T00:00Z', atVs: 'vs', opp: 'X', s: { points: 9 } }], { ...E.NO_FILTER, minMinutes: 1 }).length, 0);
+    assert.equal(E.minutesOf({ points: 3 }), null);
 });

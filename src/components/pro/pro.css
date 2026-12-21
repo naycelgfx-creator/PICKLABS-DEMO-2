@@ -480,3 +480,12 @@
 .imp__res { display: grid; gap: 8px; }
 .imp__res p { margin: 0; }
 .sc-detail .pro-sheet__x { min-width: 44px; min-height: 44px; }
+
+/* Player view: filters and line source */
+.pro-pv__top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.pro-pv__top .pro-btn, .pro-back { min-height: 44px; }
+.pro-pv__filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.pro-pv__filters input[type=date] { background: transparent; color: inherit; border: 0; font: inherit; color-scheme: dark; }
+.pro-pv__meta { display: grid; gap: 4px; margin: 8px 0; font-size: 13px; line-height: 1.45; color: #a7adb8; }
+.pro-pv__meta b { color: #e5e7eb; }
+.pro-pv__meta .sc-warn { display: block; }
