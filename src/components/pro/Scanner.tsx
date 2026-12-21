@@ -8,6 +8,7 @@ import { scoped } from '../../lib/profile';
 import { DeviceSaves, SAVES_CHANGED } from './DeviceSaves';
 import { ImportPrices, type Snapshot as PriceSnapshot } from './ImportPrices';
 import { toCsv } from './engine/csv';
+import { Learn, useMode } from './Learn';
 import { filterEv, SHARP_GAMELINES, SHARP_BOOKS, type EvFilter } from './engine/presets';
 import { loadResults, hasResults, frequency, type Results } from './engine/results';
 import { usePropStats } from './usePropStats';
@@ -34,8 +35,10 @@ function useSaved<T>(k: string, d: T): [T, (v: T) => void] {
     return [v, (x: T) => { try { localStorage.setItem(scoped('pl_scan_' + k), JSON.stringify(x)); } catch { /* blocked */ } setV(x); }];
 }
 
+const SIMPLE_TABS = new Set<ScanTab>(['ev', 'compare', 'saved', 'calc']);
 export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab: (t: ScanTab) => void; Empty: (p: { children: React.ReactNode }) => React.ReactElement; Loading: (p: { text: string }) => React.ReactElement }) {
     const [key, setK] = useState(getKey);
+    const mode = useMode();
     const [draft, setDraft] = useState('');
     const [sports, setSports] = useState<Sport[] | null>(null);
     const [sportList, setSportList] = useSaved<string[]>('sports', ['basketball_nba']);
@@ -136,12 +139,13 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [at]);
 
+    const visibleTabs = mode === 'pro' ? SCAN_TABS : SCAN_TABS.filter((t) => SIMPLE_TABS.has(t.id) || t.id === tab);
     const tabs = (<nav className="sc-tabs" role="tablist" aria-label="Scanner">
-                {SCAN_TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}{t.id === 'saved' && saved.length ? <b>{saved.length}</b> : null}</button>)}
+                {visibleTabs.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}{t.id === 'saved' && saved.length ? <b>{saved.length}</b> : null}</button>)}
             </nav>);
     const localTool = tab === 'calc' || tab === 'saved' || tab === 'history';
     if (!key && !snap) return (
-        <div className="sc">
+        <div className={`sc${mode === 'simple' ? ' sc--simple' : ''}`}>
         {tabs}
         {tab === 'calc' ? <CalcTab /> :
          tab === 'saved' ? <SavedTab saved={saved} setSaved={setSaved} f={fmtOdds} density={density} /> :
@@ -164,7 +168,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
     const cost = gameCost(regions) * sportList.length + (withProps ? sportList.reduce((t, sp) => t + propCost(sp, maxGames, regions), 0) : 0);
     const freshness = at ? `Updated ${ago(at)} ago` : '';
     return (
-        <div className="sc">
+        <div className={`sc${mode === 'simple' ? ' sc--simple' : ''}`}>
             {usingImport && snap ? (
                 <div className="sc-snap" role="status">
                     <p><b>Imported snapshot, not live.</b> {snap.rows} prices from {snap.name}, seen {new Date(snap.observedFrom).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{snap.observedTo !== snap.observedFrom ? ` to ${new Date(snap.observedTo).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}. Prices can have changed since. Alerts are off for imported prices.</p>
@@ -335,6 +339,8 @@ function EvTab({ asOf, snapshot, books, setSportList, rows, events, settings, f,
         { id: 'avg10', label: 'Avg L10', num: true, hide: true, sort: (r) => stats[r.id]?.avg10 ?? -1, render: (r) => (stats[r.id]?.avg10 != null ? stats[r.id]!.avg10!.toFixed(1) : '—') },
         { id: 'fresh', label: 'Updated', sort: (r) => -r.ageMin, render: (r) => <span className={`sc-q ${r.quality}`} title={`Data quality: ${r.quality}`}>{ago(r.updated)}</span> },
     ];
+    const simpleHide = new Set(['kellyp', 'var', 'stake', 'prob']);
+    const colsShown = useMode() === 'simple' ? cols.filter((c) => !simpleHide.has(c.id)) : cols;
     const active = [q, market !== 'all', minEv !== 1, oddsLo !== -1000 || oddsHi !== 1000, when !== 'all', maxAge, qual !== 'all', favs, maxVig, maxVar, fairLo !== -10000 || fairHi !== 10000, betType !== 'all'].filter(Boolean).length;
     const phone = usePhone();
     return (
@@ -343,16 +349,16 @@ function EvTab({ asOf, snapshot, books, setSportList, rows, events, settings, f,
                 <label className="pro-find"><span className="sr-only">Search player, team or book</span><input placeholder="Search player, team or book" value={q} onChange={(e) => setQ(e.target.value)} /></label>
                 <label>Market <select value={market} onChange={(e) => setMarket(e.target.value)}><option value="all">All</option>{markets.map((m) => <option key={m} value={m}>{MARKET_LABEL[m] ?? m}</option>)}</select></label>
                 <label>Min EV <select value={minEv} onChange={(e) => setMinEv(Number(e.target.value))}>{[0, 0.5, 1, 2, 3, 5, 8].map((v) => <option key={v} value={v}>{v}%</option>)}</select></label>
-                <label>Odds <input className="sc-num" type="number" step={10} value={oddsLo} onChange={(e) => setOddsLo(Number(e.target.value))} aria-label="Lowest American odds" /> to <input className="sc-num" type="number" step={10} value={oddsHi} onChange={(e) => setOddsHi(Number(e.target.value))} aria-label="Highest American odds" /></label>
+                <label className="sc-adv">Odds <input className="sc-num" type="number" step={10} value={oddsLo} onChange={(e) => setOddsLo(Number(e.target.value))} aria-label="Lowest American odds" /> to <input className="sc-num" type="number" step={10} value={oddsHi} onChange={(e) => setOddsHi(Number(e.target.value))} aria-label="Highest American odds" /></label>
                 <label>When <select value={when} onChange={(e) => setWhen(e.target.value)}><option value="all">All</option><option value="pre">Pregame</option><option value="soon">Next 3 hours</option><option value="next24">Next 24 hours</option><option value="live">Live</option></select></label>
-                <label>Max age <select value={maxAge} onChange={(e) => setMaxAge(Number(e.target.value))}><option value={0}>Any</option><option value={2}>2 min</option><option value={5}>5 min</option><option value={15}>15 min</option></select></label>
-                <label>Data <select value={qual} onChange={(e) => setQual(e.target.value)}><option value="all">All</option><option value="fair">Fair or good</option><option value="good">Good only</option></select></label>
-                <label>Kelly <select value={kx} onChange={(e) => setKx(Number(e.target.value))}><option value={1}>Full</option><option value={0.5}>Half</option><option value={0.25}>Quarter</option><option value={0.1}>Tenth</option></select></label>
-                <label className="pro-bank">Bankroll <span>$</span><input inputMode="decimal" value={bank} onChange={(e) => setBank(Number(e.target.value.replace(/[^0-9.]/g, '')) || 0)} /></label>
+                <label className="sc-adv">Max age <select value={maxAge} onChange={(e) => setMaxAge(Number(e.target.value))}><option value={0}>Any</option><option value={2}>2 min</option><option value={5}>5 min</option><option value={15}>15 min</option></select></label>
+                <label className="sc-adv">Data <select value={qual} onChange={(e) => setQual(e.target.value)}><option value="all">All</option><option value="fair">Fair or good</option><option value="good">Good only</option></select></label>
+                <label className="sc-adv">Kelly <select value={kx} onChange={(e) => setKx(Number(e.target.value))}><option value={1}>Full</option><option value={0.5}>Half</option><option value={0.25}>Quarter</option><option value={0.1}>Tenth</option></select></label>
+                <label className="pro-bank sc-adv">Bankroll <span>$</span><input inputMode="decimal" value={bank} onChange={(e) => setBank(Number(e.target.value.replace(/[^0-9.]/g, '')) || 0)} /></label>
                 <label>Bet type <select value={betType} onChange={(e) => setBetType(e.target.value)}><option value="all">All</option><option value="games">Game lines</option><option value="props">Player props</option></select></label>
-                <label>Max cut <select value={maxVig} onChange={(e) => setMaxVig(Number(e.target.value))}><option value={0}>Any</option>{[3, 5, 8, 10].map((v) => <option key={v} value={v}>{v}%</option>)}</select></label>
-                <label>Max variation <select value={maxVar} onChange={(e) => setMaxVar(Number(e.target.value))}><option value={0}>Any</option>{[1, 2, 3, 5].map((v) => <option key={v} value={v}>{v} pts</option>)}</select></label>
-                <label>Fair odds <input className="sc-num" type="number" step={10} value={fairLo} onChange={(e) => setFairLo(Number(e.target.value))} aria-label="Lowest fair American odds" /> to <input className="sc-num" type="number" step={10} value={fairHi} onChange={(e) => setFairHi(Number(e.target.value))} aria-label="Highest fair American odds" /></label>
+                <label className="sc-adv">Max cut <select value={maxVig} onChange={(e) => setMaxVig(Number(e.target.value))}><option value={0}>Any</option>{[3, 5, 8, 10].map((v) => <option key={v} value={v}>{v}%</option>)}</select></label>
+                <label className="sc-adv">Max variation <select value={maxVar} onChange={(e) => setMaxVar(Number(e.target.value))}><option value={0}>Any</option>{[1, 2, 3, 5].map((v) => <option key={v} value={v}>{v} pts</option>)}</select></label>
+                <label className="sc-adv">Fair odds <input className="sc-num" type="number" step={10} value={fairLo} onChange={(e) => setFairLo(Number(e.target.value))} aria-label="Lowest fair American odds" /> to <input className="sc-num" type="number" step={10} value={fairHi} onChange={(e) => setFairHi(Number(e.target.value))} aria-label="Highest fair American odds" /></label>
                 <label><input type="checkbox" checked={favs} onChange={(e) => setFavs(e.target.checked)} /> Saved only</label>
             </Filters>
             <div className="sc-presets">
@@ -371,7 +377,8 @@ function EvTab({ asOf, snapshot, books, setSportList, rows, events, settings, f,
                     {!presetBooks.some((b) => b.here) && <> — no fair price can be made. {books.some((b) => b.key === 'pinnacle') ? <button className="pro-btn ghost" onClick={() => setCfg({ weights: { ...cfg.weights, pinnacle: 50 } })}>Add Pinnacle as a reference book</button> : 'Turn on the EU region in Settings to load Pinnacle.'}</>}</p>
             )}
             <div className={`sc-split${sel ? ' has-detail' : ''}`}>
-                {phone ? <EvCards rows={shown} stats={stats} f={f} onOpen={setSel} savedIds={savedIds} toggleSave={toggleSave} kx={kx} bank={bank} /> : <DataTable id="ev" rows={shown} cols={cols} rowKey={(r) => r.id} onRow={setSel} density={density} initialSort={['ev', 'desc']} selected={sel?.id}
+                <p className="sc-learnrow">What these mean: <Learn k="ev" label="EV" /> <Learn k="novig" label="Fair odds" /> <Learn k="implied" label="Implied probability" /> <Learn k="variance" label="Variation" /> <Learn k="kelly" label="Kelly" /> <Learn k="hitrate" label="L5 / L10" /></p>
+                {phone ? <EvCards rows={shown} stats={stats} f={f} onOpen={setSel} savedIds={savedIds} toggleSave={toggleSave} kx={kx} bank={bank} /> : <DataTable id="ev" rows={shown} cols={colsShown} rowKey={(r) => r.id} onRow={setSel} density={density} initialSort={['ev', 'desc']} selected={sel?.id}
                     empty={rows.length ? 'Nothing matches these filters. Try a lower minimum EV.' : cfg.fair === 'consensus' && !Object.values(cfg.weights).some((w) => w > 0) ? 'Pick at least one book for the fair price in Settings.' : 'No +EV prices right now with these settings.'} />}
                 {sel && <EvDetail asOf={asOf} r={sel} events={events} settings={settings} f={f} hist={hist} onClose={() => setSel(null)} cfg={cfg} setCfg={setCfg} title={title} kx={kx} bank={bank} />}
             </div>

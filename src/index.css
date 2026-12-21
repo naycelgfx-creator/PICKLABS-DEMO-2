@@ -392,23 +392,23 @@
 /* ── PickLabs design tokens: one place for color, spacing, radius, type and motion ── */
 :root {
   /* color (RGB triplets so Tailwind and CSS can add opacity) */
-  --pl-bg: 7 8 10;            /* page            #07080A */
-  --pl-bg-2: 12 14 18;        /* secondary       #0C0E12 */
-  --pl-surface: 17 19 24;     /* cards           #111318 */
-  --pl-elevated: 24 27 34;    /* menus, modals   #181B22 */
+  --pl-bg: 9 13 18;           /* page            #090D12 */
+  --pl-bg-2: 13 18 25;        /* secondary       #0D1219 */
+  --pl-surface: 19 26 35;     /* cards           #131A23 */
+  --pl-elevated: 25 33 45;    /* menus, modals   #19212D */
   --pl-nav: 10 11 14;         /* navigation      #0A0B0E */
-  --pl-border: 38 42 52;      /* borders         #262A34 */
-  --pl-text: 238 242 239;     /* primary text    #EEF2EF */
-  --pl-text-2: 181 188 196;   /* secondary text  #B5BCC4 */
+  --pl-border: 36 45 57;      /* borders         #242D39 */
+  --pl-text: 244 247 250;     /* primary text    #F4F7FA */
+  --pl-text-2: 148 163 184;   /* secondary text  #94A3B8 */
   --pl-muted: 139 147 158;    /* muted text      #8B939E */
-  --pl-brand: 163 254 0;      /* PickLabs lime   #b6ff3b */
-  --pl-violet: 139 92 246;    /* PickLabs violet #9567ff */
-  --pl-pos: 163 254 0;        /* positive stats */
-  --pl-neg: 255 77 94;        /* negative stats  #FF4D5E */
-  --pl-warn: 245 197 24;      /* warnings        #F5C518 */
+  --pl-brand: 182 255 59;     /* PickLabs green  #B6FF3B */
+  --pl-violet: 149 103 255;   /* PickLabs purple #9567FF */
+  --pl-pos: 182 255 59;       /* positive stats */
+  --pl-neg: 240 82 100;       /* negative stats  #F05264 */
+  --pl-warn: 250 204 21;      /* warnings        #FACC15 */
   --pl-live: 255 77 94;       /* live events */
   --pl-disabled: 74 80 92;    /* disabled controls */
-  --pl-selected: 163 254 0;
+  --pl-selected: 182 255 59;
   --pl-hover: 255 255 255;    /* used at 4-6% opacity */
   --pl-focus: 255 255 255;
   /* spacing scale */
@@ -445,7 +445,7 @@ select { padding: 0.5rem 1.25rem; }
 
 /* ═════════════════════════════ PickLabs design system ═════════════════════════════
    One palette, one type family, square corners, flat surfaces, accent only for actions and wins. */
-html, body { background: rgb(var(--bg-dark)); color: rgb(var(--text-main)); font-family: var(--pl-font); font-size: 16px; -webkit-font-smoothing: antialiased; }
+html, body { background: rgb(var(--bg-dark)); color: rgb(var(--text-main)); font-family: var(--ui-font); font-size: 16px; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4 { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-weight: 600; letter-spacing: 0; line-height: 1.1; }
 .tabular, table, td { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }

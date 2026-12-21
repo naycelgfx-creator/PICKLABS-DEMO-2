@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 const RecordCharts = lazy(() => import('./RecordCharts'));
 import './track-record.css';
+import { scoreProbabilities, calibration } from '../pro/engine/predict';
 
 /*
  * PickLabs track record: every Daily Top Pick the app locked before its game and graded from the final score.
@@ -69,6 +70,24 @@ export function TrackRecord() {
                     <RecordCharts open={open} setOpen={setOpen} totals={all}
                         days={days.map((d) => ({ day: d.day, ...tally([...d.teams, ...d.players].filter((p) => kind === 'all' || (kind === 'team') === ('pick' in p))) }))} />
                 </Suspense>
+                {kind !== 'player' && (() => {
+                    // Team picks carry the model's win probability, recorded when the card was locked (before the game).
+                    const xs = inRange.filter((p) => p.kind === 'team' && (p.result === 'win' || p.result === 'loss') && typeof (p as TeamPick).prob === 'number').map((p) => ({ p: (p as TeamPick).prob as number, y: (p.result === 'win' ? 1 : 0) as 0 | 1 }));
+                    const m = scoreProbabilities(xs), c = scoreProbabilities(xs.map((x) => ({ ...x, p: 0.5 })));
+                    return (
+                        <section className="tr-cal" aria-label="How accurate were the probabilities">
+                            <h2>Were the probabilities right?</h2>
+                            {xs.length < 30 ? <p className="tr-muted">Not enough graded team picks yet to judge the model's probabilities ({xs.length} so far; 30 needed). Check back as more games finish.</p> : (<>
+                                <p className="tr-muted">Each team pick's win probability was saved when the card locked, before the game. Brier score: 0 is perfect, always saying 50% scores 0.25. Lower is better.</p>
+                                <div className="tr-cal__kpis"><div><small>Model Brier</small><b>{m.brier!.toFixed(3)}</b></div><div><small>Coin flip Brier</small><b>{c.brier!.toFixed(3)}</b></div><div><small>Log loss</small><b>{m.logLoss!.toFixed(3)}</b></div><div><small>Picks checked</small><b>{m.n}</b></div></div>
+                                <table className="tr-cal__table"><caption className="sr-only">Predicted versus actual win rate by probability range</caption>
+                                    <thead><tr><th scope="col">Model said</th><th scope="col" className="num">Picks</th><th scope="col" className="num">Average said</th><th scope="col" className="num">Actually won</th></tr></thead>
+                                    <tbody>{calibration(xs).filter((b) => b.n).map((b) => <tr key={b.lo}><th scope="row">{Math.round(b.lo * 100)}–{Math.round(b.hi * 100)}%</th><td className="num">{b.n}</td><td className="num">{Math.round(b.predicted! * 100)}%</td><td className="num">{Math.round(b.actual! * 100)}%{b.n < 10 ? ' (few picks)' : ''}</td></tr>)}</tbody>
+                                </table>
+                            </>)}
+                        </section>
+                    );
+                })()}
                 {kind !== 'player' && leagues.length > 1 && (
                     <section className="tr-leagues"><h2>Team picks by sport</h2><div>{leagues.map(({ l, t }) => <span key={l}><b>{LEAGUE[l] ?? l.toUpperCase()}</b> {rec(t)} · {pctTxt(t)}</span>)}</div></section>
                 )}

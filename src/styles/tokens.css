@@ -1,35 +1,36 @@
 /*
  * PickLabs design tokens: the one place for colors, type, radius and spacing.
- * Pages and components read these variables instead of their own hex values.
+ * Pages and components read these variables instead of their own hex values. index.css holds the same palette
+ * as RGB triplets (--pl-*) for Tailwind and older styles; keep the two in step.
  */
 :root {
-  --pl-bg: #090d12;          /* page */
-  --pl-bg-2: #0d1219;        /* sidebar, bars */
-  --pl-card: #131a23;
-  --pl-card-2: #19212d;      /* raised cards, menus */
-  --pl-border: #242d39;
-  --pl-green: #b6ff3b;       /* actions, wins, selected */
-  --pl-purple: #9567ff;      /* selection, secondary accent */
-  --pl-purple-strong: #7c3aed; /* purple behind white text (contrast 5.7:1) */
-  --pl-yellow: #facc15;      /* stale or needs attention */
-  --pl-pos: #22c55e;
-  --pl-neg: #f05264;
-  --pl-text: #f4f7fa;
-  --pl-text-2: #94a3b8;
+  --ui-bg: #090d12;          /* page */
+  --ui-bg-2: #0d1219;        /* sidebar, bars */
+  --ui-card: #131a23;
+  --ui-card-2: #19212d;      /* raised cards, menus */
+  --ui-border: #242d39;
+  --ui-green: #b6ff3b;       /* actions, wins, selected */
+  --ui-purple: #9567ff;      /* selection, secondary accent */
+  --ui-purple-strong: #7c3aed; /* purple behind white text (contrast 5.7:1) */
+  --ui-yellow: #facc15;      /* stale or needs attention */
+  --ui-pos: #22c55e;
+  --ui-neg: #f05264;
+  --ui-text: #f4f7fa;
+  --ui-text-2: #94a3b8;
 
-  --pl-font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --pl-font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --ui-font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ui-font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
 
-  --pl-r-card: 14px;
-  --pl-r-ctl: 10px;
-  --pl-h-ctl: 44px;
-  --pl-s1: 4px; --pl-s2: 8px; --pl-s3: 12px; --pl-s4: 16px; --pl-s5: 24px; --pl-s6: 32px;
-  --pl-shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.25);
+  --ui-r-card: 14px;
+  --ui-r-ctl: 10px;
+  --ui-h-ctl: 44px;
+  --ui-s1: 4px; --ui-s2: 8px; --ui-s3: 12px; --ui-s4: 16px; --ui-s5: 24px; --ui-s6: 32px;
+  --ui-shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.25);
 }
 html[data-theme="light"] {
-  --pl-bg: #f6f8fb; --pl-bg-2: #ffffff; --pl-card: #ffffff; --pl-card-2: #f1f4f8; --pl-border: #dbe1ea;
-  --pl-green: #3f7d00; --pl-purple: #6d28d9; --pl-purple-strong: #6d28d9; --pl-yellow: #a16207;
-  --pl-pos: #15803d; --pl-neg: #be123c; --pl-text: #0f172a; --pl-text-2: #475569;
-  --pl-shadow: 0 1px 2px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.06);
+  --ui-bg: #f6f8fb; --ui-bg-2: #ffffff; --ui-card: #ffffff; --ui-card-2: #f1f4f8; --ui-border: #dbe1ea;
+  --ui-green: #3f7d00; --ui-purple: #6d28d9; --ui-purple-strong: #6d28d9; --ui-yellow: #a16207;
+  --ui-pos: #15803d; --ui-neg: #be123c; --ui-text: #0f172a; --ui-text-2: #475569;
+  --ui-shadow: 0 1px 2px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.06);
 }
 .tabular, table, td, .num { font-variant-numeric: tabular-nums; }

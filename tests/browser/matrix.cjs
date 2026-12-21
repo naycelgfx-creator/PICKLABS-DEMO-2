@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright');
 const axe = require('axe-core');
 const BASE = process.env.BASE_URL || 'http://localhost:4173'; const MODE = process.env.MODE || 'full';
 const ROUTES = ['/', '/pro', '/pro#scan/ev', '/pro#scan/calc', '/pro#scan/saved', '/pro#props', '/pro#games', '/record', '/pricing', '/login', '/signup'];
-const WIDTHS = [320, 390, 430, 768, 1024, 1440, 1920];
+const WIDTHS = [320, 360, 375, 390, 393, 414, 430, 768, 820, 1024, 1280, 1440, 1920, 2560];
 (async () => {
   const b = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
   const rows = [];

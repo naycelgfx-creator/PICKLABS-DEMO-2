@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const out = join(tmpdir(), `pl-brief-${process.pid}.mjs`);
-await build({ stdin: { contents: "export * from './src/components/pro/engine/math.ts'; export * from './src/components/pro/engine/scan.ts'; export * from './src/components/pro/engine/presets.ts'; export * from './src/components/pro/engine/csv.ts'; export * from './src/components/pro/engine/identity.ts'; export * from './src/components/pro/engine/splits.ts';", resolveDir: process.cwd(), loader: 'ts' }, outfile: out, bundle: true, format: 'esm', platform: 'node', logLevel: 'error' });
+await build({ stdin: { contents: "export * from './src/components/pro/engine/math.ts'; export * from './src/components/pro/engine/scan.ts'; export * from './src/components/pro/engine/presets.ts'; export * from './src/components/pro/engine/csv.ts'; export * from './src/components/pro/engine/identity.ts'; export * from './src/components/pro/engine/splits.ts'; export * from './src/components/pro/engine/predict.ts';", resolveDir: process.cwd(), loader: 'ts' }, outfile: out, bundle: true, format: 'esm', platform: 'node', logLevel: 'error' });
 const E = await import(pathToFileURL(out).href);
 const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `expected ${b}, got ${a}`);
 const NOW = Date.parse('2026-12-20T20:00:00Z'); const ago = (m) => new Date(NOW - m * 60000).toISOString();
@@ -146,4 +146,32 @@ test('splits: home/away, minutes, rest, opponent and dates', () => {
 test('splits: a minutes filter never keeps games without minutes recorded', () => {
     assert.equal(E.applySplit([{ date: '2026-12-01T00:00Z', atVs: 'vs', opp: 'X', s: { points: 9 } }], { ...E.NO_FILTER, minMinutes: 1 }).length, 0);
     assert.equal(E.minutesOf({ points: 3 }), null);
+});
+
+/* ---------- Prediction check ---------- */
+const day = (i) => new Date(Date.UTC(2026, 9, 1) + i * 86400e3).toISOString();
+test('Brier and log loss match hand-worked values', () => {
+    const r = E.scoreProbabilities([{ p: 0.8, y: 1 }, { p: 0.6, y: 0 }]);
+    near(r.brier, (0.04 + 0.36) / 2, 1e-12); near(r.logLoss, -(Math.log(0.8) + Math.log(0.4)) / 2, 1e-12);
+    near(E.scoreProbabilities([{ p: 0.5, y: 1 }, { p: 0.5, y: 0 }]).brier, 0.25, 1e-12);
+});
+test('walk-forward never uses the game being predicted', () => {
+    // A player who always scores 10, then 40 once at the end: the last check must still have predicted from the 10s.
+    const h = Array.from({ length: 31 }, (_, i) => ({ date: day(i), value: i === 30 ? 40 : 10 }));
+    const r = E.predictProp(h, 20.5);
+    assert.equal(r.tests, 21); assert.equal(r.verdict, 'no-better'); // every earlier forecast was a low over chance; the last game proves it wrong
+    // Independent check: with n earlier games all under, the over chance is 1 / (W + 2), W = sum of weights 2^(-k/8), k < min(n, 20).
+    const p = (n) => 1 / (Array.from({ length: Math.min(n, 20) }, (_, k) => 2 ** (-k / 8)).reduce((a, b) => a + b, 0) + 2);
+    let sum = 0; for (let n = 10; n < 30; n++) sum += p(n) ** 2; sum += (1 - p(30)) ** 2;
+    near(r.model.brier, sum / 21, 1e-12);
+});
+test('too few checks says insufficient evidence; pushes are skipped', () => {
+    const h = Array.from({ length: 25 }, (_, i) => ({ date: day(i), value: i % 2 ? 22 : 20 }));
+    const r = E.predictProp(h, 20);
+    assert.equal(r.verdict, 'insufficient'); assert.ok(r.tests < 20);
+    assert.equal(E.predictProp(h.slice(0, 4), 20), null);
+});
+test('calibration buckets count forecasts and outcomes', () => {
+    const c = E.calibration([{ p: 0.65, y: 1 }, { p: 0.62, y: 0 }, { p: 0.3, y: 0 }]);
+    const b = c.find((x) => x.lo === 0.6); assert.equal(b.n, 2); near(b.actual, 0.5, 1e-12); near(b.predicted, 0.635, 1e-12);
 });

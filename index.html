@@ -6,17 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PickLabs · Sports research on real data</title>
     <meta name="description" content="Prop hit rates from real game logs, sportsbook prices side by side, and expected value with the vig removed. Built on public sports data." />
-    <meta name="theme-color" content="#0F1318" />
+    <meta name="theme-color" content="#090D12" />
     <link rel="icon" type="image/svg+xml" href="/picklabs-logo.svg" />
     <!-- Always dark — lock dark class permanently -->
     <script>
         document.documentElement.classList.add('dark');
         localStorage.theme = 'dark';
     </script>
-    <!-- The two fonts seen first (body text and the big headline) load early so the page doesn't jump when they arrive. -->
-    <link rel="preload" href="/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- The two fonts seen first (Inter body text and the big Barlow headline) load early so the page doesn't jump when they arrive. -->
+    <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/barlow-condensed-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      @font-face { font-family: 'Inter Variable'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(/fonts/inter-latin-wght-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
       @font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/barlow-latin-400-normal.woff2) format('woff2'); }
       @font-face { font-family: 'Barlow Condensed'; font-style: italic; font-weight: 900; font-display: swap; src: url(/fonts/barlow-condensed-latin-900-italic.woff2) format('woff2'); }
     </style>

@@ -94,3 +94,7 @@ License: Mozilla Public License 2.0, https://github.com/dequelabs/axe-core/blob/
 TanStack Table/Virtual/Query, Zod, PapaParse, idb, ECharts, shadcn/ui and extra Radix packages were reviewed but not added.
 The scanner already has its own tested table, cache, CSV parser and input checks, so these packages would duplicate them.
 Chart and visual ideas from 21st.dev pages and the Celer template were looked at only; no code was copied.
+
+## Inter (font file `public/fonts/inter-latin-wght-normal.woff2`)
+Copyright 2016 The Inter Project Authors. SIL Open Font License 1.1, https://github.com/rsms/inter/blob/master/LICENSE.txt
+Latin subset taken from the @fontsource-variable/inter 5.3.2 package.

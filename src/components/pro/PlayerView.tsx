@@ -3,6 +3,8 @@ import type { League, Game } from './data';
 import { loadAthlete, statsFor, values, halfLine, median, type Athlete, type StatDef } from './research';
 import { ReceivingChart } from './ReceivingChart';
 import { hitRate } from './engine/identity';
+import { predictProp } from './engine/predict';
+import { Learn, useMode } from './Learn';
 import { applySplit, restDays, describeSplit, minutesOf, NO_FILTER, SMALL_SAMPLE, type SplitFilter } from './engine/splits';
 
 const time = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
@@ -53,6 +55,9 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack, onCompa
     const hasMinutes = logAll.some((x) => minutesOf(x.g.s) != null);
     const opps = useMemo(() => [...new Set(logAll.map((x) => x.g.opp).filter(Boolean))].sort(), [logAll]);
     const active = describeSplit(flt);
+    const mode = useMode();
+    const est = useMemo(() => predictProp(logAll.map((x) => ({ date: x.g.date, value: x.v })), line ?? halfLine(logAll.filter((x) => x.g.season === 'this').map((x) => x.v))), [logAll, line]);
+    const lastGame = logAll.length ? logAll[logAll.length - 1].g.date : null;
     const thisSzn = all.filter((x) => x.g.season === 'this');
     // The reference line is the season average before any filter, so filtering never moves the line.
     const ln = line ?? halfLine(logAll.filter((x) => x.g.season === 'this').map((x) => x.v));
@@ -102,8 +107,8 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack, onCompa
                 </div>
                 <div className="pro-pv__filters" role="group" aria-label="Filter games">
                     <label className="sc-sel">Where <select value={flt.where} onChange={(e) => setF({ where: e.target.value as SplitFilter['where'] })}><option value="all">All games</option><option value="home">Home</option><option value="away">Road</option></select></label>
-                    {hasMinutes && <label className="sc-sel">Minutes <select value={flt.minMinutes} onChange={(e) => setF({ minMinutes: Number(e.target.value) })}><option value={0}>Any</option><option value={10}>10+</option><option value={20}>20+</option><option value={25}>25+</option><option value={30}>30+</option><option value={35}>35+</option></select></label>}
-                    <label className="sc-sel">Rest <select value={flt.rest} onChange={(e) => setF({ rest: e.target.value as SplitFilter['rest'] })}><option value="all">Any</option><option value="b2b">Back-to-back</option><option value="1">1 day</option><option value="2+">2+ days</option></select></label>
+                    {mode === 'pro' && hasMinutes && <label className="sc-sel">Minutes <select value={flt.minMinutes} onChange={(e) => setF({ minMinutes: Number(e.target.value) })}><option value={0}>Any</option><option value={10}>10+</option><option value={20}>20+</option><option value={25}>25+</option><option value={30}>30+</option><option value={35}>35+</option></select></label>}
+                    {mode === 'pro' && <label className="sc-sel">Rest <select value={flt.rest} onChange={(e) => setF({ rest: e.target.value as SplitFilter['rest'] })}><option value="all">Any</option><option value="b2b">Back-to-back</option><option value="1">1 day</option><option value="2+">2+ days</option></select></label>}
                     <label className="sc-sel">Opponent <select value={flt.opp} onChange={(e) => setF({ opp: e.target.value })}><option value="">All</option>{opps.map((o) => <option key={o} value={o}>{o}</option>)}</select></label>
                     {split === 'custom' && <><label className="sc-sel">From <input type="date" value={flt.from} onChange={(e) => setF({ from: e.target.value })} /></label><label className="sc-sel">To <input type="date" value={flt.to} onChange={(e) => setF({ to: e.target.value })} /></label></>}
                     {active.length > 0 && <button className="pro-btn ghost" onClick={() => setFlt(NO_FILTER)}>Clear filters</button>}
@@ -128,6 +133,37 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack, onCompa
                         </div>
                     </div>
                 )}
+            </section>
+
+            <section className="pro-pv__panel pro-est" aria-label="Estimate">
+                <h3>Estimate for the next game</h3>
+                {!est ? <p className="pro-muted">Not enough games to estimate (needs at least 5).</p> : (<>
+                    <div className="pro-est__kpis">
+                        <div><small>Projected {d.long.toLowerCase()}</small><b>{est.projection.toFixed(1)}</b><em>{est.range ? `Usually between ${est.range[0].toFixed(1)} and ${est.range[1].toFixed(1)}` : 'Range needs 20+ earlier games'}</em></div>
+                        <div><small>Estimated chance {side === 'over' ? 'over' : 'under'} {ln}</small><b>{est.prob == null ? '—' : `${Math.round((side === 'over' ? est.prob : 1 - est.prob) * 100)}%`}</b><em>Estimate, not the hit rate above</em></div>
+                        <div><small>Based on</small><b>{est.games}</b><em>most recent games, newer ones count more</em></div>
+                    </div>
+                    <p className="pro-est__check">
+                        <Learn k="accuracy" label="How did this estimate do before?" />{' '}
+                        {est.verdict === 'insufficient'
+                            ? `Not enough evidence yet: only ${est.tests} earlier games could be checked (20 needed). Treat the chance as a rough guide.`
+                            : est.verdict === 'better'
+                                ? `Checked on ${est.tests} earlier games, using only the games before each one: it was closer than his plain hit rate and than a coin flip.`
+                                : `Checked on ${est.tests} earlier games, using only the games before each one: it was not clearly better than his plain hit rate. Lean on the hit rates above.`}
+                    </p>
+                    {mode === 'pro' && est.tests > 0 && (
+                        <table className="pro-rec pro-est__table"><caption className="sr-only">Past accuracy of the estimate</caption>
+                            <thead><tr><th scope="col">Method</th><th scope="col"><Learn k="brier" label="Brier" /></th><th scope="col">Log loss</th></tr></thead>
+                            <tbody>
+                                <tr><th scope="row">This estimate</th><td className="num">{est.model.brier!.toFixed(3)}</td><td className="num">{est.model.logLoss!.toFixed(3)}</td></tr>
+                                <tr><th scope="row">Plain hit rate of earlier games</th><td className="num">{est.seasonRate.brier!.toFixed(3)}</td><td className="num">{est.seasonRate.logLoss!.toFixed(3)}</td></tr>
+                                <tr><th scope="row">Coin flip (50%)</th><td className="num">{est.coinFlip.brier!.toFixed(3)}</td><td className="num">{est.coinFlip.logLoss!.toFixed(3)}</td></tr>
+                            </tbody>
+                        </table>
+                    )}
+                    {mode === 'pro' && est.mae != null && <p className="pro-muted">Average miss on {d.long.toLowerCase()}: {est.mae.toFixed(1)} for this estimate vs {est.maeLast5!.toFixed(1)} for his last-5 average ({est.maeTests} games). Lower is better.</p>}
+                    <p className="pro-muted">Not included: injuries, lineups, minutes limits and teammates' absences (the feed doesn't list them here). Check the team's injury report. Latest game in the log: {lastGame ? new Date(lastGame).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}. Past results don't guarantee anything.</p>
+                </>)}
             </section>
 
             <div className="pro-pv__grid">

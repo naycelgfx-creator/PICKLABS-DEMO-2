@@ -1,5 +1,4 @@
 // Fonts are served from this site (no request to Google), so nothing blocks the first paint.
-import '@fontsource-variable/inter/index.css';
 import './styles/tokens.css';
 import '@fontsource/barlow/latin-500.css';
 import '@fontsource/barlow/latin-600.css';

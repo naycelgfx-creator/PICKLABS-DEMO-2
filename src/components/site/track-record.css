@@ -1,4 +1,4 @@
-.tr { --lime: #b6ff3b; --vio: #9567ff; --red: #f05264; --line: var(--pl-border); --s1: var(--pl-card); --s2: var(--pl-card-2); --tx2: var(--pl-text-2);
+.tr { --lime: #b6ff3b; --vio: #9567ff; --red: #f05264; --line: var(--ui-border); --s1: var(--ui-card); --s2: var(--ui-card-2); --tx2: var(--ui-text-2);
   max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; display: grid; gap: 18px; color: #f3f5f8; font-family: 'Barlow', system-ui, sans-serif; box-sizing: border-box; }
 .tr *, .tr *::before, .tr *::after { box-sizing: border-box; }
 .tr h1 { margin: 0 0 6px; font: italic 900 40px/1 'Barlow Condensed', sans-serif; }
@@ -43,3 +43,12 @@
 .tr-charts { display: grid; gap: 14px; min-width: 0; }
 .tr-charts__two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 @media (max-width: 760px) { .tr-charts__two { grid-template-columns: minmax(0, 1fr); } }
+.tr-cal { display: grid; gap: 10px; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--s1); }
+.tr-cal h2 { margin: 0; }
+.tr-muted { margin: 0; color: var(--tx2); line-height: 1.5; }
+.tr-cal__kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tr-cal__kpis div { display: grid; gap: 2px; padding: 12px; border-radius: 12px; background: var(--s2); }
+.tr-cal__kpis small { color: var(--tx2); font-size: 12px; } .tr-cal__kpis b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.tr-cal__table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tr-cal__table th, .tr-cal__table td { padding: 8px; border-top: 1px solid var(--line); text-align: left; } .tr-cal__table .num { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .tr-cal__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

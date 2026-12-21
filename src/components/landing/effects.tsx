@@ -26,7 +26,8 @@ export function LightTrails() {
         ];
         const draw = (t: number) => {
             ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-            for (const [bi, b] of bundles.entries()) for (let i = 0; i < b.n; i++) {
+            const small = w < 640;
+            for (const [bi, b] of bundles.entries()) for (let i = 0; i < (small ? Math.ceil(b.n / 2) : b.n); i++) {
                 const k = i / b.n; const wob = Math.sin(t / 2600 + i * 0.6 + bi) * 0.018; const spread = (k - 0.5) * 0.09;
                 const p = (v: number[], dy: number) => [v[0] * w, (v[1] + dy) * h];
                 const [x0, y0] = p(b.from, spread), [x1, y1] = p(b.c1, spread + wob), [x2, y2] = p(b.c2, spread * 0.6 - wob), [x3, y3] = p(b.to, spread * 0.3);
@@ -46,11 +47,17 @@ export function LightTrails() {
         };
         size();
         const still = reduced();
-        const loop = (t: number) => { if (visible && document.visibilityState === 'visible') draw(t - t0); raf = requestAnimationFrame(loop); };
-        if (still) draw(4000); else raf = requestAnimationFrame(loop);
+        // About 30 frames a second is plenty for slow trails and halves the work; start only after the page has loaded
+        // and the browser is idle, so the headline and buttons appear first.
+        let last = 0;
+        const loop = (t: number) => { if (visible && document.visibilityState === 'visible' && t - last > 32) { last = t; draw(t - t0); } raf = requestAnimationFrame(loop); };
+        let idle = 0;
+        const begin = () => { draw(0); if (!still) raf = requestAnimationFrame(loop); };
+        const later = () => { const ric = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback; if (ric) idle = ric(begin, { timeout: 2500 }); else idle = window.setTimeout(begin, 1200); };
+        if (still) draw(4000); else if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
         const ro = new ResizeObserver(() => { size(); if (still) draw(4000); }); ro.observe(c);
         const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); io.observe(c);
-        return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); };
+        return () => { cancelAnimationFrame(raf); window.removeEventListener('load', later); const cic = (window as Window & { cancelIdleCallback?: (h: number) => void }).cancelIdleCallback; if (cic) cic(idle); clearTimeout(idle); ro.disconnect(); io.disconnect(); };
     }, []);
     return <canvas ref={ref} className="fx-trails" aria-hidden="true" />;
 }
