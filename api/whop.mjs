@@ -86,7 +86,7 @@ async function session(req, res) {
         if (ok === false) return res.status(403).json({ ok: false, reason: 'not_member' });
         // ok === null: Whop could not be asked right now; the session stays good until it expires.
     }
-    return res.status(200).json({ ok: true, name: s.name, src: s.src, exp: s.exp });
+    return res.status(200).json({ ok: true, name: s.name, email: s.email, src: s.src, exp: s.exp });
 }
 
 async function owner(req, res) {
@@ -100,7 +100,7 @@ async function owner(req, res) {
     const google = (u?.identities ?? []).some((i) => i.provider === 'google') || u?.app_metadata?.provider === 'google';
     if (!google || !u?.email_confirmed_at || !isOwnerEmail(u.email, env('OWNER_EMAIL'))) return res.status(403).json({ ok: false, reason: 'not_owner' });
     const s = newSession({ sub: `owner:${u.id}`, email: u.email, name: u.user_metadata?.full_name ?? 'PickLabs', src: 'owner' });
-    return res.status(200).json({ ok: true, token: seal(s, keys().session), name: s.name, exp: s.exp });
+    return res.status(200).json({ ok: true, token: seal(s, keys().session), name: s.name, email: s.email, exp: s.exp });
 }
 
 const APP_ORIGINS = new Set(['capacitor://localhost', 'https://picklabs.bet']);
