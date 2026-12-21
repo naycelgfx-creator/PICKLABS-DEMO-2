@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { login, signup } from '../../data/PickLabsAuthDB';
 import { saveAuth } from '../../utils/auth';
-import { cloudEnabled, cloudSignIn, cloudSignUp, cloudResetEmail, cloudGoogle, cloudSetPassword } from '../../lib/cloudAuth';
+import { cloudEnabled, cloudSignIn, cloudSignUp, cloudResetEmail, cloudGoogle, cloudGoogleApp, cloudSetPassword } from '../../lib/cloudAuth';
 
 type Mode = 'signin' | 'create' | 'forgot' | 'reset';
 const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
@@ -11,7 +11,11 @@ const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
  * With cloud accounts set up (Supabase), accounts work on every device. Without them, or when someone picks
  * "Use a profile saved only in this browser", the older browser-only profile is used.
  */
-export function AuthPage({ onNavigate, initialMode = 'signin' }: { onNavigate: (p: string) => void; initialMode?: Mode }) {
+/**
+ * inApp: used inside the iPhone app, which keeps its own on-phone data (no browser-only profiles).
+ * appGoogle: the app's way to open Google sign-in in Apple's secure window; without it the app shows email only.
+ */
+export function AuthPage({ onNavigate, initialMode = 'signin', inApp = false, appGoogle }: { onNavigate: (p: string) => void; initialMode?: Mode; inApp?: boolean; appGoogle?: (url: string) => Promise<string | null> }) {
     const [mode, setMode] = useState<Mode>(initialMode);
     const [local, setLocal] = useState(!cloudEnabled);
     const [email, setEmail] = useState('');
@@ -50,7 +54,15 @@ export function AuthPage({ onNavigate, initialMode = 'signin' }: { onNavigate: (
             setMessage(local ? 'Couldn’t access your profile. Allow site storage in this browser and try again.' : 'Couldn’t reach the account service. Check your connection and try again.');
         } finally { setBusy(false); }
     };
-    const google = async () => { setBusy(true); setMessage(''); const r = await cloudGoogle().catch((e) => ({ ok: false, message: (e as Error).message })); if (!r.ok) { setMessage(r.message); setBusy(false); } };
+    const google = async () => {
+        setBusy(true); setMessage('');
+        if (appGoogle) {
+            const r = await cloudGoogleApp(appGoogle).catch((e) => ({ ok: false, message: (e as Error).message }));
+            setBusy(false); if (r.ok) { saveAuth(); onNavigate('app'); } else if (r.message) setMessage(r.message);
+            return;
+        }
+        const r = await cloudGoogle().catch((e) => ({ ok: false, message: (e as Error).message })); if (!r.ok) { setMessage(r.message); setBusy(false); }
+    };
 
     const title = mode === 'forgot' ? 'Reset your password' : mode === 'reset' ? 'Choose a new password' : creating ? 'Create your account' : 'Log in';
     const lead = local ? (creating ? 'This profile is saved only in this browser.' : 'Use the browser where you created your profile.')
@@ -69,7 +81,7 @@ export function AuthPage({ onNavigate, initialMode = 'signin' }: { onNavigate: (
                 <form className="auth__card" onSubmit={submit} noValidate>
                     <h1>{title}</h1>
                     <p className="auth__lead">{lead}</p>
-                    {!local && (mode === 'signin' || creating) && <>
+                    {!local && (!inApp || appGoogle) && (mode === 'signin' || creating) && <>
                         <button type="button" className="btn btn--quiet btn--lg auth__google" onClick={() => void google()} disabled={busy}>
                             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9Z" /><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9h-4v3.1A12 12 0 0 0 12 24Z" /><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.9l4-3.1Z" /><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8Z" /></svg>
                             Continue with Google
@@ -97,10 +109,10 @@ export function AuthPage({ onNavigate, initialMode = 'signin' }: { onNavigate: (
                         <button type="button" onClick={() => setMode(creating ? 'signin' : 'create')}>{creating ? 'Log in' : 'Create an account'}</button>
                     </p>}
                     {mode === 'forgot' && <p className="auth__switch"><button type="button" onClick={() => setMode('signin')}>Back to log in</button></p>}
-                    {cloudEnabled && (mode === 'signin' || creating) && <p className="auth__switch auth__fine">
+                    {cloudEnabled && !inApp && (mode === 'signin' || creating) && <p className="auth__switch auth__fine">
                         <button type="button" onClick={() => setLocal((v) => !v)}>{local ? 'Use a PickLabs account that works on every device' : 'Use a profile saved only in this browser'}</button>
                     </p>}
-                    <p className="auth__fine auth__privacy"><a href="/privacy">Privacy policy</a></p>
+                    {!inApp && <p className="auth__fine auth__privacy"><a href="/privacy">Privacy policy</a></p>}
                 </form>
             </div>
         </div>

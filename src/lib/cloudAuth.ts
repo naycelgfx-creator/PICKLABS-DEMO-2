@@ -14,6 +14,8 @@ const KEY_ = String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta
 export const cloudEnabled = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(URL_) && KEY_.length > 20;
 
 const SESSION_KEY = 'picklabs_session';
+// Email links must open the website. Inside the iPhone app the page address isn't a web address, so links point at picklabs.bet.
+const SITE = typeof location !== 'undefined' && location.protocol === 'https:' ? location.origin : 'https://picklabs.bet';
 let client: Promise<SupabaseClient> | null = null;
 export function cloud(): Promise<SupabaseClient> {
     if (!cloudEnabled) return Promise.reject(new Error('Cloud accounts are not set up on this site yet.'));
@@ -58,13 +60,13 @@ export async function cloudSignIn(email: string, password: string) {
 }
 export async function cloudSignUp(email: string, password: string) {
     const sb = await cloud();
-    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/login` } });
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: `${SITE}/login` } });
     if (error) return { ok: false, needsConfirm: false, message: plain(error.message) };
     if (data.session) { mirror(data.session); return { ok: true, needsConfirm: false, message: '' }; }
     return { ok: true, needsConfirm: true, message: 'Check your email and open the link to finish creating your account.' };
 }
 export async function cloudResetEmail(email: string) {
-    const sb = await cloud(); const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/reset` });
+    const sb = await cloud(); const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${SITE}/reset` });
     // Same answer whether or not the email has an account, so this can't be used to check who has one.
     return error && !/rate limit/i.test(error.message) ? { ok: false, message: plain(error.message) } : { ok: !error, message: error ? plain(error.message) : 'If an account uses that email, a reset link is on its way.' };
 }
@@ -73,8 +75,27 @@ export async function cloudSetPassword(password: string) {
     return error ? { ok: false, message: plain(error.message) } : { ok: true, message: 'Password changed.' };
 }
 export async function cloudGoogle() {
-    const sb = await cloud(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/login` } });
+    const sb = await cloud(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${SITE}/login` } });
     return error ? { ok: false, message: plain(error.message) } : { ok: true, message: '' };
+}
+/**
+ * Google sign-in inside the iPhone app. The app opens the sign-in page in Apple's secure sign-in window (openAuth)
+ * and gets back the com.picklabs.app://auth address Supabase finishes on; its one-time code is swapped for a session here.
+ */
+export const APP_CALLBACK = 'com.picklabs.app://auth';
+export async function cloudGoogleApp(openAuth: (url: string) => Promise<string | null>) {
+    const sb = await cloud();
+    const { data, error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: APP_CALLBACK, skipBrowserRedirect: true } });
+    if (error || !data?.url) return { ok: false, message: plain(error?.message ?? 'Couldn\'t start Google sign-in.') };
+    const back = await openAuth(data.url);
+    if (!back) return { ok: false, message: '' }; // closed the window
+    const u = new URL(back);
+    const q = new URLSearchParams(u.search || u.hash.replace(/^#/, ''));
+    const code = q.get('code');
+    if (!code) return { ok: false, message: plain(q.get('error_description') ?? 'Google sign-in didn\'t finish. Try again.') };
+    const r = await sb.auth.exchangeCodeForSession(code);
+    if (r.error) return { ok: false, message: plain(r.error.message) };
+    mirror(r.data.session); return { ok: true, message: '' };
 }
 export async function cloudSignOut() { if (!cloudEnabled) return; try { const sb = await cloud(); await sb.auth.signOut(); } catch { /* already signed out */ } mirror(null); }
 export function isCloudSession() { try { return (JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null') as { provider?: string } | null)?.provider === 'cloud'; } catch { return false; } }
