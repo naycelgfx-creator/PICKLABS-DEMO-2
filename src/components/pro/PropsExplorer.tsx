@@ -336,7 +336,7 @@ function Explore({ lg, d, defs, stat, setStat, data, focus, setFocus, favs, fav,
     const order = useMemo(() => new Map((data.slate?.games ?? []).map((g, i) => [g.id, i])), [data.slate]);
     const players = useMemo(() => {
         const used = (id: string) => { const g = (data.logs[id] ?? []).filter((x) => x.season === 'this'); return g.length * 100 + (avg(g.map((x) => x.s.minutes ?? 0)) ?? 0); };
-        return (data.players ?? []).filter((p) => !(data.logs[p.id] !== undefined && !(data.logs[p.id] ?? []).length))
+        return (data.players ?? []).filter((p) => !(data.logs[p.id] !== undefined && !(data.logs[p.id] ?? []).some((g) => g.season === 'this')))
             .map((p, i) => ({ p, i, gi: order.get(p.game.id) ?? 0, u: data.logs[p.id] === undefined ? -1 : used(p.id) }))
             .sort((a, b) => a.gi - b.gi || b.u - a.u || a.i - b.i).map((x) => x.p);
     }, [data.players, data.logs, order]);
@@ -346,7 +346,7 @@ function Explore({ lg, d, defs, stat, setStat, data, focus, setFocus, favs, fav,
         if (focus || !players.length) return;
         const g0 = players[0].game.id; const same = players.filter((x) => x.game.id === g0);
         if (same.some((x) => data.logs[x.id] === undefined)) return;
-        const best = same.find((x) => (data.logs[x.id] ?? []).length >= 5) ?? same[0]; setFocus(best.id);
+        const best = same.find((x) => (data.logs[x.id] ?? []).filter((g) => g.season === 'this').length >= 5) ?? same[0]; setFocus(best.id);
     }, [focus, players, data.logs, setFocus]);
     useEffect(() => { if (p) setGid(p.game.id); }, [p?.game.id]); // eslint-disable-line react-hooks/exhaustive-deps
     const list = players.filter((x) => (gid === 'all' || x.game.id === gid) && (!q || `${x.name} ${x.team}`.toLowerCase().includes(q.toLowerCase())));
@@ -398,7 +398,7 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
     const [minMin, setMinMin] = useState(0);
     const [mates, setMates] = useState<Record<string, 'with' | 'without'>>({});
     const [showFilters, setShowFilters] = useState(true);
-    const mateList = useMemo(() => (data.players ?? []).filter((x) => x.teamId === p.teamId && x.id !== p.id && (data.logs[x.id] ?? []).length > 0), [data.players, data.logs, p]);
+    const mateList = useMemo(() => (data.players ?? []).filter((x) => x.teamId === p.teamId && x.id !== p.id && (data.logs[x.id] ?? []).some((g) => g.season === 'this')), [data.players, data.logs, p]);
     const playedIn = useMemo(() => new Map(mateList.map((m) => [m.id, new Set((data.logs[m.id] ?? []).filter((g) => (g.s.minutes ?? 1) > 0).map((g) => g.id))])), [mateList, data.logs]);
     const bl = data.book?.lines.get(`${normName(p.name)}|${stat}`);
     const seasonVals = useMemo(() => series((all ?? []).filter((g) => g.season === 'this'), d).map((x) => x.v), [all, d]);

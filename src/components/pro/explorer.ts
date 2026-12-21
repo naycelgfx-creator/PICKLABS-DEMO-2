@@ -111,7 +111,15 @@ function seasonLog(lg: League, id: string, season?: string): Promise<LogGame[]> 
     if (!p) {
         const base = `https://site.web.api.espn.com/apis/common/v3/sports/${lg.path}/athletes/${id}/gamelog`;
         p = getJson(season ? `${base}?season=${season}` : base).then((raw) => ({ raw, games: parse(raw, season ? 'last' : 'this') })).then(({ raw, games }) => {
-            if (!season) lastSeason.set(lg.id + id, prevSeasonParam(raw));
+            if (season) return games;
+            // With no season given, the feed answers with the player's latest season, which is last season for
+            // someone who hasn't played yet this year. Games more than 150 days old can't be this season's.
+            const newest = games.length ? Date.parse(games[games.length - 1].date) : NaN;
+            if (Number.isFinite(newest) && Date.now() - newest > STALE_MS) {
+                lastSeason.set(lg.id + id, '');
+                return games.map((g) => ({ ...g, season: 'last' as const }));
+            }
+            lastSeason.set(lg.id + id, prevSeasonParam(raw));
             return games;
         });
         p.catch(() => logs.delete(k)); logs.set(k, p);
@@ -119,6 +127,7 @@ function seasonLog(lg: League, id: string, season?: string): Promise<LogGame[]> 
     return p;
 }
 const lastSeason = new Map<string, string>();
+export const STALE_MS = 150 * 86_400_000;
 function prevSeasonParam(raw: any): string {
     const label: string = (raw?.seasonTypes ?? []).find((s: any) => /regular/i.test(s.displayName ?? ''))?.displayName ?? '';
     const y = label.match(/(\d{4})(-\d{2})?/);
