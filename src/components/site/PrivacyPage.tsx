@@ -29,6 +29,10 @@ export function PrivacyPage() {
             <h2>Profiles saved only in this browser</h2>
             <p>If you use a profile saved only in this browser, everything about it stays on your device and never reaches us. Clearing your browser’s site data removes it.</p>
 
+            <h2>Signing in to the iPhone app</h2>
+            <p>The PickLabs iPhone app opens only for PickLabs members. When you choose Sign in with Whop, Whop tells us your Whop user ID, name and email, and picklabs.bet asks Whop whether your account has PickLabs. We don’t store any of that on our servers. Your phone gets a sealed sign-in pass that it keeps for 7 days, and each time the app opens it asks Whop again whether you’re still a member. Signing out in the app removes the pass from your phone.</p>
+            <p>The Continue with Google button in the app is for the PickLabs admin account only. It checks that the Google account is the admin’s address and nothing else.</p>
+
             <h2>Keys you enter</h2>
             <p>If you add your own key for a sportsbook price feed, it’s kept only in your browser for that session and sent only to that provider. We never receive or store it.</p>
 
