@@ -110,16 +110,27 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [at]);
 
+    const tabs = (<nav className="sc-tabs" role="tablist" aria-label="Scanner">
+                {SCAN_TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}{t.id === 'saved' && saved.length ? <b>{saved.length}</b> : null}</button>)}
+            </nav>);
+    const localTool = tab === 'calc' || tab === 'saved' || tab === 'history';
     if (!key) return (
+        <div className="sc">
+        {tabs}
+        {tab === 'calc' ? <CalcTab /> :
+         tab === 'saved' ? <SavedTab saved={saved} setSaved={setSaved} f={fmtOdds} density={density} /> :
+         tab === 'history' ? <HistoryTab log={log} f={fmtOdds} density={density} /> : (
         <div className="pro-connect">
-            <h2>Connect sportsbook prices</h2>
-            <p>The Market Scanner compares live prices from many sportsbooks: bets priced better than fair (+EV), prices that cover every side of a market (arbitrage), and gaps between two books' lines (middles). Prices come from your own key for The Odds API, an authorized odds service. PickLabs never scrapes sportsbooks.</p>
-            <ol><li>Get a key at the-odds-api.com. The free plan gives 500 requests a month.</li><li>Paste it here. It stays in this browser tab only and is removed when you close the tab.</li></ol>
-            <form onSubmit={(e) => { e.preventDefault(); const k = draft.trim(); if (k) { setKey(k); setK(k); setDraft(''); } }}>
-                <label className="field"><span>Your The Odds API key</span><input type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
-                <button className="pro-btn" type="submit">Connect</button>
+            <h2>{SCAN_TABS.find(t => t.id === tab)?.label} · Connect prices</h2>
+            <p>Live comparisons and alerts require a key from The Odds API. You can use the calculator and review saved items and history without one.</p>
+            <button type="button" className="pro-btn" onClick={() => setTab('calc')}>Open calculator</button>
+            <ol><li><a href="https://the-odds-api.com/" target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>Get a key from The Odds API ↗</a></li><li>Paste your key below. PickLabs keeps it in this tab until you close it.</li></ol>
+            <form onSubmit={(e) => { e.preventDefault(); const k = draft.trim(); if (k) { setErr(""); setKey(k); setK(k); setDraft(''); } }}>
+                <label className="field"><span>API key</span><input type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
+                <button className="pro-btn" type="submit" disabled={!draft.trim()}>Connect</button>
             </form>
-            <p className="pro-muted">The sports list is free. Game lines use 3 requests per region per refresh; player props use about 5 per game.</p>
+            <p className="pro-muted">A game refresh uses 3 credits per sport and region. Player props use additional credits.</p>
+        </div>)}
         </div>
     );
 
@@ -150,10 +161,8 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
                 {' '}· Next refresh costs about {cost} request{cost === 1 ? '' : 's'}{auto ? ` (every ${auto} min while this page is open)` : ''}.
             </p>
             {showSettings && <SettingsPanel cfg={cfg} setCfg={setCfg} books={books} regions={regions} setRegions={setRegions} withProps={withProps} setWithProps={setWithProps} maxGames={maxGames} setMaxGames={setMaxGames} sport={sport} fmtOdds={fmtOdds} setFmtOdds={setFmtOdds} onRemoveKey={() => { setKey(''); setK(''); }} />}
-            <nav className="sc-tabs" role="tablist" aria-label="Scanner">
-                {SCAN_TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}{t.id === 'saved' && saved.length ? <b>{saved.length}</b> : null}</button>)}
-            </nav>
-            {err && !events.length && tab !== 'calc' ? <Empty>{err}</Empty> : !at && busy && tab !== 'calc' ? <Loading text={busy} /> : (
+            {tabs}
+            {err && !events.length && !localTool ? <Empty>{err}</Empty> : !at && busy && !localTool ? <Loading text={busy} /> : (
                 <>
                     {tab === 'ev' && <EvTab books={books} setSportList={setSportList} rows={ev} events={events} settings={settings} f={fmtOdds} density={density} saved={saved} setSaved={setSaved} hist={hist} setCfg={setCfg} cfg={cfg} title={title} />}
                     {tab === 'arb' && <ArbTab events={events} settings={settings} f={fmtOdds} density={density} saved={saved} setSaved={setSaved} />}

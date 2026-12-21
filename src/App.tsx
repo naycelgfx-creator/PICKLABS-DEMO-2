@@ -70,6 +70,13 @@ function Loading() {
 }
 
 export default function App() {
+  // Keep only known internal destinations and validated scanner tabs across login.
+  const [entry] = useState(() => {
+    const target = pageFromLocation();
+    const hash = window.location.hash;
+    const suffix = target === 'pro' && /^#(insights|games|props|ev|arb|mid|scan(\/(ev|arb|mid|moves|compare|saved|calc|history|alerts))?)$/.test(hash) ? hash : '';
+    return { target, suffix, redirect: !getCurrentUser() && !PUBLIC_PAGES.has(target) };
+  });
   const [page, setPage] = useState<Page>(() => allowed(pageFromLocation()));
 
   useEffect(() => { void initDB(); }, []);
@@ -84,7 +91,7 @@ export default function App() {
   useEffect(() => {
     const onPop = () => setPage(allowed(pageFromLocation()));
     window.addEventListener('popstate', onPop);
-    if (window.location.pathname !== PATHS[page] || (window.location.hash && page !== 'pro')) window.history.replaceState({}, '', PATHS[page]);
+    if (window.location.pathname !== PATHS[page] || (window.location.hash && page !== 'pro' && page !== 'landing')) window.history.replaceState({}, '', PATHS[page]);
     return () => window.removeEventListener('popstate', onPop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -95,6 +102,13 @@ export default function App() {
   }, [page]);
 
   const user = getCurrentUser();
+  const afterAuth = (target: string) => {
+    if (!entry.redirect || target !== 'app') return go(target);
+    const next = allowed(entry.target);
+    window.history.replaceState({}, '', PATHS[next] + (next === 'pro' ? entry.suffix : ''));
+    setPage(next);
+    window.scrollTo(0, 0);
+  };
   const signOut = () => { clearAuth(); logout(); go('login'); };
 
   return (
@@ -104,8 +118,8 @@ export default function App() {
       <Suspense fallback={<main className="flex-1" id="main"><Loading /></main>}>
       <main className="flex-1" id="main">
           {page === 'landing' && <LandingPageView onNavigate={go} />}
-          {page === 'login' && <AuthPage key="signin" onNavigate={go} initialMode="signin" />}
-          {page === 'create' && <AuthPage key="create" onNavigate={go} initialMode="create" />}
+          {page === 'login' && <AuthPage key="signin" onNavigate={afterAuth} initialMode="signin" />}
+          {page === 'create' && <AuthPage key="create" onNavigate={afterAuth} initialMode="create" />}
           {page === 'pricing' && (user ? <PlansPage onNavigate={go} signedIn /> : <><PublicTop onNavigate={go} /><PlansPage onNavigate={go} signedIn={false} /></>)}
           {page === 'forecast' && <ForecastLab />}
           {page === 'pro' && <ProApp onNavigate={go} />}

@@ -10,7 +10,7 @@
     { label: "Players & Props", items: ["Players", "Player Props", "Props", "Insights"] },
     { label: "Teams", items: ["Teams"] },
     { label: "Injuries", items: ["Injuries & Lineups", "Alerts"] },
-    { label: "Odds", items: ["Odds Screen", "EV+", "Arbitrage", "Middle Bets", "Boosts", "Calculator"] },
+    { label: "Odds", items: ["Odds Screen", "EV+", "Arbitrage", "Middle Bets", "Boosts", "Calculator", "Advanced Scanner"] },
     { label: "Analytics", items: ["Performance Analytics", "Analytics Studio", "Dashboard"] },
     { label: "Track Record", items: ["Record", "Model Performance", "Quantitative Lab", "Mathematical Audit"] },
     { label: "My Bets", items: ["My Picks", "Live Tracker", "Parlay"] },

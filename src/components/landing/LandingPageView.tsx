@@ -147,7 +147,7 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                 <div className="hp-wrap">
                     <div className="hp-pill">
                         <a href="/" aria-label="PickLabs home" className="hp-brand"><img src="/picklabs-full-logo.svg" alt="PickLabs" /></a>
-                        <nav className="hp-nav" aria-label="Sections"><a href="#sports">Sports</a><a href="#charts">Charts</a><a href="#product">Product</a><a href="#compare">Free vs Pro</a><a href="#pricing">Pricing</a><a href={FREE_DISCORD} {...ext}>Discord</a></nav>
+                        <nav className="hp-nav" aria-label="Sections"><a href="#sports">Sports</a><a href="#charts">Charts</a><a href="#product">Product</a><a href="#compare">Free vs Pro</a><a href="#pricing">Pricing</a></nav>
                         <div className="hp-top__end">
                             <button className="hp-btn quiet sm" onClick={() => onNavigate('login')}>Log in</button>
                             <button className="hp-btn sm" onClick={() => onNavigate('create')}>Get started <span aria-hidden="true">→</span></button>
@@ -162,11 +162,11 @@ export function LandingPageView({ onNavigate }: LandingPageViewProps) {
                     <div className="hp-wrap hp-hero__grid">
                         <div className="hp-hero__copy">
                             <span className="hp-eyebrow"><i className="hp-pulse" />Live scores, props and picks</span>
-                            <h1>Know which props <i>hit</i> before you lock in</h1>
+                            <h1>Research <i>player props</i> and compare matchups</h1>
                             <p className="hp-lead">Hit rates, matchups, projections and live tracking for every game, built from real game logs. One place for the NBA, NFL, NHL, MLB, soccer and more.</p>
                             <div className="hp-actions">
                                 <button className="hp-btn lg" onClick={() => onNavigate('create')}>Get started free</button>
-                                <a className="hp-btn lg quiet" href={FREE_DISCORD} {...ext}><DiscordIcon /> Join the free Discord</a>
+                                <a className="hp-btn lg quiet" href="#product">Explore features</a>
                             </div>
                             <StoreSoon />
                         </div>
