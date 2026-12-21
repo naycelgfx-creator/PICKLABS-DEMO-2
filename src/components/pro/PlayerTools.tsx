@@ -60,12 +60,16 @@ async function oppGames(path: string, opp: Team) {
     return sums.filter(Boolean) as any[];
 }
 
-export function PlayerTools(props: ToolsProps) {
+let lastTab: Tile | null = null; // the tile picked last, kept when the page redraws
+export function PlayerTools(props0: ToolsProps) {
+    const pos = usePosition(props0);
+    const props = { ...props0, player: { ...props0.player, pos } };
     const { league, opp } = props;
     const nba = league.id === 'nba';
     const all: [Tile, string][] = [['odds', 'Odds'], ['similar', 'Similar'], ['defense', 'Defense'], ['shooting', 'Shooting'], ['rankings', 'Rankings'], ['injuries', 'Injuries']];
     const show = all.filter(([t]) => (props.tiles ?? all.map((x) => x[0])).includes(t) && (nba || (t !== 'similar' && t !== 'defense' && t !== 'shooting')));
-    const [tab, setTab] = useState<Tile>(show[0]?.[0] ?? 'odds');
+    const [tab, setTabRaw] = useState<Tile>(() => (lastTab && show.some(([t]) => t === lastTab) ? lastTab : show[0]?.[0] ?? 'odds'));
+    const setTab = (t: Tile) => { lastTab = t; setTabRaw(t); };
     if (!show.length) return null;
     return (
         <section className="pro-pv__panel ptl" aria-label={`Matchup tools against ${opp.abbr}`}>
@@ -84,6 +88,11 @@ export function PlayerTools(props: ToolsProps) {
     );
 }
 
+/** The player's position, from the page or (when it doesn't know) from ESPN's athlete record. */
+function usePosition(p: ToolsProps) {
+    const got = useAsync(async () => (p.player.pos ? p.player.pos : (await espn(`${WEB}${p.league.path}/athletes/${p.player.id}`))?.athlete?.position?.abbreviation ?? ''), [p.player.id, p.player.pos]);
+    return p.player.pos || got.data || undefined;
+}
 function useAsync<T>(f: () => Promise<T>, deps: unknown[]) {
     const [s, set] = useState<{ data?: T; err?: string }>({});
     useEffect(() => { let live = true; set({}); f().then((data) => live && set({ data })).catch((e) => live && set({ err: (e as Error).message })); return () => { live = false; }; },
@@ -206,7 +215,8 @@ function useSimilar(p: ToolsProps, group: 'G' | 'F' | 'C' | null) {
 }
 
 function Similar(p: ToolsProps) {
-    const [grp, setGrp] = useState<'G' | 'F' | 'C'>(posGroup(p.player.pos) ?? 'G');
+    const [pick0, setGrp] = useState<'G' | 'F' | 'C' | null>(null);
+    const grp = pick0 ?? posGroup(p.player.pos) ?? 'G';
     const { games, st, pick, avgsReady } = useSimilar(p, grp);
     if (!st) return <Fail text={`Similar players works for points, rebounds, assists, threes, steals, blocks and their combos.`} />;
     if (games.err) return <Fail text={`Couldn't load ${p.opp.abbr}'s recent games: ${games.err}`} />;
@@ -356,7 +366,7 @@ function Injuries(p: ToolsProps) {
                             const d = x.details ?? {}, what = [d.side && d.side !== 'Not Specified' ? d.side : '', d.type, d.detail].filter(Boolean).join(' ');
                             return (
                                 <div key={i} className={`ptl-injr${String(x.athlete?.id) === String(p.player.id) ? ' me' : ''}`}>
-                                    <span><b>{x.athlete?.displayName}</b> <small>{x.athlete?.position?.abbreviation}</small>{what && <small className="ptl-when">{what}{d.returnDate ? ` · expected back ${new Date(d.returnDate).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''}</small>}</span>
+                                    <span><b>{x.athlete?.displayName}</b> <small>{x.athlete?.position?.abbreviation}</small>{what && <small className="ptl-when">{what}{d.returnDate && Date.parse(d.returnDate) >= Date.now() - 864e5 ? ` · expected back ${new Date(d.returnDate).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''}</small>}</span>
                                     <span className={`ptl-pill ${cls(x.status ?? '')}`}>{x.status}</span>
                                 </div>
                             );
