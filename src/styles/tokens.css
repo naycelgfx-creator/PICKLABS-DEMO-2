@@ -26,10 +26,19 @@
   --ui-h-ctl: 44px;
   --ui-s1: 4px; --ui-s2: 8px; --ui-s3: 12px; --ui-s4: 16px; --ui-s5: 24px; --ui-s6: 32px;
   --ui-shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.25);
+  /* For colors written as rgb(var(--ink) / alpha) and text tones; flipped by the light theme. */
+  --ink: 255 255 255; --bgrgb: 9 13 18; --shade: 0 0 0;
+  --tx-1: #f4f7fa; --tx-2: #94a3b8; --surf-1: #131a23; --surf-2: #19212d;
+  --lime-tx: #b6ff3b; --vio-tx: #c4b5fd; --warn-tx: #fde68a;
 }
-html[data-theme="light"] {
-  --ui-bg: #f6f8fb; --ui-bg-2: #ffffff; --ui-card: #ffffff; --ui-card-2: #f1f4f8; --ui-border: #dbe1ea;
-  --ui-green: #3f7d00; --ui-purple: #6d28d9; --ui-purple-strong: #6d28d9; --ui-yellow: #a16207;
+/* The light theme covers the research app (/pro); the homepage, track record and app frame stay dark. */
+html[data-theme="light"] .pro {
+  --text-muted: 71 85 105; --text-main: 15 23 42;
+  --ui-bg: #f6f8fb; --ui-bg-2: #ffffff; --ui-card: #ffffff; --ui-card-2: #f1f4f8; --ui-border: #d5dce6;
+  --ui-green: #b6ff3b; --ui-purple: #6d28d9; --ui-purple-strong: #6d28d9; --ui-yellow: #a16207;
+  --ink: 15 23 42; --bgrgb: 246 248 251; --shade: 15 23 42;
+  --tx-1: #0f172a; --tx-2: #475569; --surf-1: #ffffff; --surf-2: #eef2f7;
+  --lime-tx: #3b6e00; --vio-tx: #6d28d9; --warn-tx: #92400e;
   --ui-pos: #15803d; --ui-neg: #be123c; --ui-text: #0f172a; --ui-text-2: #475569;
   --ui-shadow: 0 1px 2px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.06);
 }

@@ -28,13 +28,13 @@ export function GlowBars<T extends Record<string, string | number>>({ data, xKey
                         <defs>
                             <filter id={id} x="-60%" y="-20%" width="220%" height="140%"><feGaussianBlur stdDeviation="5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
                         </defs>
-                        <XAxis dataKey={xKey as string} tickLine={false} axisLine={false} tick={{ fill: '#a8afbd', fontSize: 11 }} interval="preserveStartEnd" minTickGap={8} />
-                        <Tooltip cursor={false} contentStyle={{ background: '#14171f', border: '1px solid rgba(255,255,255,.12)', borderRadius: 10, color: '#f3f5f8' }} labelStyle={{ color: '#f3f5f8', fontWeight: 700 }} itemStyle={{ color: '#f3f5f8' }} />
+                        <XAxis dataKey={xKey as string} tickLine={false} axisLine={false} tick={{ fill: 'var(--tx-2)', fontSize: 11 }} interval="preserveStartEnd" minTickGap={8} />
+                        <Tooltip cursor={false} contentStyle={{ background: 'var(--surf-2)', border: '1px solid var(--ui-border)', borderRadius: 10, color: 'var(--tx-1)' }} labelStyle={{ color: 'var(--tx-1)', fontWeight: 700 }} itemStyle={{ color: 'var(--tx-1)' }} />
                         {series.map((s, si) => (
                             <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" fill={s.color} isAnimationActive={false}
                                 radius={si === series.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} maxBarSize={14}
                                 fillOpacity={only === 'all' || only === s.key ? 1 : 0.1} filter={only === s.key ? `url(#${id})` : undefined}>
-                                {data.map((d, i) => <Cell key={i} stroke={selected && String(d[xKey]) === selected ? '#c4b5fd' : 'none'} strokeWidth={2} />)}
+                                {data.map((d, i) => <Cell key={i} stroke={selected && String(d[xKey]) === selected ? 'var(--vio-tx)' : 'none'} strokeWidth={2} />)}
                             </Bar>
                         ))}
                     </BarChart>

@@ -12,7 +12,7 @@ import { loadAthlete, statsFor, values, halfLine, CATALOG, type Athlete } from '
 import { loadRoster } from './data';
 import { FREE_DISCORD } from '../../lib/plans';
 import { SAVES_CHANGED } from './DeviceSaves';
-import { ModeSwitch } from './Learn';
+import { ModeSwitch, ThemeSwitch } from './Learn';
 import './pro.css';
 
 type Tab = 'insights' | 'games' | 'props' | 'scan';
@@ -95,6 +95,7 @@ export function ProApp({ onNavigate, signedIn = false }: { onNavigate: (p: strin
                 <div className="pro-side__builder">{Builder}</div>
                 <div className="pro-side__foot">
                     <ModeSwitch />
+                    <ThemeSwitch />
                     {!signedIn && <div className="pro-guest"><p><b>Free, no account needed.</b> Your picks are saved on this device.</p><button className="pro-btn ghost" onClick={() => onNavigate('login')}>Log in</button></div>}
                     <a className="pro-discord" href={FREE_DISCORD} target="_blank" rel="noreferrer"><Icon d="M8 7c2.7-1 5.3-1 8 0l1.5 9c-1.2.9-2.4 1.5-3.5 1.8l-.8-1.4M8 7 6.5 16c1.2.9 2.4 1.5 3.5 1.8l.8-1.4M9.5 12.5h.01M14.5 12.5h.01" /><span>Join the free Discord</span></a>
                     <button onClick={() => onNavigate('record')}><Icon d="M4 20V10m6 10V4m6 16v-7m6 7H2" /><span>Track record</span></button>
@@ -126,6 +127,7 @@ export function ProApp({ onNavigate, signedIn = false }: { onNavigate: (p: strin
                 </div>
                 <footer className="pro-phonefoot" aria-label="More">
                     <ModeSwitch />
+                    <ThemeSwitch />
                     <div className="pro-phonefoot__links">
                         {!signedIn && <button className="pro-btn ghost" onClick={() => onNavigate('login')}>Log in</button>}
                         <button className="pro-btn ghost" onClick={() => onNavigate('record')}>Track record</button>

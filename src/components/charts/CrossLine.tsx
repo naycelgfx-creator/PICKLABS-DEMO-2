@@ -28,14 +28,14 @@ export function CrossLine<T extends Record<string, string | number | null>>({ da
                                 <pattern key={s.key} id={`ht-${s.key.replace(/\W+/g, '')}`} width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill={s.color} fillOpacity=".55" /></pattern>
                             ))}
                         </defs>
-                        <CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false} />
-                        <XAxis dataKey={xKey as string} tickLine={false} axisLine={false} tick={{ fill: '#a8afbd', fontSize: 11 }} minTickGap={16} />
-                        <YAxis tickLine={false} axisLine={false} tick={{ fill: '#a8afbd', fontSize: 11 }} width={36} allowDecimals={false} tickFormatter={(v: number) => format(v)} />
-                        {zero && <ReferenceLine y={0} stroke="rgba(255,255,255,.3)" strokeDasharray="4 4" />}
-                        <Tooltip cursor={{ stroke: '#c4b5fd', strokeWidth: 1, strokeDasharray: '3 3' }} formatter={(v) => (typeof v === 'number' ? format(v) : String(v))}
-                            contentStyle={{ background: '#14171f', border: '1px solid rgba(255,255,255,.12)', borderRadius: 10, color: '#f3f5f8' }} labelStyle={{ color: '#f3f5f8', fontWeight: 700 }} />
+                        <CartesianGrid stroke="rgb(var(--ink) / .08)" vertical={false} />
+                        <XAxis dataKey={xKey as string} tickLine={false} axisLine={false} tick={{ fill: 'var(--tx-2)', fontSize: 11 }} minTickGap={16} />
+                        <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--tx-2)', fontSize: 11 }} width={36} allowDecimals={false} tickFormatter={(v: number) => format(v)} />
+                        {zero && <ReferenceLine y={0} stroke="rgb(var(--ink) / .3)" strokeDasharray="4 4" />}
+                        <Tooltip cursor={{ stroke: 'var(--vio-tx)', strokeWidth: 1, strokeDasharray: '3 3' }} formatter={(v) => (typeof v === 'number' ? format(v) : String(v))}
+                            contentStyle={{ background: 'var(--surf-2)', border: '1px solid var(--ui-border)', borderRadius: 10, color: 'var(--tx-1)' }} labelStyle={{ color: 'var(--tx-1)', fontWeight: 700 }} />
                         {series.filter((s) => !off.has(s.key)).map((s) => <Area key={`a-${s.key}`} dataKey={s.key} type="monotone" stroke="none" fill={`url(#ht-${s.key.replace(/\W+/g, '')})`} isAnimationActive={!reduce} tooltipType="none" legendType="none" />)}
-                        {series.filter((s) => !off.has(s.key)).map((s) => <Line key={s.key} dataKey={s.key} name={s.label} type="monotone" stroke={s.color} strokeWidth={2.5} dot={false} activeDot={{ r: 5, stroke: '#0d0f14', strokeWidth: 2 }} isAnimationActive={!reduce} animationDuration={900} connectNulls={false} />)}
+                        {series.filter((s) => !off.has(s.key)).map((s) => <Line key={s.key} dataKey={s.key} name={s.label} type="monotone" stroke={s.color} strokeWidth={2.5} dot={false} activeDot={{ r: 5, stroke: 'var(--surf-1)', strokeWidth: 2 }} isAnimationActive={!reduce} animationDuration={900} connectNulls={false} />)}
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>

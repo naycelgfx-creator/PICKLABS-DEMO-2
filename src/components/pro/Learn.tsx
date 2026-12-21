@@ -60,3 +60,18 @@ export function ModeSwitch() {
         </div>
     );
 }
+
+/* ---------- Dark / Light (research pages, track record and charts) ---------- */
+export type Theme = 'dark' | 'light';
+export function getTheme(): Theme { try { return localStorage.getItem('pl_theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } }
+export function applyTheme(t: Theme) { document.documentElement.dataset.theme = t; }
+export function ThemeSwitch() {
+    const [t, setT] = useState<Theme>(getTheme);
+    const set = (v: Theme) => { setT(v); applyTheme(v); try { localStorage.setItem('pl_theme', v); } catch { /* storage blocked */ } };
+    return (
+        <div className="pl-mode" role="radiogroup" aria-label="Appearance">
+            <button role="radio" aria-checked={t === 'dark'} className={t === 'dark' ? 'on' : ''} onClick={() => set('dark')}>Dark</button>
+            <button role="radio" aria-checked={t === 'light'} className={t === 'light' ? 'on' : ''} onClick={() => set('light')}>Light</button>
+        </div>
+    );
+}

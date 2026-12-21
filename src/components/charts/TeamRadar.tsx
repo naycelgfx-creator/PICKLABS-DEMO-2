@@ -53,10 +53,10 @@ export function TeamRadar({ a, b, axes, title, teams }: { a: RadarTeam; b: Radar
             <div className="ch-box" style={{ height: 280 }} aria-hidden="true">
                 <ResponsiveContainer width="100%" height="100%">
                     <RadarChart data={data} outerRadius="72%">
-                        <PolarGrid stroke="rgba(255,255,255,.16)" strokeDasharray="3 3" />
-                        <PolarAngleAxis dataKey="axis" tick={{ fill: '#c9cfda', fontSize: 11 }} />
+                        <PolarGrid stroke="rgb(var(--ink) / .18)" strokeDasharray="3 3" />
+                        <PolarAngleAxis dataKey="axis" tick={{ fill: 'var(--tx-2)', fontSize: 11 }} />
                         <Tooltip formatter={(_v, name, item) => { const raw = (item?.payload as { raw: Record<string, number> } | undefined)?.raw; return [raw ? fmt(raw[String(name)]) : '—', String(name)]; }}
-                            contentStyle={{ background: '#14171f', border: '1px solid rgba(255,255,255,.12)', borderRadius: 10, color: '#f3f5f8' }} labelStyle={{ color: '#f3f5f8', fontWeight: 700 }} />
+                            contentStyle={{ background: 'var(--surf-2)', border: '1px solid var(--ui-border)', borderRadius: 10, color: 'var(--tx-1)' }} labelStyle={{ color: 'var(--tx-1)', fontWeight: 700 }} />
                         <Radar dataKey={a.abbr} name={a.abbr} stroke={a.color} fill={a.color} fillOpacity={0.16} strokeWidth={2} dot={{ r: 2.5, fill: a.color }} isAnimationActive={false} />
                         <Radar dataKey={b.abbr} name={b.abbr} stroke={b.color} fill={b.color} fillOpacity={0.16} strokeWidth={2} dot={{ r: 2.5, fill: b.color }} isAnimationActive={false} />
                     </RadarChart>
