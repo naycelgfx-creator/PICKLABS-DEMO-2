@@ -43,6 +43,14 @@ test('owner email match ignores case and spaces, nothing else', () => {
     assert.equal(isOwnerEmail('x@y.z', ''), false);
 });
 
+test('either admin address on the list is accepted, nobody else', () => {
+    const list = 'picklabscommunity@gmail.com, naycelgfx@gmail.com';
+    assert.equal(isOwnerEmail('picklabscommunity@gmail.com', list), true);
+    assert.equal(isOwnerEmail('NaycelGFX@gmail.com', list), true);
+    assert.equal(isOwnerEmail('someone@gmail.com', list), false);
+    assert.equal(isOwnerEmail('', list), false);
+});
+
 test('PKCE challenge is the S256 of the verifier', () => {
     const { verifier, challenge } = pkcePair();
     assert.equal(challenge, createHash('sha256').update(verifier).digest('base64url'));

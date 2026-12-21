@@ -5,7 +5,7 @@
  *   GET  /api/whop/callback  → Whop sends the person back here; we check their PickLabs membership, then hand the
  *                              phone a sealed session at com.picklabs.app://auth?pl=…
  *   POST /api/whop/session   → { token } → is this session still good? (membership is re-checked with Whop)
- *   POST /api/whop/owner     → { access_token } from Google sign-in (Supabase) → a session, only for OWNER_EMAIL
+ *   POST /api/whop/owner     → { access_token } from Google sign-in (Supabase) → a session, only for the admin addresses in OWNER_EMAIL (commas between them)
  *
  * Server settings (Vercel → Environment Variables): WHOP_CLIENT_ID, WHOP_CLIENT_SECRET, WHOP_API_KEY,
  * WHOP_COMPANY_ID, OWNER_EMAIL, VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY. Secrets never leave the server.

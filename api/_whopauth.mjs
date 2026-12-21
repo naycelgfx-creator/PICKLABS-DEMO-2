@@ -51,10 +51,15 @@ export function whopAllows(r) {
     return !!r && r.has_access === true && (r.access_level === 'customer' || r.access_level === 'admin');
 }
 
-/** Case-insensitive, constant-time comparison of the signed-in Google email with the owner email. */
-export function isOwnerEmail(email, owner) {
-    const a = Buffer.from(String(email ?? '').trim().toLowerCase()), b = Buffer.from(String(owner ?? '').trim().toLowerCase());
-    return b.length > 3 && a.length === b.length && timingSafeEqual(a, b);
+/** Case-insensitive, constant-time check of the signed-in Google email against the admin list (commas between addresses). */
+export function isOwnerEmail(email, owners) {
+    const a = Buffer.from(String(email ?? '').trim().toLowerCase());
+    let hit = false;
+    for (const o of String(owners ?? '').split(',')) {
+        const b = Buffer.from(o.trim().toLowerCase());
+        if (b.length > 3 && a.length === b.length && timingSafeEqual(a, b)) hit = true;
+    }
+    return hit;
 }
 
 /** Only the app's own address may receive the result. */
