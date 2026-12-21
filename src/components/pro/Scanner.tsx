@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DataTable, type Col } from './DataTable';
 import { fmt, DEVIG_METHODS, toDecimal, devig, evPct, kelly, arbitrage, middle, balancedStakes, type DevigMethod, type OddsFormat } from './engine/math';
-import { evScan, arbScan, middleScan, compare, bookList, countPrices, addSnapshot, pruneSnapshot, moves, evByMethod, linesFor, explainLine, type RefStatus, DEFAULT_SETTINGS, MARKET_LABEL, type OddsEvent, type ScanSettings, type EvRow, type ArbRow, type MiddleRow, type Snapshot } from './engine/scan';
+import { dedupeEvents, evScan, arbScan, middleScan, compare, bookList, countPrices, addSnapshot, pruneSnapshot, moves, evByMethod, linesFor, explainLine, type RefStatus, DEFAULT_SETTINGS, MARKET_LABEL, type OddsEvent, type ScanSettings, type EvRow, type ArbRow, type MiddleRow, type Snapshot } from './engine/scan';
 import { getKey, setKey, getBudget, setBudget, getSpent, loadSports, loadGames, loadProps, gameCost, propCost, REGIONS, PROP_MARKETS, health, onHealth, type Sport } from './engine/feed';
 import { get, put, type Saved, type LogItem } from './engine/store';
 import { scoped } from '../../lib/profile';
@@ -78,7 +78,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
     const setSaved = (s: Saved[]) => { setSavedRaw(s); void put('saved', s); };
 
     useEffect(() => { if (!key) return; loadSports(key).then(setSports).catch((e) => setErr(e.message)); }, [key]);
-    const events = useMemo(() => (usingImport && snap ? snap.events : [...games, ...props]), [games, props, usingImport, snap]);
+    const events = useMemo(() => dedupeEvents(usingImport && snap ? snap.events : [...games, ...props]), [games, props, usingImport, snap]);
 
     const refresh = useCallback(async (force: boolean) => {
         if (!key || !regions.length || usingImport) return;
@@ -91,7 +91,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
             if (withProps) { p = []; for (const sp of sportList.filter((x) => PROP_MARKETS[x])) p.push(...(await loadProps(sp, key, regions, maxGames, (i, n) => setBusy(`Loading player props (${sp.replace(/_/g, ' ')})… game ${i} of ${n}`))).events); }
             setGames(g.events); setProps(withProps ? p : []); const now = Date.now(); setAt(now);
             if (!g.fromCache) {
-                const h = { ...(await get<Snapshot>(histKey, {})) }; const all = [...g.events, ...(withProps ? p : [])];
+                const h = { ...(await get<Snapshot>(histKey, {})) }; const all = dedupeEvents([...g.events, ...(withProps ? p : [])]);
                 const n = addSnapshot(h, all, now); pruneSnapshot(h, new Set(all.map((e) => e.id))); setHist(h); setChanges(n); void put(histKey, h);
             }
         } catch (e) { setErr((e as Error).message); }
@@ -102,7 +102,16 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
     useEffect(() => { if (!auto || !key) return; const t = setInterval(() => { if (document.visibilityState === 'visible') void refresh(true); }, auto * 60000); return () => clearInterval(t); }, [auto, key, refresh]);
 
     // Imported prices are judged as of the newest price in the snapshot, so its own quotes aren't all called stale.
-    const asOf = usingImport && snap ? snap.observedTo : at || Date.now();
+    const [clock, setClock] = useState(Date.now);
+    useEffect(() => {
+        if (usingImport || !at || !settings.staleMin) return;
+        const tick = () => { if (!document.hidden) setClock(Date.now()); };
+        tick();
+        const timer = setInterval(tick, 30000);
+        document.addEventListener('visibilitychange', tick);
+        return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
+    }, [usingImport, at, settings.staleMin]);
+    const asOf = usingImport && snap ? snap.observedTo : Math.max(at || 0, clock);
     const ev = useMemo(() => evScan(events, settings, asOf), [events, settings, asOf]);
     const books = useMemo(() => bookList(events), [events]);
     const title = (k: string) => books.find((b) => b.key === k)?.title ?? k;
@@ -198,7 +207,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
                     {tab === 'arb' && <ArbTab asOf={asOf} events={events} settings={settings} f={fmtOdds} density={density} saved={saved} setSaved={setSaved} />}
                     {tab === 'mid' && <MidTab asOf={asOf} events={events} settings={settings} f={fmtOdds} density={density} sport={sport} saved={saved} setSaved={setSaved} />}
                     {tab === 'moves' && <MovesTab hist={hist} events={events} f={fmtOdds} density={density} />}
-                    {tab === 'compare' && <CompareTab events={events} f={fmtOdds} density={density} books={books} />}
+                    {tab === 'compare' && <CompareTab asOf={asOf} staleMin={settings.staleMin} events={events} f={fmtOdds} density={density} books={books} />}
                     {tab === 'saved' && <SavedTab saved={saved} setSaved={setSaved} f={fmtOdds} density={density} />}
                     {tab === 'calc' && <CalcTab />}
                     {tab === 'history' && <HistoryTab log={log} f={fmtOdds} density={density} />}
@@ -286,7 +295,9 @@ function EvTab({ asOf, snapshot, books, setSportList, rows, events, settings, f,
     const [fairHi, setFairHi] = useSaved('ev_fhi', 10000);
     const [betType, setBetType] = useSaved('ev_type', 'all');
     const [presets, setPresets] = useSaved<{ name: string; v: Record<string, unknown> }[]>('ev_presets', []);
-    const [sel, setSel] = useState<EvRow | null>(null);
+    const [selected, setSel] = useState<EvRow | null>(null);
+    const sel = selected && rows.find(row => row.id === selected.id);
+    useEffect(() => { if (selected && !sel) setSel(null); }, [selected, sel]);
     const now = Date.now(); const savedIds = new Set(saved.map((s) => s.id));
     const markets = [...new Set(rows.map((r) => r.marketKey))];
     const shown = filterEv(rows, { q, market, minEv, oddsLo, oddsHi, when: when as EvFilter['when'], maxAge, qual: qual as EvFilter['qual'], kx, maxVig, maxVar, fairLo, fairHi, betType: betType as EvFilter['betType'] }, now, favs ? savedIds : undefined);
@@ -561,10 +572,10 @@ function MiniPath({ pts }: { pts: [number, number][] }) {
     const ys = pts.map((p) => 1 / p[1]); const lo = Math.min(...ys), hi = Math.max(...ys);
     return <svg className="sc-path" viewBox="0 0 80 22" aria-hidden="true"><polyline fill="none" stroke="#8b5cf6" strokeWidth="1.6" points={ys.map((y, i) => `${(i / Math.max(1, ys.length - 1)) * 78 + 1},${20 - ((y - lo) / Math.max(1e-9, hi - lo)) * 18}`).join(' ')} /></svg>;
 }
-function CompareTab({ events, f, density, books }: { events: OddsEvent[]; f: OddsFormat | 'percent'; density: 'compact' | 'comfortable'; books: { key: string; title: string }[] }) {
+function CompareTab({ asOf, staleMin, events, f, density, books }: { asOf: number; staleMin: number; events: OddsEvent[]; f: OddsFormat | 'percent'; density: 'compact' | 'comfortable'; books: { key: string; title: string }[] }) {
     const [mk, setMk] = useSaved('cmp_mkt', 'h2h');
     const mkts = [...new Set(events.flatMap((e) => e.bookmakers.flatMap((b) => b.markets.map((m) => m.key))))];
-    const rows = useMemo(() => compare(events, mk), [events, mk]);
+    const rows = useMemo(() => compare(events, mk, asOf, staleMin), [events, mk, asOf, staleMin]);
     const cols: Col<(typeof rows)[number]>[] = [
         { id: 'sel', label: 'Selection', width: 220, sort: (r) => r.event, render: (r) => <div className="sc-cell"><b>{r.selection}</b><small>{r.event} · {time(r.start)}</small></div> },
         { id: 'best', label: 'Best', num: true, sort: (r) => r.best, render: (r) => <b className="hi">{fmt(r.best, f)}</b> },

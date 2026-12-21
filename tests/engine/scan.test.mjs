@@ -47,3 +47,34 @@ test('price history records only changes and reports movement', () => {
     const e2 = ev([{ ...h2h('fanduel', 'FanDuel', 1.8, 2.25), last_update: iso(-5) }]); e2.bookmakers[0].markets[0].last_update = iso(-5);
     assert.equal(S.addSnapshot(hist, [e2], NOW + 2), 2); const mv = S.moves(hist, [e2]); assert.equal(mv.length, 2); near(mv.find((m) => m.selection.startsWith('Celtics')).changePct, (1 / 1.8 - 1 / 1.9) * 100);
 });
+
+test('merge complementary snapshots and keep newest whole market without mutating input', () => {
+    const a = ev([h2h('a','A',1.8,2.3,40), h2h('b','B',1.9,1.9)]);
+    const props = {key:'player_points',outcomes:[],last_update:iso(2)};
+    const b = ev([h2h('a','A',2,2), h2h('c','C',2,2)], 'other');
+    b.bookmakers[0].markets.push(props);
+    for (const pair of [[a,b],[b,a]]) {
+        const [merged] = S.dedupeEvents(pair);
+        assert.equal(merged.bookmakers.length,3);
+        const book = merged.bookmakers.find(x=>x.key==='a');
+        assert.equal(book.markets.length,2);
+        assert.equal(book.markets.find(x=>x.key==='h2h').outcomes[0].price,2);
+        assert.equal(S.compare(pair,'h2h',NOW,30).length,2);
+    }
+    assert.equal(a.bookmakers[0].markets.length,1);
+    assert.equal(S.compare([a], 'h2h', NOW+31*60000,30).length,0);
+});
+test('separate leagues and same-hour games, normalize equivalent time zones', () => {
+    const a=ev([]);
+    assert.equal(S.dedupeEvents([a,{...a,sport_title:'NCAA'},{...a,commence_time:'2026-12-21T00:30:00Z'},{...a,commence_time:'2026-12-20T19:00:00-05:00'}]).length,3);
+});
+test('player projection reports prior-only misses, pushes and small samples', async () => {
+    const file=join(tmpdir(), 'pl-projection-'+process.pid+'.mjs');
+    await build({entryPoints:['src/components/forecastLab/projection.ts'],outfile:file,bundle:true,format:'esm',platform:'node'});
+    const {projectStat}=await import(pathToFileURL(file).href);
+    const history=Array.from({length:15},(_,i)=>({date:String(i+1).padStart(2,'0'),value:i===14?20:10}));
+    const r=projectStat(history,10);
+    assert.equal(r.tests,10); near(r.error80,0); near(r.mae,1);
+    assert.equal(r.pushes,14); assert.equal(r.prob,null);
+    assert.equal(projectStat(history.slice(1),10).error80,null);
+});

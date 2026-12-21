@@ -191,9 +191,29 @@
     document.querySelectorAll(".pv-side button, #pl-tabs button").forEach((b) => { const t = norm(b.innerText.replace(/\s*\d+\s*$/, "")); if (HIDE_LIVE.has(t)) b.style.display = "none"; });
     document.querySelectorAll(".pv-status > *").forEach((el) => { if (/no odds key/i.test(el.innerText ?? "")) el.style.display = "none"; });
   };
-  const run = () => { queued = false; try { hideEmpty(); scan(document.body); } catch (e) { console.warn("site add-ons", e); } };
-  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-  document.addEventListener("DOMContentLoaded", run);
+  // Scan only changed branches after initial render, coalescing nested updates.
+  const dirty = new Set();
+  const run = () => {
+    queued = false;
+    const roots = [...dirty].filter(el => {
+      if (!el.isConnected) return false;
+      for (let p = el.parentElement; p; p = p.parentElement) if (dirty.has(p)) return false;
+      return true;
+    });
+    dirty.clear();
+    try { hideEmpty(); for (const root of roots) scan(root); } catch (e) { console.warn("site add-ons", e); }
+  };
+  new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === "characterData") dirty.add(record.target.parentElement || document.body);
+      for (const node of record.addedNodes) {
+        if (node.nodeType === 1) dirty.add(node);
+        else if (node.nodeType === 3 && node.parentElement) dirty.add(node.parentElement);
+      }
+    }
+    if (dirty.size && !queued) { queued = true; requestAnimationFrame(run); }
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  document.addEventListener("DOMContentLoaded", () => { dirty.add(document.body); run(); });
   // Daily Top Picks sheets are 1080 wide; on the website they shrink to fit the screen instead of being cropped.
   if (embedded) {
     const fit = () => document.querySelectorAll(".daily-wrap").forEach((w) => { for (const c of w.children) { c.style.zoom = ""; if (window.innerWidth <= 860 && c.matches(".daily-card:not(.sheet)")) continue; const nat = c.offsetWidth; if (nat) c.style.zoom = String(Math.min(1, w.clientWidth / nat)); } });

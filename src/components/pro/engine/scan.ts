@@ -41,11 +41,33 @@ export function pickLabel(m: string, o: Outcome) {
 }
 const updatedAt = (b: Book, m: Market) => Date.parse(m.last_update ?? b.last_update ?? '') || 0;
 export function isStale(b: Book, m: Market, now: number, staleMin: number) { if (!staleMin) return false; const t = updatedAt(b, m); return !t || now - t > staleMin * 60000; }
-/** Same event listed twice (the service sometimes returns both an old and a new id): keep the one with more books. */
+// Game lines and player props may arrive in separate responses. Keep one
+// complete snapshot per book and market, never mix sides from different times.
 export function dedupeEvents(events: OddsEvent[]) {
-    const best = new Map<string, OddsEvent>();
-    for (const e of events) { const k = `${normName(e.away_team)}@${normName(e.home_team)}@${e.commence_time.slice(0, 13)}`; const cur = best.get(k); if (!cur || e.bookmakers.length > cur.bookmakers.length) best.set(k, e); }
-    return [...best.values()];
+    const games = new Map<string, OddsEvent>();
+    for (const e of events) {
+        const time = Date.parse(e.commence_time);
+        const key = JSON.stringify([e.sport_key || e.sport_title, normName(e.away_team) || e.away_team,
+            normName(e.home_team) || e.home_team, Number.isFinite(time) ? time : e.id]);
+        const current = games.get(key);
+        if (!current) { games.set(key, e); continue; }
+        const books = new Map<string, Book>();
+        for (const book of [...current.bookmakers, ...e.bookmakers]) {
+            const prev = books.get(book.key);
+            const markets = new Map<string, Market>();
+            for (const source of prev ? [prev, book] : [book]) {
+                for (const market of source.markets) {
+                    const old = markets.get(market.key);
+                    if (!old || updatedAt(source, market) > updatedAt(prev ?? source, old)) {
+                        markets.set(market.key, { ...market, last_update: market.last_update ?? source.last_update ?? '' });
+                    }
+                }
+            }
+            books.set(book.key, { ...book, markets: [...markets.values()] });
+        }
+        games.set(key, { ...current, bookmakers: [...books.values()] });
+    }
+    return [...games.values()];
 }
 export function bookList(events: OddsEvent[]) { const m = new Map<string, string>(); for (const e of events) for (const b of e.bookmakers) m.set(b.key, b.title); return [...m].map(([key, title]) => ({ key, title })).sort((a, b) => a.title.localeCompare(b.title)); }
 export const countPrices = (events: OddsEvent[]) => events.reduce((n, e) => n + e.bookmakers.reduce((k, b) => k + b.markets.reduce((j, m) => j + m.outcomes.length, 0), 0), 0);

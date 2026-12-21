@@ -16,12 +16,17 @@
     { label: "My Bets", items: ["My Picks", "Live Tracker", "Parlay"] },
   ];
   // Shorter tab names where the screen's own name repeats the group's.
-  const TAB_NAME = { "Injuries & Lineups": "Injuries & Lineups", "Odds Screen": "All books", "Live Board": "Board", "Live Games": "Live now", "Games": "Schedule", "Players": "Players", "Mathematical Audit": "Audit", "Player Props": "Prop research", "Props": "Prop prices" };
+  const TAB_NAME = { "Today's Best": "Top picks", "Daily Top Picks": "Daily card", "Injuries & Lineups": "Injuries & Lineups", "Odds Screen": "All books", "Live Board": "Board", "Live Games": "Live now", "Games": "Schedule", "Players": "Players", "Mathematical Audit": "Audit", "Player Props": "Prop research", "Props": "Prop prices" };
   const norm = (s) => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
   const label = (b) => norm((b.querySelector("span")?.innerText || b.innerText || "").split("\n")[0]);
   const LAST_KEY = "pl.menu.last";
   let last = {}; try { last = JSON.parse(localStorage.getItem(LAST_KEY) || "{}") || {}; } catch {}
-  const saveLast = () => { try { localStorage.setItem(LAST_KEY, JSON.stringify(last)); } catch {} };
+  let saved = JSON.stringify(last);
+  const saveLast = () => {
+    const next = JSON.stringify(last);
+    if (next === saved) return;
+    try { localStorage.setItem(LAST_KEY, next); saved = next; } catch {}
+  };
 
   const css = document.createElement("style");
   css.textContent = `
@@ -31,17 +36,23 @@
       padding: 6px 12px; background: #0a0c10; border-bottom: 1px solid rgba(255,255,255,.07); }
     .pl-subtabs::-webkit-scrollbar { display: none; }
     .pl-subtabs[hidden] { display: none !important; }
-    .pl-subtabs button { flex: none; font: 600 12px/1 inherit; font-family: inherit; color: #a7adb8; background: transparent;
-      border: 1px solid rgba(255,255,255,.1); border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; }
+    .pl-subtabs button { flex: none; font-size: 13px; font-weight: 600; line-height: 1.25; min-height: 38px; font-family: inherit; color: #a7adb8; background: transparent;
+      border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 7px 13px; cursor: pointer; white-space: nowrap; }
+    @media(max-width:860px) { .pl-subtabs { padding: 6px 16px; gap: 8px; } .pl-subtabs button { min-height: 44px; } }
     .pl-subtabs button:hover { color: #fff; border-color: rgba(255,255,255,.22); }
     .pl-subtabs button[aria-selected="true"] { color: #0a0c10; background: var(--accent, #b6ff3b); border-color: transparent; }
+    html[data-theme="light"] .pl-subtabs { background: #f8fafc; border-color: #dbe1ea; }
+    html[data-theme="light"] .pl-subtabs button { color: #334155; border-color: #cbd5e1; }
+    html[data-theme="light"] .pl-subtabs button:hover { background: #ede9fe; }
+    html[data-theme="light"] .pl-subtabs button[aria-selected="true"] { color: white; background: #6d28d9; border-color: transparent; }
     .pl-subtabs button:focus-visible { outline: 2px solid #a68cff; outline-offset: 2px; }
     html.pl-ext-open .pv-main > .pl-subtabs:not([hidden]) { display: flex !important; }
   `;
   document.head.appendChild(css);
 
   let nav, bar, groupBtns = new Map(), busy = false;
-  const members = (g) => g.items.map((name) => [...nav.querySelectorAll(":scope > button")].find((b) => !b.classList.contains("pl-group") && label(b) === norm(name))).filter(Boolean);
+  const screens = new Map();
+  const members = (g) => g.items.map((name) => screens.get(norm(name))).filter(Boolean);
   // A screen the app itself has switched off (inline display:none before we grouped it) gets no tab.
   const available = (b) => b.dataset.plHiddenByApp !== "1";
 
@@ -71,7 +82,13 @@
         bar.append(t);
       }
     }
-    for (const t of bar.children) t.setAttribute("aria-selected", String(t.dataset.target === label(active.on)));
+    const current = label(active.on);
+    for (const t of bar.children) {
+      const selected = t.dataset.target === current;
+      if (t.getAttribute("aria-selected") === String(selected)) continue;
+      t.setAttribute("aria-selected", String(selected));
+      if (selected) bar.scrollLeft = t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2;
+    }
     saveLast();
   };
 
@@ -80,8 +97,12 @@
     try {
       nav = document.querySelector(".pv-side nav.pl-merged"); if (!nav) return;
       const main = document.querySelector(".pv-main");
-      if (main && !bar) { bar = document.createElement("div"); bar.className = "pl-subtabs"; bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", "Pages in this section"); bar.hidden = true; main.prepend(bar); }
-      const firstScreen = nav.querySelector(":scope > button:not(.pl-group)");
+      if (main && !bar?.isConnected) { bar = document.createElement("div"); bar.className = "pl-subtabs"; bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", "Pages in this section"); bar.hidden = true; main.prepend(bar); }
+      screens.clear();
+      for (const b of nav.querySelectorAll(":scope > button:not(.pl-group)")) {
+        const key = label(b);
+        if (!screens.has(key)) screens.set(key, b);
+      }
       for (const g of GROUPS) {
         const ms = members(g); if (!ms.length) continue;
         for (const m of ms) {
@@ -108,7 +129,7 @@
       const now = [...nav.children].filter((c) => want.includes(c));
       const inPlace = now.length === want.length && now.every((c, i) => c === want[i]) && (!anchor || want[want.length - 1].nextElementSibling === anchor);
       if (!inPlace) for (const b of want) nav.insertBefore(b, anchor);
-      void firstScreen;
+
       paint();
     } finally { busy = false; }
   };

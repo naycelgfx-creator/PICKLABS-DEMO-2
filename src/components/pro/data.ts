@@ -56,7 +56,8 @@ export function loadGames(lg: League, day: Date): Promise<Game[]> {
                 const away = cs.find((k: any) => k.homeAway === 'away') ?? cs[1] ?? {};
                 return { id: String(e.id), date: e.date, state: e.status?.type?.state ?? 'pre', detail: e.status?.type?.shortDetail ?? '', away: side(away), home: side(home) };
             }));
-        p.catch(() => sched.delete(key));
+        const expire = () => { if (sched.get(key) === p) sched.delete(key); };
+        p.then(() => setTimeout(expire, 60000), expire);
         sched.set(key, p);
     }
     return p;

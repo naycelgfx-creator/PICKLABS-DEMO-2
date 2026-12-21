@@ -51,7 +51,6 @@ export function ProApp({ onNavigate, signedIn = false }: { onNavigate: (p: strin
     const openPlayer = (id: string, game?: Game, stat?: string, line?: number) => { setPv({ id, game, stat, line }); window.scrollTo(0, 0); };
     // "Compare prices" leaves the player page for the scanner and remembers how to come back to it.
     const back = useRef<{ pv: NonNullable<typeof pv>; tab: Tab; q: string; name: string } | null>(null);
-    const [, rerender] = useState(0);
     const compare = (name: string) => {
         if (!pv) return;
         let q = ''; try { q = JSON.parse(localStorage.getItem(qKey()) ?? '""'); localStorage.setItem(qKey(), JSON.stringify(name)); } catch { /* storage blocked */ }

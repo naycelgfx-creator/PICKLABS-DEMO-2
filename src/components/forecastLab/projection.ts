@@ -22,7 +22,12 @@ export function projectStat(history:Sample[],line:number|null){
     baseline.push(Math.abs(last.reduce((s,x)=>s+x.value,0)/5-r.value))
   }
   const avg=(xs:number[])=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null
-  return {...estimate(rows),n:Math.min(20,rows.length),tests:errors.length,mae:avg(errors),baseline:avg(baseline)}
+  const sorted=[...errors].sort((a,b)=>a-b)
+  // Descriptive only. This is not a prediction interval for the next game.
+  const error80=sorted.length>=10?sorted[Math.ceil(sorted.length*0.8)-1]:null
+  const sample=rows.slice(0,20)
+  const pushes=sample.filter(x=>x.value===line).length
+  return {...estimate(rows),error80,pushes,n:Math.min(20,rows.length),tests:errors.length,mae:avg(errors),baseline:avg(baseline)}
 }
 export function quoteBoard(raw:string){
  if(!raw.trim())return []
