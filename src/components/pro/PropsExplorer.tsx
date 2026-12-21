@@ -462,7 +462,7 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                 <div className="px-chartcard">
                     {err && <div className="pro-empty">This player's game log didn't load ({err}).</div>}
                     {!all && !err && <div className="pro-empty" role="status"><span className="pro-spin" />Reading the game log…</div>}
-                    {all && <Chart xs={filtered} line={L} next={`${p.home ? 'vs' : '@'} ${p.opp.abbr}`} label={d.long} />}
+                    {all && <Chart lg={lg.id} xs={filtered} line={L} next={`${p.home ? 'vs' : '@'} ${p.opp.abbr}`} nextAbbr={p.opp.abbr} label={d.long} />}
                     {all && !filtered.length && <p className="pro-note">No games match these filters.</p>}
                 </div>
                 {showFilters && (
@@ -511,7 +511,14 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
     );
 }
 
-function Chart({ xs, line, next, label }: { xs: { g: LogGame; v: number }[]; line: number | null; next: string; label: string }) {
+/** Team logo from ESPN's public logo images, by the feed's team code (the same code the game log uses). */
+const teamLogo = (lg: string, abbr: string) => `https://a.espncdn.com/i/teamlogos/${lg}/500/${abbr.toLowerCase()}.png`;
+function Logo({ lg, abbr, x, y, size }: { lg: string; abbr: string; x: number; y: number; size: number }) {
+    const [bad, setBad] = useState(false);
+    if (bad || !abbr) return null;
+    return <image href={teamLogo(lg, abbr)} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid meet" onError={() => setBad(true)}><title>{abbr}</title></image>;
+}
+function Chart({ lg, xs, line, next, nextAbbr, label }: { lg: string; xs: { g: LogGame; v: number }[]; line: number | null; next: string; nextAbbr: string; label: string }) {
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => { ref.current?.scrollTo({ left: ref.current.scrollWidth }); }, [xs.length]);
     const max = Math.max(1, ...xs.map((x) => x.v), line ?? 0) * 1.12;
@@ -519,7 +526,7 @@ function Chart({ xs, line, next, label }: { xs: { g: LogGame; v: number }[]; lin
     const y = (v: number) => h - 28 - (v / max) * (h - 56);
     return (
         <div className="px-chart" ref={ref} role="img" aria-label={`${label}, ${xs.length} games${line != null ? `, ${xs.filter((x) => x.v > line).length} over ${line}` : ''}`}>
-            <svg width={w} height={h + 30} viewBox={`0 0 ${w} ${h + 30}`}>
+            <svg width={w} height={h + 50} viewBox={`0 0 ${w} ${h + 50}`}>
                 {[0.25, 0.5, 0.75, 1].map((t) => <line key={t} x1={40} x2={w} y1={y(max * t / 1.12)} y2={y(max * t / 1.12)} className="grid" />)}
                 {[0.5, 1].map((t) => <text key={t} x={34} y={y(max * t / 1.12) + 4} textAnchor="end" className="ax">{Math.round(max * t / 1.12)}</text>)}
                 {xs.map((x, i) => {
@@ -528,16 +535,18 @@ function Chart({ xs, line, next, label }: { xs: { g: LogGame; v: number }[]; lin
                         <g key={x.g.id + i}>
                             <rect x={cx} y={top} width={bw} height={Math.max(2, h - 28 - top)} rx={5} className={`bar ${cls}`}><title>{`${day(x.g.date)} ${x.g.atVs} ${x.g.opp}: ${x.v}`}</title></rect>
                             <text x={cx + bw / 2} y={h - 34} textAnchor="middle" className="val">{fmt(x.v)}</text>
-                            <text x={cx + bw / 2} y={h - 10} textAnchor="middle" className="opp">{x.g.atVs === '@' ? '@' : ''}{x.g.opp}</text>
-                            <text x={cx + bw / 2} y={h + 6} textAnchor="middle" className="dt">{day(x.g.date)}</text>
-                            {x.g.season === 'last' && <text x={cx + bw / 2} y={h + 20} textAnchor="middle" className="dt">last szn</text>}
+                            <Logo lg={lg} abbr={x.g.opp} x={cx + (bw - 24) / 2} y={h - 24} size={24} />
+                            <text x={cx + bw / 2} y={h + 14} textAnchor="middle" className="opp">{x.g.atVs === '@' ? '@' : ''}{x.g.opp}</text>
+                            <text x={cx + bw / 2} y={h + 28} textAnchor="middle" className="dt">{day(x.g.date)}</text>
+                            {x.g.season === 'last' && <text x={cx + bw / 2} y={h + 42} textAnchor="middle" className="dt">last szn</text>}
                         </g>
                     );
                 })}
                 <g>
                     <rect x={46 + xs.length * (bw + gap)} y={y(line ?? 0) - 1} width={bw} height={Math.max(2, h - 28 - y(line ?? 0))} rx={5} className="bar next" />
                     <text x={46 + xs.length * (bw + gap) + bw / 2} y={h - 34} textAnchor="middle" className="val">?</text>
-                    <text x={46 + xs.length * (bw + gap) + bw / 2} y={h - 10} textAnchor="middle" className="opp">{next}</text>
+                    <Logo lg={lg} abbr={nextAbbr} x={46 + xs.length * (bw + gap) + (bw - 24) / 2} y={h - 24} size={24} />
+                    <text x={46 + xs.length * (bw + gap) + bw / 2} y={h + 14} textAnchor="middle" className="opp">{next}</text>
                 </g>
                 {line != null && <><line x1={40} x2={w} y1={y(line)} y2={y(line)} className="ln" /><text x={4} y={y(line) + 4} className="lnl">{line}</text></>}
             </svg>
