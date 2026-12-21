@@ -576,3 +576,23 @@ html[data-theme="light"] .pro .pro-discord, html[data-theme="light"] .pro .pro-d
 .imp .field select, .imp .field input:not([type=checkbox]) { width: 100%; min-height: 46px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--pro-line, #2a3036); background: var(--pro-bg2, #0f1215); color: inherit; padding: 0 12px; font: inherit; -webkit-appearance: none; appearance: none; }
 .imp .field select { background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 34px; }
 .imp .field select:focus, .imp .field input:focus { outline: none; border-color: var(--lime, #a3fe00); box-shadow: 0 0 0 3px rgba(163,254,0,.2); }
+
+/* "Is this line fair?" */
+.fair__in { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 12px; margin: 10px 0; }
+.fair__in input { width: 100%; min-height: 46px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--pro-line, #2a3036); background: var(--pro-bg2, #0f1215); color: inherit; padding: 0 12px; font: inherit; font-variant-numeric: tabular-nums; }
+.fair__in input[aria-invalid=true] { border-color: #ff6b7a; }
+.fair__line { display: flex; gap: 8px; } .fair__line input { flex: 1; min-width: 0; }
+.fair__card { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.fair__card > div { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: rgb(var(--ink) / .04); border: 1px solid rgb(var(--ink) / .08); }
+.fair__card small { color: var(--pro-muted, #9aa3ab); font-size: 13px; font-weight: 600; } .fair__card b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; } .fair__card em { font-style: normal; color: var(--pro-muted, #9aa3ab); font-size: 13px; }
+.fair__big { grid-column: 1 / -1; } .fair__big b.fair__model { font-size: 36px; color: #a78bfa; }
+.fair__card b.g { color: #a3fe00; } .fair__card b.r { color: #ff6b7a; }
+.fair__bars { display: grid; gap: 8px; margin: 6px 0 12px; }
+.fair__bar { display: grid; grid-template-columns: 130px 1fr 60px; align-items: center; gap: 10px; font-size: 14px; }
+.fair__bar i { height: 12px; border-radius: 999px; background: rgb(var(--ink) / .08); overflow: hidden; } .fair__bar u { display: block; height: 100%; border-radius: 999px; transition: width .25s ease; }
+.fair__bar u.be { background: #e8b84a; } .fair__bar u.mk { background: #38bdf8; } .fair__bar u.md { background: #8b5cf6; } .fair__bar b { text-align: right; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .fair__bar u { transition: none; } }
+.fair__say { padding: 12px 14px; border-radius: 12px; background: rgba(139,92,246,.10); border: 1px solid rgba(139,92,246,.3); line-height: 1.5; }
+.fair__alt h4 { margin: 14px 0 6px; } .fair__alt tr.me th, .fair__alt tr.me td { color: #a3fe00; }
+.fair__why { margin-top: 12px; } .fair__why summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; } .fair__why li { margin-bottom: 6px; }
+@media (max-width: 560px) { .fair__bar { grid-template-columns: 96px 1fr 52px; } }
