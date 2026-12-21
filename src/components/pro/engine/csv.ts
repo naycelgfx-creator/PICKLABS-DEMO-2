@@ -133,6 +133,8 @@ export function toEvents(rows: Row[]): OddsEvent[] {
         const o: Outcome = { name: x.outcome, price: x.decimal_odds, ...(x.line != null ? { point: x.line } : {}), ...(x.participant_id && !GAME_MARKETS.has(x.market) ? { description: x.participant_id } : {}) };
         m.outcomes.push(o);
     }
+    // A moneyline with a draw (soccer) is a three-way market; the scanner prices it as one, apart from two-way lines.
+    for (const e of evs.values()) for (const b of e.bookmakers) for (const m of b.markets) if (m.key === 'h2h' && m.outcomes.length === 3) m.key = 'h2h_3_way';
     return [...evs.values()].map(({ _teams, ...e }) => {
         const t = [..._teams];
         return { ...e, away_team: e.away_team || t[0] || e.id.replace(/^import:/, ''), home_team: e.home_team || t[1] || '' };

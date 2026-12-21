@@ -5,6 +5,7 @@ import { ReceivingChart } from './ReceivingChart';
 import { PlayerTools } from './PlayerTools';
 import { hitRate } from './engine/identity';
 import { predictProp } from './engine/predict';
+import { FairCheck } from './FairCheck';
 import { Learn, useMode } from './Learn';
 import { applySplit, restDays, describeSplit, minutesOf, NO_FILTER, SMALL_SAMPLE, type SplitFilter } from './engine/splits';
 
@@ -169,6 +170,8 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack, onCompa
                     <p className="pro-muted">Not included: injuries, lineups, minutes limits and teammates' absences (the feed doesn't list them here). Check the team's injury report. Latest game in the log: {lastGame ? new Date(lastGame).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}. Past results don't guarantee anything.</p>
                 </>)}
             </section>
+
+            <FairCheck est={est} line={ln} side={side} values={logAll.map((x) => ({ date: x.g.date, value: x.v }))} stat={d.long} player={a.name} setLine={(n) => setLine(n)} />
 
             <div className="pro-pv__grid">
                 <section className="pro-pv__panel">

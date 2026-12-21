@@ -181,16 +181,16 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
          tab === 'saved' ? <SavedTab saved={saved} setSaved={setSaved} f={fmtOdds} density={density} /> :
          tab === 'history' ? <HistoryTab log={log} f={fmtOdds} density={density} /> : (
         <div className="pro-connect">
-            <h2>{SCAN_TABS.find(t => t.id === tab)?.label} · Live prices are off</h2>
-            <p>Live prices are off until you add your own key from The Odds API. Nothing is loaded and no requests are used until then. The calculator, saved items and history work without a key.</p>
-            <button type="button" className="pro-btn" onClick={() => setTab('calc')}>Open calculator</button>
-            <ol><li><a href="https://the-odds-api.com/" target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline'}}>Get a key from The Odds API ↗</a></li><li>Paste your key below. PickLabs keeps it in this tab until you close it.</li></ol>
-            <form onSubmit={(e) => { e.preventDefault(); const k = draft.trim(); if (k) { setErr(""); setKey(k); setK(k); setDraft(''); } }}>
-                <label className="field"><span>API key</span><input type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
-                <button className="pro-btn" type="submit" disabled={!draft.trim()}>Connect</button>
-            </form>
+            <h2>{SCAN_TABS.find(t => t.id === tab)?.label}</h2>
+            <p>Add the prices you see in your sportsbook apps and PickLabs finds plus-EV bets, arbitrage and middles for you, free and with no key. The calculator, saved items and history work right away. <button type="button" className="pro-link" onClick={() => setTab('calc')}>Open the calculator</button></p>
             <ImportPrices onSave={setSnap} />
-            <p className="pro-muted">A game refresh uses 3 requests per sport and region; player props use more. PickLabs stops at your request limit ({getBudget()} per session to start; change it in Settings) and never switches to a paid service.</p>
+            <details className="sc-ownkey"><summary>Optional: use your own live odds key</summary>
+                <p className="pro-muted">PickLabs doesn't need this. If you already have a key from The Odds API, PickLabs can load live prices with it. Your key stays in this tab until you close it, PickLabs stops at your request limit ({getBudget()} per session to start; change it in Settings) and never switches to a paid service.</p>
+                <form onSubmit={(e) => { e.preventDefault(); const k = draft.trim(); if (k) { setErr(""); setKey(k); setK(k); setDraft(''); } }}>
+                    <label className="field"><span>API key</span><input type="password" autoComplete="off" value={draft} onChange={(e) => setDraft(e.target.value)} /></label>
+                    <button className="pro-btn ghost" type="submit" disabled={!draft.trim()}>Connect</button>
+                </form>
+            </details>
         </div>)}
         </div>
     );
@@ -201,15 +201,15 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
         <div className={`sc${mode === 'simple' ? ' sc--simple' : ''}`}>
             {usingImport && snap ? (
                 <div className="sc-snap" role="status">
-                    <p><b>Imported snapshot, not live.</b> {snap.rows} prices from {snap.name}, seen {new Date(snap.observedFrom).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{snap.observedTo !== snap.observedFrom ? ` to ${new Date(snap.observedTo).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}. Prices can have changed since. Alerts are off for imported prices.</p>
+                    <p><b>Imported snapshot, not live.</b> {snap.rows} prices{snap.sources?.length ? ` (${snap.sources.join(', ')})` : ''} from {snap.name}, seen {new Date(snap.observedFrom).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{snap.observedTo !== snap.observedFrom ? ` to ${new Date(snap.observedTo).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}. Prices can have changed since. Alerts are off for imported prices.</p>
                     <div className="sc-snap__act">
                         {key && <button className="pro-btn ghost" onClick={() => setSource('feed')}>Use live feed instead</button>}
-                        <button className="pro-btn ghost" onClick={() => setShowImport((v) => !v)} aria-expanded={showImport}>Replace import</button>
+                        <button className="pro-btn" onClick={() => setShowImport((v) => !v)} aria-expanded={showImport}>Add or replace prices</button>
                         <button className="pro-btn ghost" onClick={() => setSnap(null)}>Remove imported prices</button>
                     </div>
                 </div>
             ) : snap ? <p className="pro-note">You also have imported prices saved. <button className="pro-link" onClick={() => setSource('import')}>Use imported prices</button></p> : null}
-            {showImport && <ImportPrices onSave={setSnap} onCancel={() => setShowImport(false)} />}
+            {showImport && <ImportPrices onSave={setSnap} current={snap} onCancel={() => setShowImport(false)} />}
             <div className="sc-head">
                 {!usingImport && <div className="sc-sports">
                     <button className="pro-btn ghost" aria-expanded={pickSports} onClick={() => setPickSports((v) => !v)}>Sports: {sportList.length === 1 ? (sports?.find((x) => x.key === sport)?.title ?? sport) : `${sportList.length} selected`}</button>
@@ -248,7 +248,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
                     {tab === 'alerts' && <AlertsTab />}
                 </>
             )}
-            <p className="pro-note">Prices from your The Odds API key. Fair prices and edges are estimates from those prices, not guarantees. Books can limit or refuse bets, change prices, and settle overtime, voids and player props differently. 21+.</p>
+            <p className="pro-note">{usingImport ? "Prices you imported (a snapshot, not live)." : "Prices from your own odds key."} Fair prices and edges are estimates from those prices, not guarantees. Books can limit or refuse bets, change prices, and settle overtime, voids and player props differently. 21+.</p>
         </div>
     );
 }

@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:engine": "node --test tests/engine/math.test.mjs tests/engine/scan.test.mjs tests/engine/spec.test.mjs tests/engine/brief.test.mjs tests/engine/receiving.test.mjs tests/engine/matchup.test.mjs tests/engine/whopauth.test.mjs tests/engine/nflmatchup.test.mjs tests/engine/owner.test.mjs src/components/forecastLab/feed.test.mjs src/components/forecastLab/forecast.test.mjs src/components/forecastLab/matchStats.test.mjs src/components/forecastLab/paper.test.mjs src/components/forecastLab/player.test.mjs src/components/forecastLab/projection.test.mjs src/components/forecastLab/soccer.test.mjs",
+    "test:engine": "node --test tests/engine/math.test.mjs tests/engine/scan.test.mjs tests/engine/spec.test.mjs tests/engine/brief.test.mjs tests/engine/receiving.test.mjs tests/engine/matchup.test.mjs tests/engine/whopauth.test.mjs tests/engine/nflmatchup.test.mjs tests/engine/owner.test.mjs tests/engine/importers.test.mjs tests/engine/edge.test.mjs src/components/forecastLab/feed.test.mjs src/components/forecastLab/forecast.test.mjs src/components/forecastLab/matchStats.test.mjs src/components/forecastLab/paper.test.mjs src/components/forecastLab/player.test.mjs src/components/forecastLab/projection.test.mjs src/components/forecastLab/soccer.test.mjs",
     "test:browser": "node tests/browser/free-access.cjs && node tests/browser/import-prices.cjs && node tests/browser/charts.cjs && node tests/browser/home-effects.cjs && node tests/browser/player-estimate.cjs"
   },
   "dependencies": {
@@ -17,7 +17,8 @@
     "@supabase/supabase-js": "2.120.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "recharts": "^3.7.0"
+    "recharts": "^3.7.0",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.13.0",
