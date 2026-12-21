@@ -15,6 +15,7 @@ import {
     loadSlate, loadTeam, loadInjuries, loadDefense, thisSeason, bothSeasons, importedLines, statDefs, series, hits, avg, streakOf, refLine, implied,
     type RosterPlayer, type Defense, type Injury, type BookLine, type Slate,
 } from './explorer';
+import { ShotPanels } from './ShotPanels';
 import './explorer.css';
 
 type Open = (id: string, game?: Game, stat?: string, line?: number) => void;
@@ -495,6 +496,7 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
             </div>
             <div className="px-panels">
                 <Impact p={p} d={d} all={all} mates={mateList} playedIn={playedIn} line={L} />
+                {lg.id === 'nba' && <ShotPanels lg={lg} d={d} log={all} p={{ id: p.id, short: p.short, pos: p.pos, teamAbbr: p.team, oppId: p.opp.id, oppAbbr: p.opp.abbr, oppName: p.opp.name }} />}
                 <section className="px-card">
                     <h3>Opponent defense</h3>
                     {oppd ? <dl className="px-kv">

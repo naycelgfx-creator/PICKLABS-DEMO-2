@@ -184,3 +184,21 @@
   .px-crumb__meta { margin-left: 0; flex-basis: 100%; }
   .px-kv div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* NBA shot panels */
+.px-cardhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.px-court { display: block; width: 100%; max-width: 460px; margin: 4px auto; }
+.px-court .ln { stroke: rgba(255,255,255,.35); stroke-width: 1.5; }
+.px-court .rim { fill: none; stroke: #f5a742; stroke-width: 2; }
+.px-court .bdg { fill: rgba(10,12,16,.88); stroke: rgba(255,255,255,.18); }
+.px-court .bt { fill: #fff; font-size: 13px; font-weight: 800; }
+.px-court .bs { fill: #c9b8ff; font-size: 11px; font-weight: 700; }
+.px-stack { display: flex; height: 48px; border-radius: 10px; overflow: hidden; margin: 4px 0 10px; }
+.px-stack span { display: grid; place-content: center; text-align: center; min-width: 56px; padding: 0 6px; color: #06070a; }
+.px-stack span b { font-size: 14px; } .px-stack span small { font-size: 10.5px; font-weight: 700; }
+.px-stack .k0 { background: #a3fe00; } .px-stack .k1 { background: #c6f37a; } .px-stack .k2 { background: #8b5cf6; color: #fff; } .px-stack .k3 { background: #f5c542; }
+.px-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 10px; text-align: center; }
+.px-trio dt { color: var(--tx2); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.px-trio dd { margin: 2px 0 0; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.px-diff { display: inline-block; padding: 2px 6px; border-radius: 6px; font-weight: 800; font-size: 12px; }
+.px-diff.up { background: rgba(125,217,87,.25); color: #b6f59a; } .px-diff.down { background: rgba(239,79,90,.25); color: #ffb9be; }
