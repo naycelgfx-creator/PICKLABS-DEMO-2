@@ -1,0 +1,75 @@
+/* Player matchup panel: tiles (Odds, Similar, Defense, Shooting, Rankings, Injuries) and their views. */
+.ptl { --ptl-g: #5fc46c; --ptl-r: #e0614f; --ptl-y: #e8b84a; color: var(--tx, #f2f4f5); }
+.ptl__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ptl__tiles button { display: grid; justify-items: center; gap: 8px; min-height: 88px; padding: 14px 6px; border-radius: 16px; border: 1px solid var(--line, #2a3036); background: var(--s2, #171b21); color: var(--tx2, #9aa3ab); font-weight: 700; font-size: 16px; }
+.ptl__tiles button.on { color: var(--tx, #fff); background: var(--s3, #232a33); border-color: var(--lime, #a3fe00); box-shadow: inset 0 0 0 1px var(--lime, #a3fe00); }
+.ptl__tiles button:focus-visible { outline: 3px solid var(--lime, #a3fe00); outline-offset: 2px; }
+.ptl__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+.ptl__head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 800 22px/1.2 var(--ui-font, Inter, system-ui, sans-serif); }
+.ptl__head small { color: var(--tx2, #9aa3ab); font-size: 15px; }
+.ptl-pill { display: inline-block; padding: 4px 12px; border-radius: 10px; background: var(--s3, #232a33); font-weight: 800; font-size: 16px; }
+.ptl-pill.g { background: rgb(95 196 108 / .16); color: #7fe08b; } .ptl-pill.r { background: rgb(224 97 79 / .16); color: #ff8a7a; } .ptl-pill.y { background: rgb(232 184 74 / .16); color: #f2c968; }
+.ptl-home { color: var(--ptl-y); margin-left: 4px; }
+/* Odds */
+.ptl-odds__top { display: grid; grid-template-columns: 1fr minmax(0, 1.3fr) 1fr; align-items: center; gap: 8px; padding: 6px 0 16px; border-bottom: 1px solid var(--line, #2a3036); }
+.ptl-odds__col { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.ptl-odds__col b { font-size: 22px; } .ptl-odds__col small { color: var(--tx2, #9aa3ab); font-size: 16px; }
+.ptl-donut { width: 100%; max-width: 190px; justify-self: center; }
+.ptl-odds__team { padding: 14px 0; border-bottom: 1px solid var(--line, #2a3036); }
+.ptl-odds__team h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 19px; }
+.ptl-odds__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ptl-odds__grid > div { display: grid; justify-items: center; gap: 4px; padding: 12px 6px; border-radius: 12px; border: 1px solid var(--line, #2a3036); text-align: center; }
+.ptl-odds__grid small { color: var(--tx2, #9aa3ab); font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.ptl-odds__grid b { font-size: 22px; color: #8fb4ff; } .ptl-odds__grid > div:first-child b { color: var(--tx, #fff); }
+.ptl-odds__grid em { font-style: normal; color: var(--tx2, #9aa3ab); font-size: 14px; }
+/* Similar */
+.ptl-select select { min-height: 44px; min-width: 72px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line, #2a3036); background: var(--s2, #171b21); color: var(--tx, #fff); font: 700 17px inherit; }
+.ptl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ptl-table { border-radius: 14px; border: 1px solid var(--line, #2a3036); overflow: hidden; }
+.ptl-tr { display: grid; grid-template-columns: minmax(0, 1.6fr) 74px minmax(96px, 1fr); gap: 8px; align-items: center; padding: 12px; border-top: 1px solid var(--line, #2a3036); }
+.ptl-th { border-top: 0; color: var(--tx2, #9aa3ab); font-size: 14px; font-weight: 700; background: var(--s2, #171b21); }
+.ptl-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ptl-who > span:last-child { min-width: 0; } .ptl-who b { font-size: 16px; } .ptl-who small { color: var(--tx2, #9aa3ab); }
+.ptl-who img { vertical-align: -3px; }
+.ptl-when { display: block; color: var(--tx2, #9aa3ab); font-size: 13.5px; }
+.ptl-face { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--s3, #232a33); }
+.ptl-face img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.ptl-face i { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 800 11px/1 system-ui; font-style: normal; color: #fff; border: 2px solid var(--s1, #111418); }
+.ptl-face i.w { background: #2f8f55; } .ptl-face i.l { background: #b0403a; }
+.ptl-min { font-weight: 700; font-size: 15px; }
+.ptl-res { display: grid; gap: 4px; justify-items: end; text-align: right; }
+.ptl-res b { font-size: 20px; } .ptl-res b.g { color: #7fe08b; } .ptl-res b.r { color: #ff8a7a; } .ptl-res small { color: var(--tx2, #9aa3ab); font-size: 13px; }
+.ptl-bar { position: relative; display: block; width: 100%; max-width: 120px; height: 6px; border-radius: 3px; background: var(--s3, #232a33); }
+.ptl-bar u { display: block; height: 100%; border-radius: 3px; } .ptl-bar u.g { background: var(--ptl-g); } .ptl-bar u.r { background: var(--ptl-r); }
+.ptl-bar s { position: absolute; top: -2px; width: 3px; height: 10px; margin-left: -1px; background: #fff; text-decoration: none; }
+/* Defense and Shooting numbers */
+.ptl-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.ptl-kpis > div { display: grid; gap: 4px; padding: 14px; border-radius: 14px; border: 1px solid var(--line, #2a3036); background: var(--s2, #171b21); }
+.ptl-kpis small { color: var(--tx2, #9aa3ab); font-size: 14px; } .ptl-kpis b { font-size: 26px; font-weight: 900; } .ptl-kpis b.g { color: #7fe08b; } .ptl-kpis b.r { color: #ff8a7a; }
+.ptl-kpis em { font-style: normal; color: var(--tx2, #9aa3ab); font-size: 13.5px; }
+.ptl-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; color: var(--tx2, #9aa3ab); font-size: 14.5px; }
+.ptl-rank { display: inline-block; min-width: 40px; padding: 2px 7px; border-radius: 8px; font-weight: 800; font-size: 14px; text-align: center; color: #0b0d10; }
+.ptl-rank.r1 { background: #e0614f; } .ptl-rank.r2 { background: #ee8a3e; } .ptl-rank.r3 { background: #e8c24a; } .ptl-rank.r4 { background: #b9e35a; } .ptl-rank.r5 { background: #5fc46c; }
+.ptl-key { display: inline-grid; place-items: center; min-width: 30px; height: 26px; border-radius: 8px; border: 1px solid var(--line, #2a3036); font-weight: 800; color: var(--tx, #fff); }
+.ptl-sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
+.ptl-sw.weak { background: #5fc46c; } .ptl-sw.neutral { background: #e8b84a; } .ptl-sw.tough { background: #e0614f; } .ptl-sw.none { background: #3a424c; }
+.ptl-court { display: block; width: 100%; max-width: 520px; margin: 0 auto; border-radius: 0 0 40% 40% / 0 0 18% 18%; }
+.ptl-zl { cursor: pointer; } .ptl-zl:focus-visible rect { stroke: #fff; stroke-width: .4; }
+/* Rankings */
+.ptl-rk { width: 100%; border-collapse: collapse; text-align: center; font-size: 16px; }
+.ptl-rk th, .ptl-rk td { padding: 10px 6px; border-bottom: 1px solid var(--line, #2a3036); }
+.ptl-rk thead th { font-size: 18px; } .ptl-rk thead img { vertical-align: middle; margin-right: 6px; }
+.ptl-rk tbody th { color: var(--tx2, #9aa3ab); font-weight: 600; }
+.ptl-rk td .ptl-rank { margin-left: 6px; }
+/* Injuries */
+.ptl-inj { margin-bottom: 14px; }
+.ptl-inj h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 18px; } .ptl-inj h4 small { margin-left: auto; color: var(--tx2, #9aa3ab); font-weight: 600; font-size: 14px; }
+.ptl-injr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--s2, #171b21); margin-bottom: 6px; }
+.ptl-injr.me { box-shadow: inset 0 0 0 2px var(--ptl-y); }
+.ptl-injr b { font-size: 16px; } .ptl-injr small { color: var(--tx2, #9aa3ab); }
+@media (max-width: 480px) {
+  .ptl__tiles { grid-template-columns: repeat(3, 1fr); } .ptl__tiles button { min-height: 80px; font-size: 15px; }
+  .ptl-tr { grid-template-columns: minmax(0, 1fr) 58px 92px; padding: 10px; }
+  .ptl-odds__grid b { font-size: 19px; } .ptl-odds__col b { font-size: 19px; }
+}
+.ptl .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

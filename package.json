@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:engine": "node --test tests/engine/math.test.mjs tests/engine/scan.test.mjs tests/engine/spec.test.mjs tests/engine/brief.test.mjs tests/engine/receiving.test.mjs",
+    "test:engine": "node --test tests/engine/math.test.mjs tests/engine/scan.test.mjs tests/engine/spec.test.mjs tests/engine/brief.test.mjs tests/engine/receiving.test.mjs tests/engine/matchup.test.mjs",
     "test:browser": "node tests/browser/free-access.cjs && node tests/browser/import-prices.cjs && node tests/browser/charts.cjs && node tests/browser/home-effects.cjs && node tests/browser/player-estimate.cjs"
   },
   "dependencies": {

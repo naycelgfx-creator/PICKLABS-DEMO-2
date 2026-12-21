@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { League, Game } from './data';
 import { loadAthlete, statsFor, values, halfLine, median, type Athlete, type StatDef } from './research';
 import { ReceivingChart } from './ReceivingChart';
+import { PlayerTools } from './PlayerTools';
 import { hitRate } from './engine/identity';
 import { predictProp } from './engine/predict';
 import { Learn, useMode } from './Learn';
@@ -187,6 +188,8 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack, onCompa
                     </section>
                 )}
             </div>
+
+            {game && mine && opp && <PlayerTools league={{ id: lg.id, path: lg.path }} player={{ id: a.id, name: a.name, pos: a.pos }} stat={{ id: d.id, label: d.label }} mine={{ id: mine.id, abbr: mine.abbr, name: mine.name, logo: mine.logo }} opp={{ id: opp.id, abbr: opp.abbr, name: opp.name, logo: opp.logo }} gameId={game.id} />}
 
             {lg.id === 'nfl' && opp && (a.pos === 'WR' || a.pos === 'TE' || a.pos === 'RB') && <ReceivingChart a={a} opp={opp} />}
 
