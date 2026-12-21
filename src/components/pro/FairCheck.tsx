@@ -25,7 +25,7 @@ export function FairCheck({ est, line, side, values, stat, player, setLine }: {
     const market = useMemo(() => {
         if (price == null || otherPrice == null) return null;
         const d = devig([americanToDecimal(price), americanToDecimal(otherPrice)], 'multiplicative');
-        return d ? { p: d.probs[0], margin: d.overround * 100 } : null;
+        return d ? { p: d.probs[0], margin: (d.overround - 1) * 100 } : null; // overround is the sum of implied chances
     }, [price, otherPrice]);
     const r = price != null ? analyze({ american: price }, reliable ? modelP : null) : null;
     const alts = useMemo(() => altLines(values, line, 1, 3), [values, line]);
