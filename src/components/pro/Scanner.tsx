@@ -30,6 +30,8 @@ function Filters({ count, children }: { count: number; children: React.ReactNode
     if (!phone) return <div className="pro-filters">{children}</div>;
     return <div className="sc-fbox"><button className="pro-btn ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Filters{count ? ` · ${count} on` : ''}</button>{open && <div className="pro-filters">{children}</div>}</div>;
 }
+// Invalidate every pending operation, including refreshes started after mount.
+function invalidate(version: { current: number }) { version.current++; }
 function useSaved<T>(k: string, d: T): [T, (v: T) => void] {
     const [v, setV] = useState<T>(() => { try { const x = localStorage.getItem(scoped('pl_scan_' + k)); return x ? (JSON.parse(x) as T) : d; } catch { return d; } });
     return [v, (x: T) => { try { localStorage.setItem(scoped('pl_scan_' + k), JSON.stringify(x)); } catch { /* blocked */ } setV(x); }];
@@ -82,7 +84,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
         const version = ++historyVersion.current;
         setHist({});
         void get<Snapshot>(histKey, {}).then(h => { if (version === historyVersion.current) setHist(h); });
-        return () => { historyVersion.current++; };
+        return () => invalidate(historyVersion);
     }, [histKey]);
     const setSaved = (s: Saved[]) => { setSavedRaw(s); void put('saved', s); };
 
@@ -128,7 +130,7 @@ export function Scanner({ tab, setTab, Empty, Loading }: { tab: ScanTab; setTab:
     useEffect(() => {
         setGames([]); setProps([]); setAt(0); setChanges(0); setBusy(''); setErr('');
         void refresh(false);
-        return () => { request.current++; };
+        return () => invalidate(request);
     }, [refresh]);
     useEffect(() => { if (!auto || !key) return; const t = setInterval(() => { if (document.visibilityState === 'visible') void refresh(true); }, auto * 60000); return () => clearInterval(t); }, [auto, key, refresh]);
 
