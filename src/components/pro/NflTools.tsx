@@ -60,6 +60,9 @@ export function statFields(stat: { id: string; keys?: string[] }, grp: string): 
     return null;
 }
 export const nflGroup = (pos?: string) => { const p = (pos ?? '').toUpperCase(); return p === 'QB' || p === 'WR' || p === 'TE' ? p : p === 'RB' || p === 'FB' || p === 'HB' ? 'RB' : null; };
+const NAME: Record<K, string> = { pyd: 'pass yds', cmp: 'completions', att: 'pass att', ptd: 'pass TDs', int: 'INTs', ra: 'carries', ry: 'rush yds', rtd: 'rush TDs', tg: 'targets', rec: 'catches', recyd: 'rec yds', rectd: 'rec TDs' };
+export const statName = (ks: K[]) => (ks.length === 2 && ks.includes('rtd') && ks.includes('rectd') ? 'TDs' : ks.map((k) => NAME[k]).join(' + ').replace(/ yds \+ (\w+) yds/, ' + $1 yds'));
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const val = (l: Line, ks: K[]) => ks.reduce((t, k) => t + (l[k] ?? 0), 0);
 /** 1 = allows the fewest (hardest matchup). */
 function rank(def: Matchup['defense'], team: string, get: (d: Matchup['defense'][string]) => number) {
@@ -149,28 +152,28 @@ export function NflDefense(p: ToolsProps) {
     const D = m.data.defense, me = D[p.opp.abbr];
     if (!me) return <Fail text={`No ${p.opp.abbr} games in the ${m.data.season} play-by-play yet.`} />;
     const kpi = (label: string, v: number, rk: { r: number; n: number } | null, sub: string) => (
-        <div><small>{label}</small><b>{f1(v)}</b><em>{rk ? <>Rank <RankTag r={rk.r} n={rk.n} /> of {rk.n}</> : ''} {sub}</em></div>
+        <div><small>{label}</small><b>{f1(v)}</b><em>{sub}{rk ? <> · <RankTag r={rk.r} n={rk.n} /> of {rk.n}</> : ''}</em></div>
     );
     const posName = grp ? { QB: 'QBs', RB: 'RBs', WR: 'WRs', TE: 'TEs' }[grp] : '';
     return (
         <div>
             <div className="ptl__head"><h3>Defense rank<img src={p.opp.logo ?? logo(p.opp.abbr)} alt="" width={26} height={26} onError={hide} />{p.opp.abbr}</h3><small>{me.g} games</small></div>
             <div className="ptl-kpis">
-                {grp && ks ? kpi(`${p.stat.label} allowed to ${posName}`, val(me.by[grp], ks), rank(D, p.opp.abbr, (d) => val(d.by[grp], ks)), 'per game') : null}
+                {grp && ks ? kpi(`${cap(statName(ks))} allowed to ${posName}`, val(me.by[grp], ks), rank(D, p.opp.abbr, (d) => val(d.by[grp], ks)), 'per game') : null}
                 {kpi('Pass yards allowed', me.all.pyd, rank(D, p.opp.abbr, (d) => d.all.pyd), 'per game')}
                 {kpi('Rush yards allowed', me.all.ry, rank(D, p.opp.abbr, (d) => d.all.ry), 'per game')}
-                {kpi('Sacks', me.sacks, (() => { const x = rank(D, p.opp.abbr, (d) => -d.sacks); return x; })(), 'per game')}
+                {kpi('Sacks made', me.sacks, (() => { const x = rank(D, p.opp.abbr, (d) => -d.sacks); return x; })(), 'per game')}
             </div>
             {grp && grp !== 'QB' && (
                 <table className="ptl-rk ptl-rk--pos">
-                    <thead><tr><th scope="col">Allowed to</th><th scope="col">Rec</th><th scope="col">Rec yds</th><th scope="col">Rush yds</th></tr></thead>
+                    <thead><tr><th scope="col">Allowed</th><th scope="col">Rec</th><th scope="col">Rec yds</th><th scope="col">Rush yds</th></tr></thead>
                     <tbody>{(['WR', 'TE', 'RB'] as const).map((g) => (
                         <tr key={g} className={g === grp ? 'me' : ''}><th scope="row">{g}s</th>
                             {(['rec', 'recyd', 'ry'] as K[]).map((k) => { const rk = rank(D, p.opp.abbr, (d) => d.by[g][k]); return <td key={k}>{f1(me.by[g][k])} {rk && <RankTag r={rk.r} n={rk.n} />}</td>; })}
                         </tr>))}</tbody>
                 </table>
             )}
-            {!ks && <p className="pro-muted">{p.stat.label} isn't in the play-by-play summary, so the first box shows yards instead.</p>}
+            {!ks && <p className="pro-muted">{p.stat.label} isn't in the play-by-play summary, so only yards are shown.</p>}
             <p className="ptl-legend">Rank 1 allows the fewest. <RankTag r={1} n={32} /> hardest · <RankTag r={16} n={32} /> middle · <RankTag r={32} n={32} /> easiest. Sacks: #1 gets the most.</p>
             <p className="pro-note">Per-game averages of what each defense allowed, by the position of the player who gained it. <Credit m={m.data} /></p>
         </div>
@@ -202,7 +205,7 @@ export function NflSimilar(p: ToolsProps) {
                 <span className={`ptl-pill ${above * 2 >= rows.length ? 'g' : 'r'}`}>{above}/{rows.length} beat their average</span>
                 <span className={`ptl-pill ${(diff ?? 0) >= 0 ? 'g' : 'r'}`}>Avg diff: {diff! >= 0 ? '+' : ''}{f1(diff)} ({base ? `${diff! >= 0 ? '+' : ''}${f1((diff! / base) * 100)}%` : '—'})</span>
             </div>}
-            {!rows.length ? <Fail text={`No ${grp}s with ${p.stat.label} against ${p.opp.abbr} in their last ${m.data.vsGames} games.`} /> : (
+            {!rows.length ? <Fail text={`No ${grp}s with ${statName(ks)} against ${p.opp.abbr} in their last ${m.data.vsGames} games.`} /> : (
                 <div className="ptl-table" role="table" aria-label={`${grp}s against ${p.opp.abbr}: ${p.stat.label}`}>
                     <div className="ptl-tr ptl-th" role="row"><span role="columnheader">Player</span><span role="columnheader">Usage</span><span role="columnheader">Result</span></div>
                     {rows.map((r, i) => {
@@ -215,7 +218,7 @@ export function NflSimilar(p: ToolsProps) {
                                 </span>
                                 <span role="cell" className="ptl-min">{usage(r.s) || '—'}</span>
                                 <span role="cell" className="ptl-res">
-                                    <b className={hit ? 'g' : 'r'}>{f1(r.v)}</b> <small>{p.stat.label}</small>
+                                    <b className={hit ? 'g' : 'r'}>{f1(r.v)}</b> <small>{statName(ks)}</small>
                                     <i className="ptl-bar" aria-hidden="true"><u className={hit ? 'g' : 'r'} style={{ width: `${Math.min(100, (r.v / Math.max(r.a * 1.6, r.v, 1)) * 100)}%` }} /><s style={{ left: `${Math.min(100, (r.a / Math.max(r.a * 1.6, r.v, 1)) * 100)}%` }} /></i>
                                     <small>Season avg: {f1(r.a)} ({r.gp} g)</small>
                                 </span>
@@ -224,7 +227,7 @@ export function NflSimilar(p: ToolsProps) {
                     })}
                 </div>
             )}
-            <p className="pro-note">Every {grp} who had a {p.stat.label.toLowerCase()} chance against {p.opp.abbr} in their last {m.data.vsGames} games, compared with that player's own season average per game. Past sportsbook lines aren't in a free feed, so the season average stands in for the line. <Credit m={m.data} /></p>
+            <p className="pro-note">Every {grp} who had a carry, target or pass against {p.opp.abbr} in their last {m.data.vsGames} games, compared with that player's own season average per game. Past sportsbook lines aren't in a free feed, so the season average stands in for the line. <Credit m={m.data} /></p>
         </div>
     );
 }

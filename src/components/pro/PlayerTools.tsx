@@ -465,7 +465,7 @@ function Icon({ t }: { t: Tile }) {
         shooting: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01',
         rankings: 'M10 6h11M10 12h11M10 18h11M4 5l1.5-1V9M3.5 13a1.5 1.5 0 1 1 2.5 1.1L3.5 17H6',
         injuries: 'M12 21s-8-4.8-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.2-8 11-8 11zM8 12h2l1.5-2.5 2 5 1.5-2.5h1',
-        usage: 'M12 3v9h9A9 9 0 1 1 12 3zM15 2.5a7 7 0 0 1 6.5 6.5H15z',
+        usage: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
         weather: 'M7 18a4 4 0 0 1-.6-7.9A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9zM6 3.5v1.6M2.6 6.6l1.1 1.1M10 6.6l-1.1 1.1',
     };
     return <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d[t]} /></svg>;
