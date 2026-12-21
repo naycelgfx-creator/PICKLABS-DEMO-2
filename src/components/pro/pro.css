@@ -328,3 +328,12 @@
   .pro-field { grid-template-rows: repeat(2, 120px); } .pro-field::after { top: 120px; }
   .pro-pv__head h2 { font-size: 26px; }
 }
+/* Keep every page inside the screen width */
+.pro-pv { grid-template-columns: minmax(0, 1fr); }
+.pro-pv > *, .pro-pv__grid > *, .pro-rc__body > * { min-width: 0; }
+@media (max-width: 560px) {
+  .pro-filters label.pro-find { flex: 1 1 100%; } .pro-find input { width: 100%; }
+  .pro-line { flex-wrap: wrap; }
+}
+.pro, .pro *, .pro *::before, .pro *::after { box-sizing: border-box; }
+.pro-main { align-content: start; }
