@@ -99,7 +99,7 @@
       forecast.addEventListener("click", () => { window.top.location.href = "/forecast"; });
       const proBtn = document.createElement("button");
       proBtn.type = "button"; proBtn.dataset.plExt = "pro";
-      proBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Advanced Scanner';
+      proBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Market Scanner';
       proBtn.addEventListener("click", () => { window.top.location.href = "/pro#scan/ev"; });
       const tail = [...mirrors, proBtn, forecast, account];
       tail.forEach((m) => nav.append(m));
@@ -185,10 +185,12 @@
   };
   let queued = false;
   // Screens that only fill with paid multi-sportsbook odds feeds are removed from the website, so every screen shown has data.
-  const HIDE_LIVE = new Set(["boosts", "arbitrage", "middle bets", "keys"]);
+  // One scanner: the app's own odds screens (EV+ against a single sportsbook, odds screen, calculator, its scanner) are
+  // hidden here; the Market Scanner button opens the website's scanner, which shows where every fair price comes from.
+  const HIDE_LIVE = new Set(["boosts", "arbitrage", "middle bets", "keys", "ev+", "odds screen", "calculator", "advanced scanner"]);
   const hideEmpty = () => {
     if (!document.querySelector(".pv-side")) return;
-    document.querySelectorAll(".pv-side button, #pl-tabs button").forEach((b) => { const t = norm(b.innerText.replace(/\s*\d+\s*$/, "")); if (HIDE_LIVE.has(t)) b.style.display = "none"; });
+    document.querySelectorAll(".pv-side button, #pl-tabs button").forEach((b) => { const t = norm(b.innerText.replace(/\s*\d+\s*$/, "")); if (HIDE_LIVE.has(t) && !b.dataset.plExt) b.style.display = "none"; });
     document.querySelectorAll(".pv-status > *").forEach((el) => { if (/no odds key/i.test(el.innerText ?? "")) el.style.display = "none"; });
   };
   // Scan only changed branches after initial render, coalescing nested updates.

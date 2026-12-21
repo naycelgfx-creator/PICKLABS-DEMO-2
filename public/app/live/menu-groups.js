@@ -4,19 +4,21 @@
 // Works on top of site-embed.js, which has already merged the LIVE and PickLabs screens into one list.
 (() => {
   if (!location.pathname.includes("/live/")) return;
+  // The ten places in the brief, in order: Home, Picks, Games, Player Props, Teams, Market Scanner (opens the website's
+  // one scanner, added by site-embed.js), Analytics (with the track record), My Bets, Notifications, Settings.
   const GROUPS = [
+    { label: "Home", items: ["Dashboard"] },
     { label: "Picks", items: ["Today's Best", "Daily Top Picks", "Precision Hub", "Sports AI"] },
     { label: "Games", items: ["Games", "Live Games", "Live Board"] },
-    { label: "Players & Props", items: ["Players", "Player Props", "Props", "Insights"] },
-    { label: "Teams", items: ["Teams"] },
-    { label: "Injuries", items: ["Injuries & Lineups", "Alerts"] },
+    { label: "Player Props", items: ["Player Props", "Props", "Players", "Insights"] },
+    { label: "Teams", items: ["Teams", "Injuries & Lineups"] },
     { label: "Odds", items: ["Odds Screen", "EV+", "Arbitrage", "Middle Bets", "Boosts", "Calculator", "Advanced Scanner"] },
-    { label: "Analytics", items: ["Performance Analytics", "Analytics Studio", "Dashboard"] },
-    { label: "Track Record", items: ["Record", "Model Performance", "Quantitative Lab", "Mathematical Audit"] },
+    { label: "Analytics", items: ["Performance Analytics", "Analytics Studio", "Record", "Model Performance", "Quantitative Lab", "Mathematical Audit"] },
     { label: "My Bets", items: ["My Picks", "Live Tracker", "Parlay"] },
+    { label: "Notifications", items: ["Alerts"] },
   ];
   // Shorter tab names where the screen's own name repeats the group's.
-  const TAB_NAME = { "Today's Best": "Top picks", "Daily Top Picks": "Daily card", "Injuries & Lineups": "Injuries & Lineups", "Odds Screen": "All books", "Live Board": "Board", "Live Games": "Live now", "Games": "Schedule", "Players": "Players", "Mathematical Audit": "Audit", "Player Props": "Prop research", "Props": "Prop prices" };
+  const TAB_NAME = { "Injuries & Lineups": "Injuries", "Record": "Track record", "Today's Best": "Top picks", "Daily Top Picks": "Daily card", "Odds Screen": "All books", "Live Board": "Board", "Live Games": "Live now", "Games": "Schedule", "Players": "Players", "Mathematical Audit": "Audit", "Player Props": "Prop research", "Props": "Prop prices" };
   const norm = (s) => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
   const label = (b) => norm((b.querySelector("span")?.innerText || b.innerText || "").split("\n")[0]);
   const LAST_KEY = "pl.menu.last";
@@ -122,11 +124,18 @@
           groupBtns.set(g.label, btn);
         }
       }
-      // Groups go first, in a fixed order, then Settings, ahead of Forecast Lab and Account.
-      const anchor = nav.querySelector(':scope > [data-pl-ext="forecast"]') || null;
+      // Fixed order: the groups, with Market Scanner after Teams and Forecast Lab after Analytics, then Settings.
+      // Reorder only when the order is wrong, so this never triggers itself again.
       const settings = [...nav.querySelectorAll(":scope > button")].find((b) => label(b) === "settings");
-      const want = [...GROUPS.map((g) => groupBtns.get(g.label)).filter(Boolean), settings].filter(Boolean);
+      const scanner = nav.querySelector(':scope > [data-pl-ext="pro"]');
+      const forecast = nav.querySelector(':scope > [data-pl-ext="forecast"]');
+      const want = [];
+      for (const g of GROUPS) { const b = groupBtns.get(g.label); if (!b) continue; want.push(b); if (g.label === "Teams" && scanner) want.push(scanner); if (g.label === "Analytics" && forecast) want.push(forecast); }
+      if (scanner && !want.includes(scanner)) want.push(scanner);
+      if (forecast && !want.includes(forecast)) want.push(forecast);
+      if (settings) want.push(settings);
       const now = [...nav.children].filter((c) => want.includes(c));
+      const anchor = nav.querySelector(':scope > [data-pl-ext="account"]');
       const inPlace = now.length === want.length && now.every((c, i) => c === want[i]) && (!anchor || want[want.length - 1].nextElementSibling === anchor);
       if (!inPlace) for (const b of want) nav.insertBefore(b, anchor);
 
