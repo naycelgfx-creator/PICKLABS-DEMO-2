@@ -7,7 +7,8 @@
  *   POST /api/whop/session   → { token } → is this session still good? (membership is re-checked with Whop)
  *   POST /api/whop/owner     → { access_token } from Google sign-in (Supabase) → a session, only for the admin addresses in OWNER_EMAIL (commas between them)
  *
- * Server settings (Vercel → Environment Variables): WHOP_CLIENT_ID, WHOP_CLIENT_SECRET, WHOP_API_KEY,
+ * Server settings (Vercel → Environment Variables): WHOP_CLIENT_ID, WHOP_CLIENT_SECRET (the app's apik_ key; also used
+ * for the membership check unless WHOP_API_KEY is set),
  * WHOP_COMPANY_ID, OWNER_EMAIL, VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY. Secrets never leave the server.
  */
 import { randomBytes } from 'node:crypto';
@@ -30,7 +31,7 @@ async function whopJson(url, init) {
 async function hasAccess(userId) {
     try {
         const r = await whopJson(`${WHOP}/api/v1/users/${encodeURIComponent(userId)}/access/${encodeURIComponent(env('WHOP_COMPANY_ID'))}`,
-            { headers: { Authorization: `Bearer ${env('WHOP_API_KEY')}` } });
+            { headers: { Authorization: `Bearer ${env('WHOP_API_KEY') || env('WHOP_CLIENT_SECRET')}` } }); // the app's key is its client secret
         return whopAllows(r);
     } catch (e) {
         if (e.status === 404) return false;
@@ -112,7 +113,7 @@ export default async function handler(req, res) {
         return res.status(204).end();
     }
     const step = String(req.query.step ?? '');
-    const missing = ['WHOP_CLIENT_ID', 'WHOP_CLIENT_SECRET', 'WHOP_API_KEY', 'WHOP_COMPANY_ID'].filter((k) => !env(k));
+    const missing = ['WHOP_CLIENT_ID', 'WHOP_CLIENT_SECRET', 'WHOP_COMPANY_ID'].filter((k) => !env(k));
     if (missing.length) { console.error('sign-in settings missing:', missing.join(', ')); return res.status(503).json({ ok: false, reason: 'not_configured' }); }
     try {
         if (req.method === 'GET' && step === 'login') return login(req, res);
