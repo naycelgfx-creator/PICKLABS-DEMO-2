@@ -9,15 +9,15 @@
   :root,
   html.dark {
     /* PickLabs night-game palette: graphite ink, chalk text, one turf accent */
-    --bg-dark: 15 19 24;        /* ink    #0F1318 */
+    --bg-dark: 9 13 18;         /* page   #090D12 */
     --bento-bg: 15 19 24;
     --bento-card: 22 27 34;
-    --neutral-800: 29 35 44;    /* raised #1D232C */
-    --neutral-900: 22 27 34;    /* panel  #161B22 */
-    --border-muted: 40 47 58;   /* rule   #282F3A */
-    --text-main: 232 236 241;   /* chalk  #E8ECF1 */
-    --text-muted: 141 151 166;  /* slate  #8D97A6 */
-    --primary: 163 254 0;       /* PickLabs lime #A3FE00 */
+    --neutral-800: 25 33 45;    /* raised #19212D */
+    --neutral-900: 19 26 35;    /* card   #131A23 */
+    --border-muted: 36 45 57;   /* border #242D39 */
+    --text-main: 244 247 250;   /* text   #F4F7FA */
+    --text-muted: 148 163 184;  /* text 2 #94A3B8 */
+    --primary: 182 255 59;      /* PickLabs green #b6ff3b */
     --accent-purple: 143 163 191;
     --accent-blue: 120 156 210;
     --accent-green: 95 196 106;
@@ -401,8 +401,8 @@
   --pl-text: 238 242 239;     /* primary text    #EEF2EF */
   --pl-text-2: 181 188 196;   /* secondary text  #B5BCC4 */
   --pl-muted: 139 147 158;    /* muted text      #8B939E */
-  --pl-brand: 163 254 0;      /* PickLabs lime   #A3FE00 */
-  --pl-violet: 139 92 246;    /* PickLabs violet #8B5CF6 */
+  --pl-brand: 163 254 0;      /* PickLabs lime   #b6ff3b */
+  --pl-violet: 139 92 246;    /* PickLabs violet #9567ff */
   --pl-pos: 163 254 0;        /* positive stats */
   --pl-neg: 255 77 94;        /* negative stats  #FF4D5E */
   --pl-warn: 245 197 24;      /* warnings        #F5C518 */
@@ -445,7 +445,7 @@ select { padding: 0.5rem 1.25rem; }
 
 /* ═════════════════════════════ PickLabs design system ═════════════════════════════
    One palette, one type family, square corners, flat surfaces, accent only for actions and wins. */
-html, body { background: rgb(var(--bg-dark)); color: rgb(var(--text-main)); font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; -webkit-font-smoothing: antialiased; }
+html, body { background: rgb(var(--bg-dark)); color: rgb(var(--text-main)); font-family: var(--pl-font); font-size: 16px; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4 { font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-weight: 600; letter-spacing: 0; line-height: 1.1; }
 .tabular, table, td { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
@@ -642,6 +642,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Password field with a Show / Hide button inside it */
 .pw { position: relative; display: block; }
 .pw input { width: 100%; padding-right: 72px; }
-.pw__btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 32px; padding: 0 12px; border-radius: 8px; background: rgba(255,255,255,.06); color: #a3fe00; font-weight: 700; font-size: 13px; border: 1px solid rgba(255,255,255,.1); cursor: pointer; }
+.pw__btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 32px; padding: 0 12px; border-radius: 8px; background: rgba(255,255,255,.06); color: #b6ff3b; font-weight: 700; font-size: 13px; border: 1px solid rgba(255,255,255,.1); cursor: pointer; }
 .pw__btn:hover { background: rgba(163,254,0,.12); }
-.pw__btn:focus-visible { outline: 2px solid #a3fe00; outline-offset: 2px; }
+.pw__btn:focus-visible { outline: 2px solid #b6ff3b; outline-offset: 2px; }

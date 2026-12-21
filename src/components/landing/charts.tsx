@@ -8,7 +8,7 @@ import type { Player } from './realData';
  * radar), drawn with Recharts and SVG in the PickLabs colors. Every value is a real game from this season.
  */
 
-const LIME = '#a3fe00', VIO = '#8b5cf6', BLUE = '#5ee6ff', MUT = '#7f8893';
+const LIME = '#b6ff3b', VIO = '#9567ff', BLUE = '#5ee6ff', MUT = '#7f8893';
 const axis = { stroke: MUT, fontSize: 11, tickLine: false, axisLine: false } as const;
 
 function useOnce<T extends Element>() {

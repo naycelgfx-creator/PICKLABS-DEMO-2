@@ -9,7 +9,7 @@ import './effects.css';
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Light trails ---------- */
-const TRAIL_COLORS = ['#a3fe00', '#8b5cf6', '#c4b5fd', '#38bdf8', '#f472b6', '#facc15'];
+const TRAIL_COLORS = ['#b6ff3b', '#9567ff', '#c4b5fd', '#38bdf8', '#f472b6', '#facc15'];
 export function LightTrails() {
     const ref = useRef<HTMLCanvasElement>(null);
     useEffect(() => {

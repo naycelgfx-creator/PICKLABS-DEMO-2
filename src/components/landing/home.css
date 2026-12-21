@@ -4,7 +4,7 @@
   --bg: #060708; --bg2: #0a0b0e; --s1: #0f1115; --s2: #15181e; --s3: #1c2028;
   --line: rgba(255,255,255,.07); --line2: rgba(255,255,255,.12);
   --tx: #eef1ef; --tx2: #b7bec6; --mut: #7f8893;
-  --lime: #a3fe00; --lime-d: rgba(163,254,0,.12); --vio: #8b5cf6; --neg: #ff4d5e;
+  --lime: #b6ff3b; --lime-d: rgba(163,254,0,.12); --vio: #9567ff; --neg: #ff4d5e;
   --r-card: 16px; --r-ctl: 10px; --sh: 0 1px 0 rgba(255,255,255,.04) inset, 0 24px 60px -20px rgba(0,0,0,.7);
   background: var(--bg); color: var(--tx); font-family: 'Barlow', system-ui, sans-serif; font-size: 16px; line-height: 1.5;
   -webkit-font-smoothing: antialiased; overflow-x: clip;

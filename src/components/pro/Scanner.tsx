@@ -448,8 +448,8 @@ function Spark({ pts, f }: { pts: [number, number][]; f: OddsFormat | 'percent' 
     const X = (t: number) => ((t - x0) / Math.max(1, x1 - x0)) * (W - 10) + 5, Y = (p: number) => H - 8 - ((p - y0) / Math.max(1e-9, y1 - y0)) * (H - 16);
     return (
         <figure className="sc-spark"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Price went from ${fmt(pts[0][1], f)} to ${fmt(pts[pts.length - 1][1], f)}`}>
-            <polyline fill="none" stroke="#a3fe00" strokeWidth="2" points={pts.map((p) => `${X(p[0])},${Y(1 / p[1])}`).join(' ')} />
-            {pts.map((p, i) => <circle key={i} cx={X(p[0])} cy={Y(1 / p[1])} r="2.5" fill="#a3fe00" />)}
+            <polyline fill="none" stroke="#b6ff3b" strokeWidth="2" points={pts.map((p) => `${X(p[0])},${Y(1 / p[1])}`).join(' ')} />
+            {pts.map((p, i) => <circle key={i} cx={X(p[0])} cy={Y(1 / p[1])} r="2.5" fill="#b6ff3b" />)}
         </svg><figcaption>{fmt(pts[0][1], f)} → {fmt(pts[pts.length - 1][1], f)} · {pts.length} prices</figcaption></figure>
     );
 }
@@ -570,7 +570,7 @@ function MovesTab({ hist, events, f, density }: { hist: Snapshot; events: OddsEv
 }
 function MiniPath({ pts }: { pts: [number, number][] }) {
     const ys = pts.map((p) => 1 / p[1]); const lo = Math.min(...ys), hi = Math.max(...ys);
-    return <svg className="sc-path" viewBox="0 0 80 22" aria-hidden="true"><polyline fill="none" stroke="#8b5cf6" strokeWidth="1.6" points={ys.map((y, i) => `${(i / Math.max(1, ys.length - 1)) * 78 + 1},${20 - ((y - lo) / Math.max(1e-9, hi - lo)) * 18}`).join(' ')} /></svg>;
+    return <svg className="sc-path" viewBox="0 0 80 22" aria-hidden="true"><polyline fill="none" stroke="#9567ff" strokeWidth="1.6" points={ys.map((y, i) => `${(i / Math.max(1, ys.length - 1)) * 78 + 1},${20 - ((y - lo) / Math.max(1e-9, hi - lo)) * 18}`).join(' ')} /></svg>;
 }
 function CompareTab({ asOf, staleMin, events, f, density, books }: { asOf: number; staleMin: number; events: OddsEvent[]; f: OddsFormat | 'percent'; density: 'compact' | 'comfortable'; books: { key: string; title: string }[] }) {
     const [mk, setMk] = useSaved('cmp_mkt', 'h2h');

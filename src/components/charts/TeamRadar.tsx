@@ -15,7 +15,7 @@ function dist(a: string, b: string) { const p = (h: string) => [0, 2, 4].map((i)
 export function visibleColor(main: string, alt?: string) {
     const ok = (c?: string) => !!c && /^#[0-9a-f]{6}$/i.test(c) && lum(c) > 0.045;
     if (ok(main)) return main; if (ok(alt)) return alt!;
-    const base = /^#[0-9a-f]{6}$/i.test(main) ? main : '#8b5cf6';
+    const base = /^#[0-9a-f]{6}$/i.test(main) ? main : '#9567ff';
     const p = [0, 2, 4].map((i) => parseInt(base.slice(1 + i, 3 + i), 16)); return `#${p.map((v) => Math.round(v + (255 - v) * 0.55).toString(16).padStart(2, '0')).join('')}`;
 }
 /** If both teams would look alike, the second team uses its other color. */

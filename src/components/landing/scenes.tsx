@@ -378,7 +378,7 @@ export function WinChanceCard() {
         <div ref={ref} className={`sc-fcard sc-wc${on ? ' is-on' : ''}`}>
             <div className="sc-score sm"><Team abbr="den" name="Nuggets" /><b>61</b><span>–</span><b>57</b><Team abbr="lal" name="Lakers" /></div>
             <svg className="sc-line big" viewBox="0 0 320 110" preserveAspectRatio="none" aria-hidden="true">
-                <defs><linearGradient id="scg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#a3fe00" stopOpacity=".28" /><stop offset="1" stopColor="#a3fe00" stopOpacity="0" /></linearGradient></defs>
+                <defs><linearGradient id="scg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#b6ff3b" stopOpacity=".28" /><stop offset="1" stopColor="#b6ff3b" stopOpacity="0" /></linearGradient></defs>
                 <line x1="0" y1="55" x2="320" y2="55" className="mid" />
                 <path d="M0 55 C 30 50, 45 70, 75 62 S 120 30, 150 40 S 200 64, 230 42 S 290 24, 320 30 L 320 110 L 0 110 Z" fill="url(#scg)" className="area" />
                 <path d="M0 55 C 30 50, 45 70, 75 62 S 120 30, 150 40 S 200 64, 230 42 S 290 24, 320 30" className="draw" />

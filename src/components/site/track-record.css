@@ -1,4 +1,4 @@
-.tr { --lime: #a3fe00; --vio: #8b5cf6; --red: #ff5d6c; --line: rgba(255,255,255,.08); --s1: #0d0f14; --s2: #14171f; --tx2: #a8afbd;
+.tr { --lime: #b6ff3b; --vio: #9567ff; --red: #f05264; --line: var(--pl-border); --s1: var(--pl-card); --s2: var(--pl-card-2); --tx2: var(--pl-text-2);
   max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; display: grid; gap: 18px; color: #f3f5f8; font-family: 'Barlow', system-ui, sans-serif; box-sizing: border-box; }
 .tr *, .tr *::before, .tr *::after { box-sizing: border-box; }
 .tr h1 { margin: 0 0 6px; font: italic 900 40px/1 'Barlow Condensed', sans-serif; }

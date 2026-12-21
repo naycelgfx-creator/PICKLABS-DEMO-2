@@ -1,13 +1,13 @@
-/* PickLabs Pro: sidebar app layout. Near-black, lime #a3fe00, violet #8b5cf6. */
-.pro { --lime: #a3fe00; --vio: #8b5cf6; --s1: #0d0f14; --s2: #14171f; --s3: #1b1f29; --line: rgba(255,255,255,.08); --tx: #f3f5f8; --tx2: #a8afbd; --red: #ff5d6c;
-  display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; background: #07080b; color: var(--tx); font-family: 'Barlow', system-ui, sans-serif; }
+/* PickLabs Pro: sidebar app layout. Near-black, lime #b6ff3b, violet #9567ff. */
+.pro { --lime: var(--pl-green); --vio: var(--pl-purple); --s1: var(--pl-card); --s2: var(--pl-card-2); --s3: #1f2834; --line: var(--pl-border); --tx: var(--pl-text); --tx2: var(--pl-text-2); --red: var(--pl-neg);
+  display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; background: var(--pl-bg); color: var(--tx); font-family: var(--pl-font); font-size: 15px; }
 .pro button { font: inherit; color: inherit; cursor: pointer; }
 .pro :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .pro .num, .pro-pct, .pro-ev { font-variant-numeric: tabular-nums; }
 .pro-muted { color: var(--tx2); }
 
 /* sidebar */
-.pro-side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; padding: 22px 14px; border-right: 1px solid var(--line); background: #050608; }
+.pro-side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 18px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--pl-bg-2); }
 .pro-logo img { height: 30px; width: auto; margin: 0 8px 6px; }
 .pro-side nav { display: grid; gap: 4px; }
 .pro-side nav button, .pro-side__foot button { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border-radius: 12px; border: 0; background: none; color: var(--tx2); font-weight: 600; font-size: 15px; text-align: left; }
@@ -454,7 +454,7 @@
 .sc-refs td { vertical-align: top; }
 .sc-refs small { color: #a7adb8; }
 .sc-ref { display: inline-block; font-weight: 700; font-size: 12px; white-space: nowrap; }
-.sc-ref--used { color: #a3fe00; }
+.sc-ref--used { color: #b6ff3b; }
 .sc-ref--target { color: #c4b5fd; }
 .sc-ref--stale { color: #facc15; }
 .sc-ref--incomplete, .sc-ref--failed { color: #fb923c; }
@@ -490,5 +490,5 @@
 .pro-pv__meta b { color: #e5e7eb; }
 .pro-pv__meta .sc-warn { display: block; }
 .pro-game__cmp { justify-self: start; min-height: 44px; margin-top: 4px; } .pro-game .ch { margin-top: 8px; }
-.pro-fab { background: #7c3aed !important; }
+.pro-fab { background: var(--pl-purple-strong) !important; }
 .pro-game > .pro-game__cmp, .pro-game > .ch, .pro-game > p.pro-muted { grid-column: 1 / -1; } .pro-game > .pro-game__cmp { height: auto; align-self: start; }
