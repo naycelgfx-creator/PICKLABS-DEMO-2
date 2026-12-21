@@ -17,6 +17,7 @@ import {
     type RosterPlayer, type Defense, type Injury, type BookLine, type Slate, type DefPos, type Ranked,
 } from './explorer';
 import { ShotPanels } from './ShotPanels';
+import { NflPanels } from './NflPanels';
 import { ParlayCalc, Glossary } from './ExplorerExtras';
 import { CheatSheetPage } from './CheatSheetPage';
 import './explorer.css';
@@ -615,6 +616,7 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
             </div>
             <div className="px-panels">
                 <Impact p={p} d={d} all={all} mates={mateList} playedIn={playedIn} line={L} />
+                {lg.id === 'nfl' && <NflPanels lg={lg} p={p} d={d} all={all} players={data.players ?? []} inj={data.inj} />}
                 {lg.id === 'nba' && <ShotPanels lg={lg} d={d} log={all} p={{ id: p.id, short: p.short, pos: p.pos, teamAbbr: p.team, oppId: p.opp.id, oppAbbr: p.opp.abbr, oppName: p.opp.name }} />}
                 <section className="px-card">
                     <h3>Opponent defense</h3>
