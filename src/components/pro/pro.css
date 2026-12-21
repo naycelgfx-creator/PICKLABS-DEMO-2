@@ -489,3 +489,4 @@
 .pro-pv__meta { display: grid; gap: 4px; margin: 8px 0; font-size: 13px; line-height: 1.45; color: #a7adb8; }
 .pro-pv__meta b { color: #e5e7eb; }
 .pro-pv__meta .sc-warn { display: block; }
+.pro-game__cmp { justify-self: start; min-height: 44px; margin-top: 4px; } .pro-game .ch { margin-top: 8px; }

@@ -40,3 +40,6 @@
   .tr-pick { grid-template-columns: 28px minmax(0, 1fr) 64px; } .tr-actual { grid-column: 2 / 3; text-align: left; }
   .tr-badge { grid-row: 1; grid-column: 3; }
 }
+.tr-charts { display: grid; gap: 14px; min-width: 0; }
+.tr-charts__two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 760px) { .tr-charts__two { grid-template-columns: minmax(0, 1fr); } }

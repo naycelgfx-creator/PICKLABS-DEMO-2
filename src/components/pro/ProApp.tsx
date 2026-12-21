@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+const GameRadar = lazy(() => import('./GameRadar'));
 import { scoped } from '../../lib/profile';
 import type { Player } from '../landing/realData';
 import {
@@ -251,6 +252,7 @@ function Games({ lg }: { lg: League }) {
     const days = useMemo(() => Array.from({ length: 11 }, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); return d; }), []);
     const [di, setDi] = useState(0);
     const [q, setQ] = useState('');
+    const [cmp, setCmp] = useState<string | null>(null);
     const { games, err } = useSlate(lg, days[di]);
     const shown = (games ?? []).filter((g) => !q || `${g.away.name} ${g.home.name} ${g.away.abbr} ${g.home.abbr}`.toLowerCase().includes(q.toLowerCase()));
     return (
@@ -282,11 +284,13 @@ function Games({ lg }: { lg: League }) {
                                     <div key={t.id}><small>{t.abbr} leaders</small>{t.leaders.slice(0, 3).map((l) => <span key={l.stat}>{l.name} <em>{l.value} {l.stat}</em></span>)}{!t.leaders.length && <span className="pro-muted">—</span>}</div>
                                 ))}
                             </div>
+                            <button className="pro-btn ghost pro-game__cmp" aria-expanded={cmp === g.id} onClick={() => setCmp(cmp === g.id ? null : g.id)}>{cmp === g.id ? 'Hide team comparison' : 'Compare the teams'}</button>
+                            {cmp === g.id && <Suspense fallback={<p className="pro-muted">Loading…</p>}><GameRadar lg={lg} g={g} /></Suspense>}
                         </article>
                     ))}
                 </div>
             )}
-            <p className="pro-note">Sportsbook prices for each game are on EV+ once you add your odds key.</p>
+            <p className="pro-note">Sportsbook prices for each game are in the Market Scanner once you add your odds key or import prices.</p>
         </>
     );
 }

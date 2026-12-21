@@ -19,13 +19,13 @@ export const LEAGUES: League[] = [
 ];
 
 const relay = (u: string) => `/api/espn?u=${encodeURIComponent(u)}`;
-async function getJson(u: string) {
+export async function getJson(u: string) {
     const r = await fetch(relay(u), { headers: { accept: 'application/json' } });
     if (!r.ok) throw new Error(`The sports feed answered ${r.status}`);
     return r.json();
 }
 
-export interface Side { id: string; abbr: string; name: string; logo: string; record: string; homeRec: string; roadRec: string; score: string; home: boolean; leaders: { stat: string; id: string; name: string; value: string; jersey?: string }[]; color: string }
+export interface Side { id: string; abbr: string; name: string; logo: string; record: string; homeRec: string; roadRec: string; score: string; home: boolean; leaders: { stat: string; id: string; name: string; value: string; jersey?: string }[]; color: string; alt?: string }
 export interface Game { id: string; date: string; state: 'pre' | 'in' | 'post'; detail: string; away: Side; home: Side }
 
 const ymd = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
@@ -44,7 +44,7 @@ export function loadGames(lg: League, day: Date): Promise<Game[]> {
                 const side = (k: any): Side => ({
                     id: String(k.team?.id ?? ''), abbr: k.team?.abbreviation ?? '', name: k.team?.displayName ?? '',
                     logo: k.team?.logo ?? k.team?.logos?.[0]?.href ?? '', record: k.records?.[0]?.summary ?? '', homeRec: k.records?.find((r: any) => /home/i.test(r.type ?? r.name ?? ''))?.summary ?? '', roadRec: k.records?.find((r: any) => /road|away/i.test(r.type ?? r.name ?? ''))?.summary ?? '', score: k.score ?? '',
-                    home: k.homeAway === 'home', color: k.team?.color ? `#${k.team.color}` : '#3a3f4d',
+                    home: k.homeAway === 'home', color: k.team?.color ? `#${k.team.color}` : '#3a3f4d', alt: k.team?.alternateColor ? `#${k.team.alternateColor}` : undefined,
                     // NBA and NHL list leaders per team; the NFL lists them per game with each player's team.
                     leaders: [...(k.leaders ?? []), ...(c.leaders ?? []).map((l: any) => ({ ...l, leaders: (l.leaders ?? []).filter((a: any) => String(a.team?.id ?? '') === String(k.team?.id ?? '')) }))].flatMap((l: any) => {
                         const a = l.leaders?.[0]; if (!a?.athlete?.id) return [];

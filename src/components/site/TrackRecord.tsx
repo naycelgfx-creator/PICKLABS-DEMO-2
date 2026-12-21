@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+const RecordCharts = lazy(() => import('./RecordCharts'));
 import './track-record.css';
 
 /*
@@ -64,17 +65,10 @@ export function TrackRecord() {
                     <div className="tr-kpi"><small>Player props</small><b>{rec(players)}</b><em>{pctTxt(players)}</em></div>
                     <div className="tr-kpi"><small>Current streak</small><b>{streak ?? '—'}</b><em>{all.pending ? `${all.pending} still to play` : 'all graded'}</em></div>
                 </section>
-                <section className="tr-days" aria-label="Wins and losses by day">
-                    <h2>By day</h2>
-                    <div className="tr-bars">
-                        {[...days].reverse().map((d) => { const t = tally([...d.teams, ...d.players].filter((p) => kind === 'all' || (kind === 'team') === ('pick' in p))); const max = Math.max(1, ...days.map((x) => x.teams.length + x.players.length)); return (
-                            <button key={d.day} className={`tr-bar${open === d.day ? ' on' : ''}`} onClick={() => setOpen(open === d.day ? null : d.day)} aria-label={`${dayLabel(d.day)}: ${t.w} wins, ${t.l} losses`}>
-                                <span className="tr-bar__stack" style={{ height: `${((t.w + t.l + t.p) / max) * 100}%` }}><i className="w" style={{ flex: t.w }} /><i className="p" style={{ flex: t.p }} /><i className="l" style={{ flex: t.l }} /></span>
-                                <small>{d.day.slice(5).replace('-', '/')}</small>
-                            </button>
-                        ); })}
-                    </div>
-                </section>
+                <Suspense fallback={<div className="tr-empty" role="status">Loading charts…</div>}>
+                    <RecordCharts open={open} setOpen={setOpen} totals={all}
+                        days={days.map((d) => ({ day: d.day, ...tally([...d.teams, ...d.players].filter((p) => kind === 'all' || (kind === 'team') === ('pick' in p))) }))} />
+                </Suspense>
                 {kind !== 'player' && leagues.length > 1 && (
                     <section className="tr-leagues"><h2>Team picks by sport</h2><div>{leagues.map(({ l, t }) => <span key={l}><b>{LEAGUE[l] ?? l.toUpperCase()}</b> {rec(t)} · {pctTxt(t)}</span>)}</div></section>
                 )}
