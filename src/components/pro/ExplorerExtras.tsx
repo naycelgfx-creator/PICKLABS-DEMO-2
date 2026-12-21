@@ -4,15 +4,15 @@
 import { useMemo, useState } from 'react';
 import type { League, Game } from './data';
 import type { LogGame, StatDef } from './research';
-import type { RosterPlayer, DefPos, Defense } from './explorer';
+import type { RosterPlayer, DefPos, Defense, Injury } from './explorer';
 import { defVsPos, series, hits, refLine, posFamily } from './explorer';
 
 interface SlatePlayer extends RosterPlayer { game: Game; opp: Game['home']; home: boolean }
 const POS: Record<string, string> = { G: 'guards', F: 'forwards', C: 'centers' };
 
 /* ---------- Cheat sheet ---------- */
-export function CheatSheet({ lg, defs, games, players, logs, dp, def, explore }: {
-    lg: League; defs: StatDef[]; games: Game[]; players: SlatePlayer[]; logs: Record<string, LogGame[] | null>; dp: DefPos | null | undefined; def: Map<string, Defense>; explore: (id: string) => void;
+export function CheatSheet({ lg, defs, games, players, logs, dp, def, inj, explore }: {
+    lg: League; defs: StatDef[]; games: Game[]; players: SlatePlayer[]; logs: Record<string, LogGame[] | null>; dp: DefPos | null | undefined; def: Map<string, Defense>; inj: Map<string, Injury>; explore: (id: string) => void;
 }) {
     const want = defs.filter((d) => ['points', 'reb', 'ast', '3pm', 'pra'].includes(d.id));
     const rows = useMemo(() => {
@@ -24,7 +24,7 @@ export function CheatSheet({ lg, defs, games, players, logs, dp, def, explore }:
                 if (!fams.length) return [];
                 const best = fams.sort((a, b) => b.r!.rank - a.r!.rank)[0];
                 if (best.r!.rank <= best.r!.n * 2 / 3) return []; // only the softest third of the league
-                const cands = players.filter((p) => p.teamId === side.id && posFamily(p.pos) === best.f).flatMap((p) => {
+                const cands = players.filter((p) => p.teamId === side.id && posFamily(p.pos) === best.f && !/^(out|injured reserve|doubtful)/i.test((inj.get(p.id) ?? p.injury)?.status ?? '')).flatMap((p) => {
                     const vals = series((logs[p.id] ?? []).filter((x) => x.season === 'this'), d).map((x) => x.v);
                     if (vals.length < 5) return [];
                     const line = refLine(vals); const h = hits(vals.slice(-10), line);
@@ -35,7 +35,7 @@ export function CheatSheet({ lg, defs, games, players, logs, dp, def, explore }:
                 return [{ g, d, side, opp, f: best.f, r: best.r!, cands }];
             });
         }));
-    }, [games, want, players, logs, dp, lg.id]);
+    }, [games, want, players, logs, dp, lg.id, inj]);
     if (lg.id !== 'nba') {
         const soft = games.flatMap((g) => [{ side: g.away, opp: g.home }, { side: g.home, opp: g.away }]).map((x) => ({ ...x, d: def.get(x.opp.abbr) })).filter((x) => x.d).sort((a, b) => b.d!.rank - a.d!.rank);
         return (
@@ -59,7 +59,7 @@ export function CheatSheet({ lg, defs, games, players, logs, dp, def, explore }:
                             <td>{x.d.long}</td>
                             <td><b>{x.opp.abbr}</b> vs {POS[x.f]} <span className="px-rank soft">#{x.r.rank}/{x.r.n}</span></td>
                             <td className="num">{x.r.value.toFixed(1)}</td>
-                            <td>{x.cands.length ? x.cands.map((c) => <button key={c.p.id} className="px-benefit" onClick={() => explore(c.p.id)}>{c.p.short} <small>{c.line} · {c.h.pct ?? '—'}% ({c.h.over}/{c.h.n})</small></button>) : <span className="pro-muted">No regular at that position with 5+ games</span>}</td>
+                            <td>{x.cands.length ? x.cands.map((c) => <button key={c.p.id} className="px-benefit" onClick={() => explore(c.p.id)}>{c.p.short} <small>{c.line} · {c.h.pct ?? '—'}% ({c.h.over}/{c.h.n})</small></button>) : <span className="pro-muted">No healthy regular at that position (5+ games, 20+ minutes)</span>}</td>
                         </tr>
                     ))}</tbody>
                 </table>

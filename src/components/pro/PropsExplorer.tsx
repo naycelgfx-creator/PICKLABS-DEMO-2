@@ -178,7 +178,7 @@ export function PropsExplorer({ lg, has, toggle, openPlayer }: Props) {
             </div>
             {data.err && <div className="pro-empty">The schedule didn't load ({data.err}). Try again in a minute.</div>}
             {!data.err && data.slate && !data.slate.games.length && <div className="pro-empty">No {lg.label} games left {when === 0 ? 'today' : 'tomorrow'}. {when === 0 && <button className="pro-link" onClick={() => setWhen(1)}>See tomorrow</button>}</div>}
-            {mode === 'sheet' && <CheatSheet lg={lg} defs={defs} games={data.slate?.games ?? []} players={data.players ?? []} logs={data.logs} dp={data.dp} def={data.def} explore={explore} />}
+            {mode === 'sheet' && <CheatSheet lg={lg} defs={defs} games={data.slate?.games ?? []} players={data.players ?? []} logs={data.logs} dp={data.dp} def={data.def} inj={data.inj} explore={explore} />}
             {mode === 'tools' && <div className="px-panels"><ParlayCalc /><Glossary /></div>}
             {mode === 'board'
                 ? <Board lg={lg} d={d} defs={defs} stat={stat} setStat={setStat} data={data} favs={favs} fav={fav} has={has} toggle={toggle} explore={explore} />
