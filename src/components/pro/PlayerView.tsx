@@ -100,7 +100,10 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack, onCompa
             <section className="pro-pv__panel">
                 <div className="pro-pv__splits" role="tablist" aria-label="Games">
                     {SPLITS.map((s) => { const r = rate(pick(s.id)); return (
-                        <button key={s.id} role="tab" aria-selected={split === s.id} className={split === s.id ? 'on' : ''} onClick={() => setSplit(s.id)}>
+                        <button key={s.id} role="tab" aria-selected={split === s.id} className={split === s.id ? 'on' : ''} onClick={() => {
+                            if (s.id !== 'custom' && (flt.from || flt.to)) setF({ from: '', to: '' });
+                            setSplit(s.id);
+                        }}>
                             <small>{s.label}</small><b className={r ? (r.pct >= 60 ? 'hi' : r.pct <= 40 ? 'lo' : '') : ''}>{r ? `${r.pct}%` : '—'}</b><em>{r ? `${r.hits} of ${r.n}${r.pushes ? ` · ${r.pushes} push` : ''}` : 'no games'}</em>
                         </button>
                     ); })}
@@ -119,7 +122,7 @@ export function PlayerView({ lg, id, game, startStat, startLine, onBack, onCompa
                     <span><b>{shown.length}</b> game{shown.length === 1 ? '' : 's'} shown{active.length ? ` · filters: ${active.join(', ')}` : ''}. Games he did not play are not in the feed's game log, so they are not counted.</span>
                     {shown.length > 0 && shown.length < SMALL_SAMPLE && <span className="sc-warn">Small sample: only {shown.length} game{shown.length === 1 ? '' : 's'}. Treat this rate with care.</span>}
                 </p>
-                <p className="pro-pv__sum"><b>{avg.toFixed(1)}</b> average · <b>{median(vs).toFixed(1)}</b> median · line <b>{ln}</b>{(() => { const h = hitRate(vs, ln, side); return <> · <b>{h.hits}</b> {side} · <b>{h.misses}</b> {side === 'over' ? 'under' : 'over'} · <b>{h.pushes}</b> push</>; })()}{r10 ? <> · {side} in <b>{r10.hits} of his last {r10.n}</b>{r10.pushes ? ` (${r10.pushes} push)` : ''}</> : null} · hit rates are past results at this line, not a prediction</p>
+                {shown.length > 0 && <p className="pro-pv__sum"><b>{avg.toFixed(1)}</b> average · <b>{median(vs).toFixed(1)}</b> median · line <b>{ln}</b>{(() => { const h = hitRate(vs, ln, side); return <> · <b>{h.hits}</b> {side} · <b>{h.misses}</b> {side === 'over' ? 'under' : 'over'} · <b>{h.pushes}</b> push</>; })()}{r10 ? <> · {side} in <b>{r10.hits} of his last {r10.n}</b>{r10.pushes ? ` (${r10.pushes} push)` : ''}</> : null} · hit rates are past results at this line, not a prediction</p>}
                 {!shown.length ? <div className="pro-empty">No games in this split{split === 'h2h' && opp ? ` against ${opp.abbr}` : ''}.</div> : (
                     <div className="pro-pvchart" role="img" aria-label={`${a.name} ${d.long.toLowerCase()}, ${shown.length} games, line ${ln}`}>
                         <div className="pro-pvchart__plot" style={{ ['--n' as string]: shown.length }}>

@@ -27,6 +27,14 @@ const info = { athlete: { displayName: 'Test Skater', shortName: 'T. Skater', po
     ok(`${mode}: advanced filters ${mode === 'pro' ? 'shown' : 'hidden'}`, /\bRest\b/.test(await p.locator('.pro-pv__filters').innerText()) === (mode === 'pro'));
     await p.locator('.pl-learn__q').first().click(); ok(`${mode}: help term opens`, await p.locator('.pl-learn__pop').isVisible()); await p.keyboard.press('Escape'); ok(`${mode}: Escape closes help`, !(await p.locator('.pl-learn__pop').count()));
     if (mode === 'pro') await p.locator('.pro-est').screenshot({ path: '/tmp/h/free/est.png' });
+    await p.locator('.pro-pv__splits button').filter({hasText:'Custom dates'}).click();
+    await p.locator('.pro-pv__filters input[type=date]').first().fill('2099-01-01');
+    await p.getByText('No games in this split', {exact:false}).waitFor({timeout:3000});
+    if (await p.locator('.pro-pv__sum').count()) throw Error('Empty sample displayed as zero');
+    ok(`${mode}: no summary for empty dates`,true);
+    await p.locator('.pro-pv__splits button').filter({hasText:'L10'}).click();
+    await p.locator('.pro-pv__sum').waitFor({timeout:3000});
+    ok(`${mode}: last 10 clears hidden dates`,true);
     ok(`${mode}: no page errors`, !errs.length, errs.join(' | ')); await p.close();
   }
   await b.close(); })().catch((e) => { console.error(e); process.exit(1); });
