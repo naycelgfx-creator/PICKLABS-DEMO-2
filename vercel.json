@@ -1,7 +1,11 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/archive$|api/feeds$|api/espn$|api/player$|api/receiving$|app/|assets/).*)",
+      "source": "/api/whop/:step(login|callback|session|owner)",
+      "destination": "/api/whop?step=:step"
+    },
+    {
+      "source": "/((?!api/archive$|api/feeds$|api/espn$|api/player$|api/receiving$|api/whop$|api/whop/|app/|assets/).*)",
       "destination": "/index.html"
     }
   ],
