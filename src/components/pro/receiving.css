@@ -1,0 +1,67 @@
+/* Receiving chart (player page, NFL pass catchers). Zone colors describe the defense: weak / neutral / tough. */
+.rcz { --rcz-weak: #63d993; --rcz-neutral: #7c5d24; --rcz-tough: #e0614f; --rcz-none: #2a2f36; }
+.rcz__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.rcz__head h3 { margin: 0; font: 800 22px/1.2 var(--ui-font, Inter, system-ui, sans-serif); }
+.rcz__seasons { display: inline-flex; padding: 4px; border-radius: 12px; border: 1px solid var(--line, #2a3036); background: var(--s2, #171b21); }
+.rcz__seasons button { min-height: 40px; min-width: 64px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: var(--tx2, #9aa3ab); font-weight: 800; font-size: 16px; }
+.rcz__seasons button[aria-pressed="true"] { background: var(--s3, #232a33); color: var(--tx, #fff); }
+.rcz__tip { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 16px; border-radius: 999px; background: var(--s2, #171b21); font-size: 15px; }
+.rcz__tip button { margin-left: auto; min-width: 36px; min-height: 36px; border: 0; background: none; color: var(--tx2, #9aa3ab); font-size: 22px; line-height: 1; }
+.rcz__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.rcz__lead { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; font-size: 16px; line-height: 1.35; }
+.rcz__lead b { color: var(--rcz-weak); font-size: 30px; font-weight: 900; }
+.rcz__field { position: relative; display: grid; border-radius: 6px; overflow: hidden;
+  background-image: repeating-linear-gradient(180deg, transparent 0 11px, rgb(255 255 255 / .18) 11px 12px), repeating-linear-gradient(180deg, transparent 0 11px, rgb(255 255 255 / .18) 11px 12px);
+  background-size: 8px 100%, 8px 100%; background-position: left top, right top; background-repeat: no-repeat; }
+.rcz__row { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); }
+.rcz__zone { position: relative; display: grid; place-items: center; height: 124px; padding: 0; border: 0; border-right: 2px solid rgb(0 0 0 / .35); color: #fff; }
+.rcz__zone:last-child { border-right: 0; }
+.rcz__zone.weak { background: var(--rcz-weak); } .rcz__zone.neutral { background: var(--rcz-neutral); }
+.rcz__zone.tough { background: var(--rcz-tough); } .rcz__zone.none { background: var(--rcz-none); }
+.rcz__zone:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.rcz__bubble { display: grid; place-items: center; border-radius: 50%; font-weight: 900; font-size: 20px; color: #fff; background: rgb(0 0 0 / .55); text-shadow: 0 1px 2px rgb(0 0 0 / .6); }
+.rcz__bubble.low { background: repeating-linear-gradient(135deg, rgb(0 0 0 / .45) 0 6px, rgb(255 255 255 / .18) 6px 12px); border: 2px dashed rgb(0 0 0 / .6); }
+.rcz__bubble.na { width: 56px; height: 56px; background: none; border: 2px dashed rgb(0 0 0 / .55); color: rgb(0 0 0 / .7); font-size: 15px; text-shadow: none; }
+.rcz__zone.none .rcz__bubble.na { border-color: rgb(255 255 255 / .35); color: rgb(255 255 255 / .6); }
+.rcz__zone.on .rcz__bubble { box-shadow: 0 0 0 4px rgb(255 255 255 / .9); }
+.rcz__mark { position: absolute; z-index: 2; left: 0; right: 0; bottom: -7px; height: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
+  background: linear-gradient(transparent 4px, #f2f4f5 4px, #f2f4f5 6px, #111 6px, #111 8px, #f2f4f5 8px, #f2f4f5 10px, transparent 10px); }
+.rcz__mark em, .rcz__mark strong { padding: 1px 8px; border-radius: 999px; background: #1d2228; color: #fff; font: 800 15px/1.3 var(--ui-font, Inter, system-ui, sans-serif); font-style: normal; }
+.rcz__mark strong { font-size: 14px; letter-spacing: .02em; }
+.rcz__legend { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; text-align: center; color: var(--tx2, #9aa3ab); }
+.rcz__legend b { display: block; margin-bottom: 6px; font-size: 15px; }
+.rcz__legend span { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+.rcz__legend i { display: inline-block; border-radius: 50%; background: #3a414a; }
+.rcz__legend .s1 { width: 10px; height: 10px; } .rcz__legend .s2 { width: 22px; height: 22px; } .rcz__legend .s3 { width: 34px; height: 34px; }
+.rcz__tones { width: 100%; } .rcz__tones i { flex: 1; height: 8px; border-radius: 4px; }
+.rcz__tones .weak { background: var(--rcz-weak); } .rcz__tones .neutral { background: var(--rcz-neutral); } .rcz__tones .tough { background: var(--rcz-tough); }
+.rcz__tonew { width: 100%; justify-content: space-between; margin-top: 4px; }
+.rcz__side { border-radius: 12px; border: 1px solid var(--line, #2a3036); background: var(--s2, #14181d); overflow: hidden; }
+.rcz__side h4 { margin: 0; padding: 16px; text-align: center; font: 800 24px/1.2 var(--ui-font, Inter, system-ui, sans-serif); border-bottom: 1px solid var(--line, #2a3036); }
+.rcz__side h4 small { display: block; font-size: 17px; font-weight: 600; color: var(--tx2, #9aa3ab); }
+.rcz__cols { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line, #2a3036); }
+.rcz__col, .rcz__meter { padding: 14px 16px; min-width: 0; }
+.rcz__cols > :first-child { border-right: 1px solid var(--line, #2a3036); }
+.rcz__who { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.rcz__who img { border-radius: 50%; object-fit: contain; }
+.rcz__who b { display: block; font-size: 16px; }
+.rcz__warn { display: block; color: #ff8a7a; font-style: normal; font-weight: 700; font-size: 14px; }
+.rcz__kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.rcz__kv dt { font-size: 15px; } .rcz__kv dt small { display: block; color: var(--tx2, #9aa3ab); font-size: 13px; }
+.rcz__kv dd { margin: 6px 0 0; font-size: 24px; font-weight: 900; }
+.rcz__kv dd span { color: var(--tx2, #9aa3ab); }
+.rcz__dot { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; vertical-align: 1px; background: #6b7280; }
+.rcz__dot.weak { background: var(--rcz-weak); } .rcz__dot.neutral { background: #c9a75e; } .rcz__dot.tough { background: var(--rcz-tough); }
+.rcz__meter > div { display: flex; justify-content: space-between; font-size: 16px; } .rcz__meter b { font-size: 20px; }
+.rcz__bar { display: block; height: 8px; margin: 10px 0 8px; border-radius: 4px; background: var(--s3, #232a33); overflow: hidden; }
+.rcz__bar u { display: block; height: 100%; background: #d6c08a; }
+.rcz__meter small { color: var(--tx2, #9aa3ab); font-size: 14px; }
+.rcz__league { margin: 0; padding: 12px 16px; color: var(--tx2, #9aa3ab); font-size: 14px; }
+@media (max-width: 900px) { .rcz__body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) {
+  .rcz__zone { height: 92px; } .rcz__bubble { font-size: 16px; } .rcz__bubble.na { width: 44px; height: 44px; font-size: 13px; }
+  .rcz__lead b { font-size: 26px; } .rcz__lead { font-size: 15px; }
+  .rcz__mark em { font-size: 13px; } .rcz__mark strong { font-size: 11px; }
+  .rcz__kv dd { font-size: 20px; } .rcz__side h4 { font-size: 21px; }
+}
+@media (prefers-reduced-motion: no-preference) { .rcz__bubble { transition: box-shadow .15s; } }

@@ -2,142 +2,143 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Athlete } from './research';
 import type { Side } from './data';
 import { Avatar } from './PlayerView';
+import './receiving.css';
 
 /*
- * Receiving chart from public play-by-play. Each pass is described as "pass short|deep left|middle|right to <player>",
- * where short means under 15 yards past the line of scrimmage and deep means 15 or more. That gives six zones.
- * Defense colors compare this defense's catch rate allowed in a zone with its own catch rate allowed on all passes.
+ * Receiving chart: where a pass catcher gets his targets and how this week's defense handles each part of the field.
+ * Data: nflverse play-by-play (CC BY 4.0), summed by /api/receiving. Depth is air yards (how far the ball travelled
+ * past the line of scrimmage) in four bands; direction is left, middle or right. Nothing here is estimated: a zone
+ * with no targets says N/A, and small samples are flagged.
  */
-const relay = (u: string) => `/api/espn?u=${encodeURIComponent(u)}`;
-const getJson = async (u: string) => { const r = await fetch(relay(u)); if (!r.ok) throw new Error(`The sports feed answered ${r.status}`); return r.json(); };
-type Zone = `${'deep' | 'short'}-${'left' | 'middle' | 'right'}`;
-const ZONES: Zone[] = ['deep-left', 'deep-middle', 'deep-right', 'short-left', 'short-middle', 'short-right'];
-const NAME: Record<Zone, string> = { 'deep-left': 'Deep left', 'deep-middle': 'Deep middle', 'deep-right': 'Deep right', 'short-left': 'Short left', 'short-middle': 'Short middle', 'short-right': 'Short right' };
-interface Pass { team: string; zone: Zone; target: string; caught: boolean }
+type Pair = [number, number]; // [targets, catches]
+interface Data { season: number; through: string; zones: string[]; league: Record<string, Pair>; defenses: Record<string, Record<string, Pair>>; players: Record<string, { n: string; tm: string; g: number; z: Record<string, Pair> }> }
 
-const plays = new Map<string, Promise<Pass[]>>();
-function loadPasses(eventId: string): Promise<Pass[]> {
-    let p = plays.get(eventId);
+const DEPTH: Record<string, [string, string]> = { '20': ['Deep', '20+ yards'], '10': ['Intermediate', '10–19 yards'], '0': ['Short', '0–9 yards'], b: ['Behind', 'Behind LOS'] };
+const SIDE: Record<string, string> = { l: 'Left', m: 'Middle', r: 'Right' };
+const ROWS = ['20', '10', '0', 'b'], COLS = ['l', 'm', 'r'];
+const zoneName = (z: string) => { const [d, s] = z.split('-'); return `${DEPTH[d][0]} ${SIDE[s]}`; };
+const LOW = 5;          // fewer targets than this in a zone: low sample size
+const MIN_FACED = 8;    // a defense needs this many passes faced in a zone before it gets a color
+const EDGE = 0.05;      // 5 percentage points above or below the league's catch rate in that zone
+
+const latestSeason = () => { const d = new Date(); return d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; };
+const cache = new Map<number, Promise<Data>>();
+function load(season: number) {
+    let p = cache.get(season);
     if (!p) {
-        p = getJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${eventId}`).then((s) => {
-            const out: Pass[] = [];
-            for (const d of s.drives?.previous ?? []) for (const pl of d.plays ?? []) {
-                const text: string = pl.text ?? ''; const type: string = pl.type?.text ?? '';
-                if (!/pass/i.test(type) && !/interception/i.test(type)) continue;
-                // A reversed ruling repeats the play; the last description is the one that stands.
-                const all = [...text.matchAll(/pass (incomplete )?(short|deep) (left|middle|right)/g)];
-                const m = all[all.length - 1]; if (!m) continue;
-                const after = text.slice((m.index ?? 0) + m[0].length);
-                const target = after.startsWith(' to ') ? after.slice(4) : '';
-                out.push({ team: d.team?.abbreviation ?? '', zone: `${m[2]}-${m[3]}` as Zone, target, caught: /reception|passing touchdown/i.test(type) && !m[1] });
-            }
-            return out;
-        });
-        p.catch(() => plays.delete(eventId)); plays.set(eventId, p);
+        p = fetch(`/api/receiving?season=${season}`).then(async (r) => { if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? `The data service answered ${r.status}`); return r.json() as Promise<Data>; });
+        p.catch(() => cache.delete(season)); cache.set(season, p);
     }
     return p;
 }
-async function inBatches<T>(ids: string[], f: (id: string) => Promise<T>, onStep: (n: number) => void) {
-    const out: T[] = [];
-    for (let i = 0; i < ids.length; i += 6) { const r = await Promise.allSettled(ids.slice(i, i + 6).map(f)); for (const x of r) if (x.status === 'fulfilled') out.push(x.value); onStep(Math.min(ids.length, i + 6)); }
-    return out;
-}
+const rate = ([t, c]: Pair) => (t ? c / t : null);
+// Green when above the league's catch rate in that zone, red when below, gray when there's nothing to compare.
+const vsLeague = (v: number | null, l: number | null) => (v == null || l == null ? 'none' : v >= l ? 'weak' : 'tough');
+const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 
-interface Cell { t: number; c: number; dAtt: number; dComp: number }
 export function ReceivingChart({ a, opp }: { a: Athlete; opp: Side }) {
-    const [season, setSeason] = useState<'this' | 'last'>('this');
-    const [go, setGo] = useState(false);
-    const [data, setData] = useState<{ cells: Record<Zone, Cell>; games: number; dRate: number } | null>(null);
-    const [step, setStep] = useState('');
+    const seasons = [latestSeason(), latestSeason() - 1];
+    const [season, setSeason] = useState(seasons[0]);
+    const [data, setData] = useState<Data | null>(null);
     const [err, setErr] = useState('');
-    const [zone, setZone] = useState<Zone>('short-middle');
-    const abbr = a.short.replace(/^(\S+)\.\s+/, '$1.'); // "A. St. Brown" → "A.St. Brown", as the play-by-play writes it
+    const [zone, setZone] = useState<string | null>(null);
+    const [tip, setTip] = useState(() => { try { return localStorage.getItem('pl.rcTip') !== '0'; } catch { return true; } });
 
     useEffect(() => {
-        if (!go) return;
         let live = true; setData(null); setErr('');
-        (async () => {
-            const mine = a.games.filter((g) => g.season === season).map((g) => g.id);
-            const sched = await getJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${opp.id}/schedule${season === 'last' ? `?season=${Number(a.seasonLabel.slice(0, 4)) - 1}` : ''}`);
-            const theirs: string[] = (sched.events ?? []).filter((e: { competitions?: { status?: { type?: { completed?: boolean } } }[] }) => e.competitions?.[0]?.status?.type?.completed).map((e: { id: string }) => String(e.id));
-            const ids = [...new Set([...mine, ...theirs])];
-            const got = new Map<string, Pass[]>();
-            await inBatches(ids, async (id) => { got.set(id, await loadPasses(id)); return 0; }, (n) => live && setStep(`Reading play-by-play… ${n} of ${ids.length} games`));
-            const cells = Object.fromEntries(ZONES.map((z) => [z, { t: 0, c: 0, dAtt: 0, dComp: 0 }])) as Record<Zone, Cell>;
-            let games = 0;
-            for (const id of mine) { const ps = got.get(id); if (!ps) continue; games++; for (const p of ps) if (p.team === a.team && p.target.startsWith(abbr)) { cells[p.zone].t++; if (p.caught) cells[p.zone].c++; } }
-            let att = 0, comp = 0;
-            for (const id of theirs) for (const p of got.get(id) ?? []) if (p.team && p.team !== opp.abbr) { cells[p.zone].dAtt++; att++; if (p.caught) { cells[p.zone].dComp++; comp++; } }
-            if (live) { setData({ cells, games, dRate: att ? comp / att : 0 }); setStep(''); }
-        })().catch((e) => live && setErr(e.message));
+        load(season).then((d) => live && setData(d)).catch((e) => live && setErr((e as Error).message));
         return () => { live = false; };
-    }, [go, season, a, opp, abbr]);
+    }, [season]);
 
-    const total = data ? ZONES.reduce((s, z) => s + data.cells[z].t, 0) : 0;
-    const tone = (z: Zone) => {
-        if (!data) return 'neutral'; const c = data.cells[z]; if (c.dAtt < 8) return 'none';
-        const diff = c.dComp / c.dAtt - data.dRate; return diff > 0.05 ? 'weak' : diff < -0.05 ? 'tough' : 'neutral';
+    const me = data?.players[a.id];
+    const def = data?.defenses[opp.abbr];
+    const total = me ? Object.values(me.z).reduce((s, [t]) => s + t, 0) : 0;
+    const tone = (z: string) => {
+        const d = def?.[z], l = data?.league[z];
+        if (!d || !l || d[0] < MIN_FACED) return 'none';
+        const diff = d[1] / d[0] - l[1] / l[0];
+        return diff >= EDGE ? 'weak' : diff <= -EDGE ? 'tough' : 'neutral';
     };
-    const favShare = useMemo(() => (data && total ? Math.round((ZONES.filter((z) => tone(z) === 'weak').reduce((s, z) => s + data.cells[z].t, 0) / total) * 100) : 0),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [data, total]);
-    const cell = data?.cells[zone];
+    const rankIn = (z: string) => {
+        if (!data || !def) return null;
+        const mine = rate(def[z]); if (mine == null) return null;
+        const all = Object.values(data.defenses).map((d) => rate(d[z])).filter((x): x is number => x != null);
+        return { rank: all.filter((x) => x < mine).length + 1, of: all.length };
+    };
+    const favShare = me && total ? Math.round((data!.zones.filter((z) => tone(z) === 'weak').reduce((s, z) => s + me.z[z][0], 0) / total) * 100) : 0;
+    // Start on his busiest zone.
+    const busiest = useMemo(() => (me ? Object.entries(me.z).sort((x, y) => y[1][0] - x[1][0])[0]?.[0] ?? '0-m' : '0-m'), [me]);
+    const sel = zone ?? busiest;
+    const maxShare = me && total ? Math.max(...Object.values(me.z).map(([t]) => t / total)) : 1;
+    const closeTip = () => { setTip(false); try { localStorage.setItem('pl.rcTip', '0'); } catch { /* storage blocked */ } };
 
+    const head = (
+        <div className="rcz__head">
+            <h3>Receiving Chart</h3>
+            <div className="rcz__seasons" role="group" aria-label="Season">{seasons.map((s) => <button key={s} aria-pressed={season === s} onClick={() => { setSeason(s); setZone(null); }}>{s}</button>)}</div>
+        </div>
+    );
+    if (err) return <section className="pro-pv__panel rcz">{head}<div className="pro-empty">{err} Try again in a moment.</div></section>;
+    if (!data) return <section className="pro-pv__panel rcz">{head}<div className="pro-empty" role="status"><span className="pro-spin" />Loading the {season} play-by-play…</div></section>;
+    if (!me || !total) return <section className="pro-pv__panel rcz">{head}<div className="pro-empty">No targets to {a.name} in the {season} play-by-play.</div></section>;
+
+    const mz = me.z[sel], dz = def?.[sel], r = rankIn(sel), [dep] = sel.split('-');
     return (
-        <section className="pro-pv__panel pro-rc">
-            <div className="pro-rc__head">
-                <h3>Receiving chart</h3>
-                <div className="pro-seg" role="tablist" aria-label="Season">{(['this', 'last'] as const).map((s) => <button key={s} role="tab" aria-selected={season === s} className={season === s ? 'on' : ''} onClick={() => setSeason(s)}>{s === 'this' ? 'This season' : 'Last season'}</button>)}</div>
-            </div>
-            {!go ? (
-                <div className="pro-empty"><span>Where {a.name} gets his targets, and how {opp.name} defend each part of the field. Reads every play of both teams' games, so it takes a moment.</span><button className="pro-btn" onClick={() => setGo(true)}>Build the chart</button></div>
-            ) : err ? <div className="pro-empty">{err}. Try again in a moment.</div> : !data ? <div className="pro-empty" role="status"><span className="pro-spin" />{step || 'Starting…'}</div> : !total ? <div className="pro-empty">No targets to {a.name} found in this season's play-by-play.</div> : (
-                <>
-                    <p className="pro-rc__lead"><b>{favShare}%</b> of his targets come in zones where {opp.abbr} allow more catches than they usually do.</p>
-                    <div className="pro-rc__body">
-                        <div>
-                            <div className="pro-field" role="grid" aria-label="Target zones">
-                                <span className="pro-field__mark" style={{ top: '50%' }}>15</span>
-                                <span className="pro-field__los">LINE OF SCRIMMAGE</span>
-                                {ZONES.map((z) => {
-                                    const c = data.cells[z]; const share = c.t / total;
+        <section className="pro-pv__panel rcz" aria-label={`Receiving chart, ${season}`}>
+            {head}
+            {tip && <p className="rcz__tip"><span aria-hidden="true">💡</span>Tap a zone to see his numbers and {opp.abbr}'s defense there.<button onClick={closeTip} aria-label="Hide this tip">×</button></p>}
+            <div className="rcz__body">
+                <div className="rcz__left">
+                    <p className="rcz__lead"><b>{favShare}%</b><span>of his targets come in zones where this defense is favorable</span></p>
+                    <div className="rcz__field" role="group" aria-label="Target zones, deepest at the top">
+                        {ROWS.map((d, ri) => (
+                            <div key={d} className="rcz__row">
+                                {COLS.map((s) => {
+                                    const z = `${d}-${s}`, [t] = me.z[z], share = t / total, tn = tone(z);
+                                    const size = 30 + (share / (maxShare || 1)) * 64;
                                     return (
-                                        <button key={z} role="gridcell" className={`pro-zone ${tone(z)}${zone === z ? ' on' : ''}`} onMouseEnter={() => setZone(z)} onFocus={() => setZone(z)} onClick={() => setZone(z)} aria-label={`${NAME[z]}: ${Math.round(share * 100)}% of his targets`}>
-                                            {c.t ? <span className={`pro-bubble${c.t < 5 ? ' low' : ''}`} style={{ width: `${34 + share * 120}px`, height: `${34 + share * 120}px` }}>{Math.round(share * 100)}%</span> : <span className="pro-bubble none">N/A</span>}
+                                        <button key={z} className={`rcz__zone ${tn}${sel === z ? ' on' : ''}`} aria-pressed={sel === z} onClick={() => setZone(z)} onMouseEnter={() => setZone(z)}
+                                            aria-label={`${zoneName(z)}, ${DEPTH[d][1]}: ${t ? `${Math.round(share * 100)}% of his targets` : 'no targets'}. ${opp.abbr} defense here: ${tn === 'none' ? 'not enough passes faced' : tn}.`}>
+                                            {t ? <span className={`rcz__bubble${t < LOW ? ' low' : ''}`} style={{ width: size, height: size }}>{Math.round(share * 100)}%</span> : <span className="rcz__bubble na">N/A</span>}
                                         </button>
                                     );
                                 })}
+                                {ri < 3 && <span className={`rcz__mark${ri === 2 ? ' los' : ''}`} aria-hidden="true"><em>{['20+', '10', '0'][ri]}</em>{ri === 2 && <strong>LINE OF SCRIMMAGE</strong>}<em>{['20+', '10', '0'][ri]}</em></span>}
                             </div>
-                            <div className="pro-rc__legend"><span>Bubble size: share of his targets</span><span><i className="weak" />weaker <i className="neutral" />usual <i className="tough" />tougher</span></div>
-                        </div>
-                        {cell && (
-                            <div className="pro-rc__side">
-                                <h4>{NAME[zone]}<small>{zone.startsWith('deep') ? '15+ yards past the line' : 'Under 15 yards past the line'}</small></h4>
-                                <div className="pro-rc__cols">
-                                    <div>
-                                        <div className="pro-rc__who"><Avatar src={a.headshot} jersey={a.jersey} color={a.teamColor} size={40} /><b>{a.short}</b></div>
-                                        {cell.t < 5 && <p className="pro-warn">Low sample size</p>}
-                                        <dl><div><dt>% of targets</dt><dd>{Math.round((cell.t / total) * 100)}%</dd></div><div><dt>Targets per game</dt><dd>{(cell.t / Math.max(1, data.games)).toFixed(1)}</dd></div></dl>
-                                        <Meter label="Catch rate" a={cell.c} b={cell.t} unit="targets" />
-                                    </div>
-                                    <div>
-                                        <div className="pro-rc__who">{opp.logo ? <img src={opp.logo} alt="" width={40} height={40} /> : null}<b>{opp.abbr} defense</b></div>
-                                        <dl><div><dt>Their usual catch rate allowed</dt><dd>{Math.round(data.dRate * 100)}%</dd></div></dl>
-                                        <Meter label="Catch rate allowed here" a={cell.dComp} b={cell.dAtt} unit="passes faced" />
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+                        ))}
                     </div>
-                    <p className="pro-note">From public play-by-play for {season === 'this' ? 'this' : 'last'} season: {data.games} of his games and every {opp.abbr} game played. Throwaways and spikes without a direction aren't counted.</p>
-                </>
-            )}
+                    <div className="rcz__legend">
+                        <div><b>Targets · Size</b><span>low <i className="s1" /><i className="s2" /><i className="s3" /> high</span></div>
+                        <div><b>Defense · Color</b><span className="rcz__tones"><i className="weak" /><i className="neutral" /><i className="tough" /></span><span className="rcz__tonew"><small>weak</small><small>neutral</small><small>tough</small></span></div>
+                    </div>
+                </div>
+                <div className="rcz__side" aria-live="polite">
+                    <h4>{zoneName(sel)}<small>{DEPTH[dep][1]}</small></h4>
+                    <div className="rcz__cols">
+                        <div className="rcz__col">
+                            <div className="rcz__who"><Avatar src={a.headshot} jersey={a.jersey} color={a.teamColor} size={48} /><span><b>{a.name}</b>{mz[0] < LOW && <em className="rcz__warn">Low sample size</em>}</span></div>
+                            <dl className="rcz__kv"><div><dt>% of Targets</dt><dd>{Math.round((mz[0] / total) * 100)}%</dd></div><div><dt>Targets per game</dt><dd>{(mz[0] / Math.max(1, me.g)).toFixed(1)}</dd></div></dl>
+                        </div>
+                        <div className="rcz__col">
+                            <div className="rcz__who">{opp.logo ? <img src={opp.logo} alt="" width={48} height={48} /> : null}<span><b>{opp.abbr}</b></span></div>
+                            <dl className="rcz__kv"><div><dt>Rank<small>by catch rate allowed</small></dt><dd>{r ? <><i className={`rcz__dot ${tone(sel)}`} aria-hidden="true" />#{r.rank} <span>of {r.of}</span></> : '—'}</dd></div></dl>
+                        </div>
+                    </div>
+                    <div className="rcz__cols rcz__rates">
+                        <Meter label="Catch rate" pair={mz} unit="targets" cls={vsLeague(rate(mz), rate(data.league[sel]))} />
+                        <Meter label="Catch rate allowed" pair={dz ?? [0, 0]} unit="faced" cls={tone(sel)} />
+                    </div>
+                    <p className="rcz__league">League catch rate in this zone: <b>{pct(rate(data.league[sel]))}</b></p>
+                </div>
+            </div>
+            <p className="pro-note">Data: nflverse play-by-play (CC BY 4.0), {season} season through {data.through}. Depth is how far the pass travelled past the line of scrimmage. Colors compare what {opp.abbr} allow in each zone with the league: weak is {EDGE * 100}+ points more catches, tough is {EDGE * 100}+ fewer, gray is fewer than {MIN_FACED} passes faced. Rank 1 allows the lowest catch rate. Per game counts the {me.g} games he was targeted.</p>
         </section>
     );
 }
-function Meter({ label, a, b, unit }: { label: string; a: number; b: number; unit: string }) {
-    const pct = b ? Math.round((a / b) * 100) : null;
+
+function Meter({ label, pair: [t, c], unit, cls }: { label: string; pair: Pair; unit: string; cls: string }) {
+    const v = t ? c / t : null;
     return (
-        <div className="pro-meter"><div><span>{label}</span><b>{pct == null ? '—' : `${pct}%`}</b></div><i><u style={{ width: `${pct ?? 0}%` }} /></i><small>{a} catches / {b} {unit}</small></div>
+        <div className="rcz__meter"><div><span>{label}</span><b><i className={`rcz__dot ${cls}`} aria-hidden="true" />{pct(v)}</b></div><i className="rcz__bar"><u style={{ width: `${v == null ? 0 : Math.round(v * 100)}%` }} /></i><small>{c} catches / {t} {unit}</small></div>
     );
 }
