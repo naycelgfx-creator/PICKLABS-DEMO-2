@@ -199,7 +199,7 @@
 /* v2 shell: grouped sidebar, Pick Builder in the sidebar, sticky top bar with league logos */
 .pro-main { grid-template-columns: minmax(0, 1fr) !important; max-width: 1280px; }
 .pro-navgroup { display: grid; gap: 2px; margin-bottom: 10px; }
-.pro-navgroup > small { padding: 0 12px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f7686; }
+.pro-navgroup > small { padding: 0 12px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a91a1; }
 .pro-side { overflow-y: auto; }
 .pro-side__builder { border-top: 1px solid var(--line); padding-top: 12px; }
 .pro-builder h2 { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; font: italic 900 20px 'Barlow Condensed', sans-serif; }
@@ -490,3 +490,4 @@
 .pro-pv__meta b { color: #e5e7eb; }
 .pro-pv__meta .sc-warn { display: block; }
 .pro-game__cmp { justify-self: start; min-height: 44px; margin-top: 4px; } .pro-game .ch { margin-top: 8px; }
+.pro-fab { background: #7c3aed !important; }

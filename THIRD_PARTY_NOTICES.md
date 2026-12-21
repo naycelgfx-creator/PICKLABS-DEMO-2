@@ -85,3 +85,12 @@ SOFTWARE.
 - cengizmandros/odds-arb-scanner, personal-coding/Live-Sports-Arbitrage-Bet-Finder: no license, so no code or text taken.
 - AI-Enginner/Arbitrage-Betting-Tool: README only, no code.
 - carterlasalle/SportsArbFinder (MIT): standard two-way arbitrage already covered; nothing taken.
+
+## axe-core 4.14.1 (development only)
+Used by `tests/browser/matrix.cjs` to check accessibility. Not included in the website bundle.
+License: Mozilla Public License 2.0, https://github.com/dequelabs/axe-core/blob/develop/LICENSE
+
+## Not added (decision log, Dec 20 2026)
+TanStack Table/Virtual/Query, Zod, PapaParse, idb, ECharts, shadcn/ui and extra Radix packages were reviewed but not added.
+The scanner already has its own tested table, cache, CSV parser and input checks, so these packages would duplicate them.
+Chart and visual ideas from 21st.dev pages and the Celer template were looked at only; no code was copied.

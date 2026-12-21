@@ -111,7 +111,7 @@ export function LocalResearchPanel() {
   const [pins,setPins]=useState<{id:string;name:string}[]>(()=>{
     try{const list=JSON.parse(localStorage.getItem('picklabs.scout.pins')||'[]')
       if(Array.isArray(list))return list.filter(x=>typeof x?.id==='string'&&typeof x.name==='string').slice(0,50)
-    }catch{}
+    }catch{/* saved pins unreadable: start with none */}
     return []
   })
   const [pinError,setPinError]=useState('')
@@ -123,8 +123,8 @@ export function LocalResearchPanel() {
     catch{setPinError('Pins available for this session only.')}
   }
   const [scoutId,setScoutId]=useState<string|null>(null);
-  const [workspace,setWorkspace]=useState<{mode:'easy'|'pro';density:'compact'|'comfortable';favoriteLeagues:string[]}>(()=>{try{const v=JSON.parse(localStorage.getItem('picklabs.workspace.v1')||'null');if(v&&['easy','pro'].includes(v.mode)&&['compact','comfortable'].includes(v.density)&&Array.isArray(v.favoriteLeagues))return {...v,favoriteLeagues:v.favoriteLeagues.filter((x:unknown)=>typeof x==='string').slice(0,10)};}catch{}return {mode:'pro',density:'comfortable',favoriteLeagues:[]};});
-  useEffect(()=>{try{localStorage.setItem('picklabs.workspace.v1',JSON.stringify(workspace));}catch{}},[workspace]);
+  const [workspace,setWorkspace]=useState<{mode:'easy'|'pro';density:'compact'|'comfortable';favoriteLeagues:string[]}>(()=>{try{const v=JSON.parse(localStorage.getItem('picklabs.workspace.v1')||'null');if(v&&['easy','pro'].includes(v.mode)&&['compact','comfortable'].includes(v.density)&&Array.isArray(v.favoriteLeagues))return {...v,favoriteLeagues:v.favoriteLeagues.filter((x:unknown)=>typeof x==='string').slice(0,10)};}catch{/* saved settings unreadable: use defaults */}return {mode:'pro',density:'comfortable',favoriteLeagues:[]};});
+  useEffect(()=>{try{localStorage.setItem('picklabs.workspace.v1',JSON.stringify(workspace));}catch{/* storage blocked: the workspace still works, it just isn't remembered */}},[workspace]);
   return <section className="picklabs-studio rounded-2xl border border-border-muted bg-neutral-900 p-3 sm:p-4 min-w-0 max-w-full break-words" data-density={workspace.density} style={{display:"flex",flexDirection:"column",gap:workspace.density==="compact"?8:16}}>
     <div className="rounded-xl border border-border-muted p-3 space-y-3">
       <h2 className="font-semibold">Workspace preferences</h2>
