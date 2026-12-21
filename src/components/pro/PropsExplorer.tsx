@@ -33,6 +33,8 @@ interface Filters { minHit: number; oppD: 'any' | 'soft' | 'tough'; bookOnly: bo
 const FILTERS0: Filters = { minHit: 0, oppD: 'any', bookOnly: false, favOnly: false, hideOut: true, minGames: 5 };
 const PAGE = 20;
 const OUT = /^(out|injured reserve|doubtful)/i;
+/** Football: each player's main stat (quarterbacks pass, running backs rush, receivers and tight ends catch). */
+const primary = (lg: League, pos: string) => (lg.id !== 'nfl' ? null : pos === 'QB' ? 'passyds' : pos === 'RB' || pos === 'FB' ? 'rushyds' : 'recyds');
 const time = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const fmt = (v: number | null | undefined, d = 1) => (v == null ? '—' : Number.isInteger(v) ? String(v) : v.toFixed(d));
@@ -406,12 +408,13 @@ function Explore({ lg, d, defs, stat, setStat, data, focus, setFocus, favs, fav,
                 </div>
                 <ul className="px-plist">
                     {list.slice(0, 120).map((x) => {
-                        const r = makeRow(x, data.logs[x.id], d, data.book?.lines, data.def, data.inj, 'l10', stat);
+                        const ps = primary(lg, x.pos); const dx = ps ? defs.find((y) => y.id === ps) ?? d : d;
+                        const r = makeRow(x, data.logs[x.id], dx, data.book?.lines, data.def, data.inj, 'l10', ps ?? stat);
                         return (
                             <li key={x.id}><button className={x.id === p?.id ? 'on' : ''} aria-current={x.id === p?.id ? 'true' : undefined} onClick={() => { setFocus(x.id); window.scrollTo(0, 0); }}>
                                 <Avatar src={x.headshot} jersey={x.jersey} color={x.color} size={34} />
                                 <span><b>{x.short}</b><small>{x.team} · {x.pos}{r.injury ? ` · ${r.injury.status}` : ''}</small></span>
-                                <span className="px-plist__r">{r.line != null ? <><b>{r.line}</b><Hit v={r.l10} /></> : r.loaded ? '—' : <span className="px-load" />}</span>
+                                <span className="px-plist__r">{ps && <small className="px-stattag">{dx.label}</small>}{r.line != null ? <><b>{r.line}</b><Hit v={r.l10} /></> : r.loaded ? '—' : <span className="px-load" />}</span>
                             </button></li>
                         );
                     })}
@@ -489,6 +492,11 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
     const injury = data.inj.get(p.id) ?? p.injury;
     const pid = `px-${lg.id}-${p.id}-${stat}`; const on = has(pid);
     const avail = defs.filter((x) => series((all ?? []).filter((g) => g.season === 'this'), x).some((y) => y.v > 0));
+    // A stat this player never records (a receiver's passing yards): switch to his main stat.
+    useEffect(() => {
+        if (!all || !avail.length || avail.some((x) => x.id === stat)) return;
+        const ps = primary(lg, p.pos); setStat(avail.find((x) => x.id === ps)?.id ?? avail[0].id);
+    }, [all, avail, stat, lg, p.pos, setStat]);
     const avgRow = (lg.id === 'nba' ? [...avail.slice(0, 4), { id: 'min', label: 'MIN', long: 'Minutes', calc: (s: Record<string, number>) => s.minutes }, { id: 'fga', label: 'FGA', long: 'Shots', calc: (s: Record<string, number>) => s.fieldGoalsAttempted }] as StatDef[] : avail.slice(0, 6));
     const gamesIn = filtered.map((x) => x.g);
     const activeCount = [h2h, venue !== 'all', result !== 'any', rest !== 'any', oppTier !== 'any', nearOppD, nearDvp, minMin > 0, maxMin > 0, minFga > 0].filter(Boolean).length + Object.keys(mates).length;
