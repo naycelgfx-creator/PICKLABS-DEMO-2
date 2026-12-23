@@ -119,7 +119,7 @@ function Radar({ p, grp, m, err, all }: { p: SP; grp: string | null; m: Matchup 
                 : m === null ? <p className="pro-muted">Football matchups didn't load ({err}).</p>
                 : (
                     <>
-                        <svg className="px-radar" viewBox="0 0 320 290" role="img" aria-label={rows.map((r) => `${r.label}: he averages ${r.his?.toFixed(1) ?? 'no'}; ${p.opp.abbr} allows ${r.allowed?.toFixed(1) ?? '—'} to ${grp}s, rank ${r.rank ?? '—'} of ${r.n}`).join('; ')}>
+                        <svg className="px-radar" viewBox="-50 -30 420 350" role="img" aria-label={rows.map((r) => `${r.label}: he averages ${r.his?.toFixed(1) ?? 'no'}; ${p.opp.abbr} allows ${r.allowed?.toFixed(1) ?? '—'} to ${grp}s, rank ${r.rank ?? '—'} of ${r.n}`).join('; ')}>
                             {[0.25, 0.5, 0.75, 1].map((f) => <polygon key={f} className="grid" points={rows.map((_, i) => pt(i, R * f).join(',')).join(' ')} />)}
                             {rows.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} className="grid" x1={cx} y1={cy} x2={x} y2={y} />; })}
                             <polygon className="def" points={rows.map((r, i) => pt(i, R * ((r.rank ?? 0) / Math.max(1, r.n))).join(',')).join(' ')} />
