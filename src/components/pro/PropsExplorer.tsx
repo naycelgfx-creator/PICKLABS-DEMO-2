@@ -18,6 +18,7 @@ import {
 } from './explorer';
 import { ShotPanels } from './ShotPanels';
 import { NflPanels, NflStrip, NflVsPanels } from './NflPanels';
+import { Lineups } from './Lineups';
 import { ParlayCalc, Glossary } from './ExplorerExtras';
 import { CheatSheetPage } from './CheatSheetPage';
 import './explorer.css';
@@ -624,10 +625,10 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                 )}
             </div>
             <div className="px-panels">
+                <Lineups lg={lg} p={p} d={d} all={all} players={data.players ?? []} logs={data.logs} inj={data.inj} line={L} oppDef={oppd ?? null} defCount={data.def.size} />
                 {lg.id === 'nfl' && <NflPanels lg={lg} p={p} d={d} all={all} />}
-                <Impact p={p} d={d} all={all} mates={mateList} playedIn={playedIn} line={L} />
                 {lg.id === 'nba' && <ShotPanels lg={lg} d={d} log={all} p={{ id: p.id, short: p.short, pos: p.pos, teamAbbr: p.team, oppId: p.opp.id, oppAbbr: p.opp.abbr, oppName: p.opp.name }} />}
-                <section className="px-card">
+                {lg.id !== 'nfl' && <section className="px-card">
                     <h3>Opponent defense</h3>
                     {oppd ? <dl className="px-kv">
                         <div><dt>{p.opp.name} allow</dt><dd>{oppd.allowed.toFixed(1)} {lg.id === 'nhl' ? 'goals' : 'points'} a game</dd></div>
@@ -635,8 +636,8 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                         <div><dt>Record</dt><dd>{oppd.record || '—'}{oppd.last10 ? ` · last 10: ${oppd.last10}` : ''}</dd></div>
                         <div><dt>{p.short} vs {p.opp.abbr}</dt><dd>{(() => { const v = series((all ?? []).filter((g) => g.opp === p.opp.abbr), d).map((x) => x.v); const hh = L == null ? null : hits(v, L); return v.length ? `${fmt(avg(v))} avg in ${v.length} games (both seasons)${hh?.pct != null ? `, ${hh.over}/${hh.n} over` : ''}` : 'No games against them in two seasons'; })()}</dd></div>
                     </dl> : <p className="pro-muted">The standings didn't load.</p>}
-                </section>
-                {lg.id === 'nfl' ? <NflVsPanels lg={lg} p={p} d={d} /> : <InjuryPanel game={p.game} players={data.players ?? []} inj={data.inj} wide />}
+                </section>}
+                {lg.id === 'nfl' ? <NflVsPanels lg={lg} p={p} d={d} /> : <InjuryPanel game={p.game} players={data.players ?? []} inj={data.inj} />}
                 <GameLog xs={series((all ?? []), d).slice(-25).reverse()} line={L} lg={lg} />
             </div>
         </>
@@ -712,29 +713,6 @@ function Chart({ lg, xs, line, next, nextAbbr, label, tall, onLine }: { tall?: b
             </svg>
         </div>
         </div>
-    );
-}
-
-function Impact({ p, d, all, mates, playedIn, line }: { p: SlatePlayer; d: StatDef; all: LogGame[] | null; mates: SlatePlayer[]; playedIn: Map<string, Set<string>>; line: number | null }) {
-    const rows = useMemo(() => {
-        const mine = series((all ?? []).filter((g) => g.season === 'this'), d);
-        return mates.flatMap((m) => {
-            const s = playedIn.get(m.id); if (!s) return [];
-            const w = mine.filter((x) => s.has(x.g.id)).map((x) => x.v), wo = mine.filter((x) => !s.has(x.g.id)).map((x) => x.v);
-            if (wo.length < 2 || w.length < 2) return [];
-            const a = avg(w)!, b = avg(wo)!;
-            return [{ m, w: w.length, wo: wo.length, a, b, diff: b - a, hw: line == null ? null : hits(wo, line).pct }];
-        }).sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff)).slice(0, 8);
-    }, [all, d, mates, playedIn, line]);
-    return (
-        <section className="px-card">
-            <h3>Lineups &amp; impact <small>{d.long}, this season</small></h3>
-            {!all ? <p className="pro-muted">Loading…</p> : rows.length ? (
-                <table className="px-mini"><thead><tr><th scope="col">When this teammate sat</th><th scope="col">Games</th><th scope="col">{p.short} avg</th><th scope="col">With him</th><th scope="col">Change</th></tr></thead>
-                    <tbody>{rows.map((r) => <tr key={r.m.id}><td>{r.m.short}</td><td className="num">{r.wo}</td><td className="num">{fmt(r.b)}{r.hw != null ? <small> · {r.hw}% over</small> : null}</td><td className="num">{fmt(r.a)} <small>({r.w})</small></td><td className={`num ${r.diff > 0 ? 'px-up' : 'px-down'}`}>{r.diff > 0 ? '+' : ''}{fmt(r.diff)}</td></tr>)}</tbody>
-                </table>
-            ) : <p className="pro-muted">No teammate has missed at least two of {p.short}'s games this season, or their logs are still loading.</p>}
-        </section>
     );
 }
 
