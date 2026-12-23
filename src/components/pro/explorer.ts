@@ -201,7 +201,11 @@ export const implied = (dec?: number) => (dec && dec > 1 ? Math.round(100 / dec)
 /* ---------- The slate ---------- */
 export interface Slate { games: Game[]; teams: { game: Game; side: Side; opp: Side; home: boolean }[] }
 export async function loadSlate(lg: League, day: Date): Promise<Slate> {
-    const games = (await loadGames(lg, day)).filter((g) => g.state !== 'post');
+    // Football is weekly: take every game in the next 7 days. Other leagues: that one day.
+    const days = lg.id === 'nfl' ? Array.from({ length: 7 }, (_, i) => { const d = new Date(day); d.setDate(d.getDate() + i); return d; }) : [day];
+    const all = (await Promise.all(days.map((d) => loadGames(lg, d).catch(() => [] as Game[])))).flat();
+    const seen = new Set<string>();
+    const games = all.filter((g) => g.state !== 'post' && !seen.has(g.id) && (seen.add(g.id), true)).sort((a, b) => (a.date < b.date ? -1 : 1));
     const teams = games.flatMap((g) => [{ game: g, side: g.away, opp: g.home, home: false }, { game: g, side: g.home, opp: g.away, home: true }]);
     return { games, teams };
 }

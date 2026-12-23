@@ -174,14 +174,14 @@ export function PropsExplorer({ lg, has, toggle, openPlayer }: Props) {
                     <button role="tab" aria-selected={mode === 'sheet'} className={mode === 'sheet' ? 'on' : ''} onClick={() => setMode('sheet')}>Cheat sheet</button>
                     <button role="tab" aria-selected={mode === 'tools'} className={mode === 'tools' ? 'on' : ''} onClick={() => setMode('tools')}>Tools</button>
                 </div>
-                <div className="px-seg" role="group" aria-label="Day">
+                {lg.id === 'nfl' ? <span className="px-week">Next 7 days of games</span> : <div className="px-seg" role="group" aria-label="Day">
                     <button aria-pressed={when === 0} className={when === 0 ? 'on' : ''} onClick={() => setWhen(0)}>Today</button>
                     <button aria-pressed={when === 1} className={when === 1 ? 'on' : ''} onClick={() => setWhen(1)}>Tomorrow</button>
-                </div>
+                </div>}
                 <LineSource book={data.book} />
             </div>
             {data.err && <div className="pro-empty">The schedule didn't load ({data.err}). Try again in a minute.</div>}
-            {!data.err && data.slate && !data.slate.games.length && <div className="pro-empty">No {lg.label} games left {when === 0 ? 'today' : 'tomorrow'}. {when === 0 && <button className="pro-link" onClick={() => setWhen(1)}>See tomorrow</button>}</div>}
+            {!data.err && data.slate && !data.slate.games.length && <div className="pro-empty">No {lg.label} games left {lg.id === 'nfl' ? 'in the next 7 days' : when === 0 ? 'today' : 'tomorrow'}. {when === 0 && lg.id !== 'nfl' && <button className="pro-link" onClick={() => setWhen(1)}>See tomorrow</button>}</div>}
             {mode === 'sheet' && <CheatSheetPage lg={lg} defs={defs} games={data.slate?.games ?? []} players={data.players ?? []} logs={data.logs} dp={data.dp} book={data.book?.lines} inj={data.inj} def={data.def} explore={explore} has={has} toggle={toggle} />}
             {mode === 'tools' && <div className="px-panels"><ParlayCalc /><Glossary /></div>}
             {mode === 'board'
