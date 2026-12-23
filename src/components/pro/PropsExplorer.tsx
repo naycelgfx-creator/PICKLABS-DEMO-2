@@ -449,6 +449,9 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
     const [h2h, setH2h] = useState(false);
     const [minMin, setMinMin] = useState(0);
     const [mates, setMates] = useState<Record<string, 'with' | 'without'>>({});
+    // Opponent def-vs-position rank range (1 = allows the fewest); null = any.
+    const [dvpRange, setDvpRange] = useState<[number, number] | null>(null);
+    const [overlayId, setOverlayId] = useState<string>('none');
     const [showFilters, setShowFilters] = useState(() => window.innerWidth > 1180);
     const mateList = useMemo(() => (data.players ?? []).filter((x) => x.teamId === p.teamId && x.id !== p.id && (data.logs[x.id] ?? []).some((g) => g.season === 'this')), [data.players, data.logs, p]);
     const playedIn = useMemo(() => new Map(mateList.map((m) => [m.id, new Set((data.logs[m.id] ?? []).filter((g) => (g.s.minutes ?? 1) > 0).map((g) => g.id))])), [mateList, data.logs]);
@@ -483,10 +486,11 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
             const r0 = defVsPos(data.dp, d, p.opp.abbr, p.pos)?.rank;
             if (r0 !== undefined) gs = gs.filter((g) => { const r = defVsPos(data.dp ?? null, d, g.opp, p.pos)?.rank; return r !== undefined && Math.abs(r - r0) <= 5; });
         }
+        if (dvpRange && data.dp) gs = gs.filter((g) => { const r = defVsPos(data.dp ?? null, d, g.opp, p.pos)?.rank; return r !== undefined && r >= dvpRange[0] && r <= dvpRange[1]; });
         for (const [id, want] of Object.entries(mates)) { const s = playedIn.get(id); if (s) gs = gs.filter((g) => s.has(g.id) === (want === 'with')); }
         const xs = series(gs, d);
         return n ? xs.slice(-n) : xs;
-    }, [all, season, anyMate, venue, h2h, minMin, maxMin, minFga, result, rest, oppTier, nearOppD, nearDvp, data.def, data.dp, mates, playedIn, d, n, p.opp.abbr, p.pos, lg.id]);
+    }, [all, season, anyMate, venue, h2h, minMin, maxMin, minFga, result, rest, oppTier, nearOppD, nearDvp, dvpRange, data.def, data.dp, mates, playedIn, d, n, p.opp.abbr, p.pos, lg.id]);
     const vals = filtered.map((x) => x.v);
     const h = L == null ? null : hits(vals, L);
     const oppd = data.def.get(p.opp.abbr);
@@ -500,8 +504,8 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
     }, [all, avail, stat, lg, p.pos, setStat]);
     const avgRow = (lg.id === 'nba' ? [...avail.slice(0, 4), { id: 'min', label: 'MIN', long: 'Minutes', calc: (s: Record<string, number>) => s.minutes }, { id: 'fga', label: 'FGA', long: 'Shots', calc: (s: Record<string, number>) => s.fieldGoalsAttempted }] as StatDef[] : avail.slice(0, 6));
     const gamesIn = filtered.map((x) => x.g);
-    const activeCount = [h2h, venue !== 'all', result !== 'any', rest !== 'any', oppTier !== 'any', nearOppD, nearDvp, minMin > 0, maxMin > 0, minFga > 0].filter(Boolean).length + Object.keys(mates).length;
-    const clearAll = () => { setResult('any'); setRest('any'); setOppTier('any'); setMinMin(0); setMaxMin(0); setMinFga(0); setH2h(false); setVenue('all'); setMates({}); setNearOppD(false); setNearDvp(false); };
+    const activeCount = [h2h, venue !== 'all', result !== 'any', rest !== 'any', oppTier !== 'any', nearOppD, nearDvp, minMin > 0, maxMin > 0, minFga > 0, !!dvpRange].filter(Boolean).length + Object.keys(mates).length;
+    const clearAll = () => { setResult('any'); setRest('any'); setOppTier('any'); setMinMin(0); setMaxMin(0); setMinFga(0); setH2h(false); setVenue('all'); setMates({}); setNearOppD(false); setNearDvp(false); setDvpRange(null); };
     // Season chips labeled like 25/26 from the dates in his log (a season starts in August or later).
     const seasonLabel = (which: 'this' | 'last') => { const g = (all ?? []).find((x) => x.season === which); if (!g) return null; const dt = new Date(g.date); const y = dt.getUTCMonth() >= 7 ? dt.getUTCFullYear() : dt.getUTCFullYear() - 1; return `${String(y % 100).padStart(2, '0')}/${String((y + 1) % 100).padStart(2, '0')}`; };
     const oppRank = data.def.get(p.opp.abbr)?.rank;
@@ -527,6 +531,52 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
         { id: 'r2', label: '2+ days of rest', tab: 'splits', on: rest === '2', set: () => setRest((v) => (v === '2' ? 'any' : '2')), hide: lg.id === 'nfl' },
         { id: 'm25', label: 'Played 25+ minutes', tab: 'sug', on: minMin === 25, set: () => setMinMin((v) => (v === 25 ? 0 : 25)), hide: lg.id !== 'nba' },
     ] as Chip[]).filter((c) => !c.hide);
+    // Second line on the chart: minutes or another stat from the same box scores, or each opponent's defense rank.
+    const overlayOpts = [
+        ...(lg.id === 'nba' || lg.id === 'ncaab' ? [{ id: 'min', label: 'Minutes', get: (g: LogGame) => g.s.minutes ?? null }] : []),
+        ...avail.filter((x) => x.id !== stat).slice(0, 6).map((x) => ({ id: `s:${x.id}`, label: x.long, get: (g: LogGame) => x.calc(g.s) ?? null })),
+        ...(dvpNow ? [{ id: 'dvp', label: `Def vs position (${d.label})`, rank: true, get: (g: LogGame) => defVsPos(data.dp ?? null, d, g.opp, p.pos)?.rank ?? null }] : []),
+        ...(oppRank ? [{ id: 'oppd', label: `Opp ${lg.id === 'nhl' ? 'goals' : 'points'} allowed`, rank: true, get: (g: LogGame) => data.def.get(g.opp)?.rank ?? null }] : []),
+    ] as { id: string; label: string; rank?: boolean; get: (g: LogGame) => number | null | undefined }[];
+    const ovSel = overlayOpts.find((o) => o.id === overlayId) ?? null;
+    const overlay = useMemo(() => {
+        if (!ovSel) return null;
+        const vals = filtered.map((x) => { const v = ovSel.get(x.g); return v == null || !Number.isFinite(v) ? null : v; });
+        const got = vals.filter((v): v is number => v != null);
+        const next = ovSel.id === 'dvp' ? dvpNow?.rank ?? null : ovSel.id === 'oppd' ? oppRank ?? null : null;
+        const seasonAvg = ovSel.rank ? null : avg((all ?? []).filter((g) => g.season === 'this').map((g) => ovSel.get(g)).filter((v): v is number => v != null && Number.isFinite(v)));
+        const note = ovSel.rank ? `[tonight: ${next != null ? `#${next}` : '—'} · 1 allows the fewest]` : `[graph avg: ${fmt(avg(got))}${seasonAvg != null ? ` | season avg: ${fmt(seasonAvg)}` : ''}]`;
+        return { label: ovSel.label, vals, next, note, rank: !!ovSel.rank };
+    }, [ovSel, filtered, all, dvpNow, oppRank]);
+    // What the pop-up over a bar shows: the game, the score, the box score and who sat.
+    const tipFor = (g: LogGame, v: number) => {
+        const margin = g.sc ? Math.abs(g.sc[0] - g.sc[1]) : null;
+        const rows = [
+            ...(g.s.minutes != null ? [[`Minutes`, `${fmt(g.s.minutes, 0)}'`]] : []),
+            [d.long, fmt(v)],
+            ...avgRow.filter((x) => x.id !== stat && x.id !== 'min').slice(0, 4).map((x) => [x.long, fmt(x.calc(g.s))]),
+        ].filter((r) => r[1] !== '—');
+        // Regulars only (5+ games this season), and only games after his first one, so a late signing isn't listed as sitting.
+        const sat = g.season === 'this' ? mateList.filter((m) => { const s0 = playedIn.get(m.id); if (!s0 || s0.size < 5 || s0.has(g.id)) return false; const first = (data.logs[m.id] ?? []).filter((x) => x.season === 'this').map((x) => x.date).sort()[0]; return !!first && first <= g.date; })
+            .map((m) => ({ m, a: avg(series((data.logs[m.id] ?? []).filter((x) => x.season === 'this' && (x.s.minutes ?? 1) > 0), d).map((x) => x.v)) }))
+            .filter((x) => x.a != null).sort((x, y) => (y.a ?? 0) - (x.a ?? 0)).slice(0, 4) : [];
+        return (
+            <>
+                <div className="px-tip__top"><b>{new Date(g.date).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit' })} {g.atVs === '@' ? '@' : 'vs'} {g.opp}</b>
+                    {g.res && <span className={`px-tip__res ${g.res === 'W' ? 'w' : 'l'}`}>{g.res === 'W' ? 'Won' : 'Lost'}{margin != null ? ` by ${margin}` : ''}</span>}</div>
+                {L != null && <div className="px-tip__line">Line {L}: <b className={v > L ? 'px-up' : v < L ? 'px-down' : ''}>{v > L ? 'Over' : v < L ? 'Under' : 'Push'}</b></div>}
+                <dl>{rows.map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl>
+                {sat.length > 0 && <><div className="px-tip__sec">Did not play [avg {d.label}]</div><ul>{sat.map(({ m, a }) => <li key={m.id}><Avatar src={m.headshot} jersey={m.jersey} color={m.color} size={22} /><span>{m.name}</span><b>({fmt(a)})</b></li>)}</ul></>}
+            </>
+        );
+    };
+    const activeChips: { key: string; label: string; off: () => void }[] = [
+        ...CHIPS.filter((c) => c.on).map((c) => ({ key: c.id, label: c.label.replace(` vs ${p.opp.abbr}`, ''), off: c.set })),
+        ...(dvpRange ? [{ key: 'dvpr', label: `Def vs pos #${dvpRange[0]}–#${dvpRange[1]}`, off: () => setDvpRange(null) }] : []),
+        ...(maxMin ? [{ key: 'maxmin', label: `Under ${maxMin} min`, off: () => setMaxMin(0) }] : []),
+        ...(minFga ? [{ key: 'fga', label: `${minFga}+ shots`, off: () => setMinFga(0) }] : []),
+        ...Object.entries(mates).map(([id, w]) => ({ key: `m${id}`, label: `${w === 'with' ? 'With' : 'Without'} ${mateList.find((m) => m.id === id)?.short ?? 'teammate'}`, off: () => setMates((o) => { const c = { ...o }; delete c[id]; return c; }) })),
+    ];
     const shownChips = fq.trim() ? CHIPS.filter((c) => c.label.toLowerCase().includes(fq.trim().toLowerCase())) : CHIPS.filter((c) => c.tab === ftab);
     return (
         <>
@@ -569,8 +619,15 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                 <div className="px-chartcard">
                     {err && <div className="pro-empty">This player's game log didn't load ({err}).</div>}
                     {!all && !err && <div className="pro-empty" role="status"><span className="pro-spin" />Reading the game log…</div>}
-                    {all && <Chart lg={lg.id} xs={filtered} line={L} next={`${p.home ? 'vs' : '@'} ${p.opp.abbr}`} nextAbbr={p.opp.abbr} label={d.long} tall={showFilters} onLine={(v) => setLine(v)} />}
-                    {all && !filtered.length && <p className="pro-note">No games match these filters.</p>}
+                    <div className="px-chartbar">
+                        {activeChips.length > 0 && <div className="px-active" role="group" aria-label="Filters that are on">
+                            <span className="px-active__n" aria-hidden="true">⚲<b>{activeChips.length}</b></span>
+                            {activeChips.map((c) => <button key={c.key} className="px-active__chip" onClick={c.off} aria-label={`Remove filter: ${c.label}`}>{c.label}<span aria-hidden="true">×</span></button>)}
+                        </div>}
+                        {overlayOpts.length > 0 && <label className="px-ovsel"><span>Second line</span><select value={overlayId} onChange={(e) => setOverlayId(e.target.value)}><option value="none">None</option>{overlayOpts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
+                    </div>
+                    {all && filtered.length > 0 && <Chart lg={lg.id} xs={filtered} line={L} next={`${p.home ? 'vs' : '@'} ${p.opp.abbr}`} nextAbbr={p.opp.abbr} label={d.long} tall={showFilters} onLine={(v) => setLine(v)} overlay={overlay} tip={tipFor} />}
+                    {all && !filtered.length && <div className="px-nomatch"><p>No games match your filters</p>{activeCount > 0 && <button className="pro-btn ghost" onClick={clearAll}>Clear filters</button>}</div>}
                 </div>
                 {showFilters && (
                     <aside className="px-filters" id="px-filters" aria-label="Filters">
@@ -597,6 +654,25 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                             {shownChips.map((c) => <button key={c.id} aria-pressed={c.on} className={c.on ? 'on' : ''} onClick={c.set}>{c.label}{c.badge && <em>{c.badge}</em>}</button>)}
                             {!shownChips.length && <p className="pro-muted">No filters match.</p>}
                         </div>}
+                        {!fq && ftab === 'opp' && dvpNow && (() => {
+                            const N = dvpNow.n, [lo, hi] = dvpRange ?? [1, N];
+                            const set = (a: number, b: number) => { const x = Math.max(1, Math.min(a, b)), y = Math.min(N, Math.max(a, b)); setDvpRange(x === 1 && y === N ? null : [x, y]); };
+                            return (
+                                <fieldset className="px-range">
+                                    <legend>Opponent def vs position ({d.label}) rank</legend>
+                                    <div className="px-range__vals"><b>#{lo}</b><span>tonight #{dvpNow.rank}</span><b>#{hi}</b></div>
+                                    <div className="px-range__track" style={{ ['--a' as string]: `${((lo - 1) / (N - 1)) * 100}%`, ['--b' as string]: `${((hi - 1) / (N - 1)) * 100}%` }}>
+                                        <input type="range" min={1} max={N} value={lo} aria-label="Lowest rank" onChange={(e) => set(Number(e.target.value), hi)} />
+                                        <input type="range" min={1} max={N} value={hi} aria-label="Highest rank" onChange={(e) => set(lo, Number(e.target.value))} />
+                                    </div>
+                                    <div className="px-chips">
+                                        <button aria-pressed={lo === 1 && hi === Math.round(N / 3)} onClick={() => set(1, Math.round(N / 3))}>Challenging</button>
+                                        <button aria-pressed={lo === N - Math.round(N / 3) + 1 && hi === N} onClick={() => set(N - Math.round(N / 3) + 1, N)}>Favorable</button>
+                                        {dvpRange && <button onClick={() => setDvpRange(null)}>Any</button>}
+                                    </div>
+                                </fieldset>
+                            );
+                        })()}
                         {!fq && ftab === 'opp' && <p className="pro-muted">"Def vs position" and "Opp points allowed" keep only games against defenses ranked within 5 places of tonight's opponent.</p>}
                         {!fq && ftab === 'stats' && (lg.id === 'nba' ? <div className="px-fstats">
                             <label className="px-sel"><span>Minutes at least</span><select value={minMin} onChange={(e) => setMinMin(Number(e.target.value))}>{[0, 15, 20, 25, 30, 35].map((m) => <option key={m} value={m}>{m ? `${m} min` : 'Any'}</option>)}</select></label>
@@ -651,14 +727,41 @@ function Logo({ lg, abbr, x, y, size }: { lg: string; abbr: string; x: number; y
     if (bad || !abbr) return null;
     return <image href={teamLogo(lg, abbr)} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid meet" onError={() => setBad(true)}><title>{abbr}</title></image>;
 }
-function Chart({ lg, xs, line, next, nextAbbr, label, tall, onLine }: { tall?: boolean; lg: string; xs: { g: LogGame; v: number }[]; line: number | null; next: string; nextAbbr: string; label: string; onLine?: (v: number) => void }) {
+export interface Overlay { label: string; vals: (number | null)[]; next?: number | null; note: string; rank?: boolean }
+function Chart({ lg, xs, line, next, nextAbbr, label, tall, onLine, overlay, tip }: { tall?: boolean; lg: string; xs: { g: LogGame; v: number }[]; line: number | null; next: string; nextAbbr: string; label: string; onLine?: (v: number) => void; overlay?: Overlay | null; tip?: (g: LogGame, v: number) => React.ReactNode }) {
+    const [hover, setHover] = useState<{ i: number; left: number } | null>(null);
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => { ref.current?.scrollTo({ left: ref.current.scrollWidth }); }, [xs.length]);
     // While the line handle is dragged the scale stays put, so the bars don't jump under the pointer.
     const [frozen, setFrozen] = useState<number | null>(null);
     const max = frozen ?? Math.max(1, ...xs.map((x) => x.v), line ?? 0) * 1.12;
-    const X0 = 66, bw = 34, gap = 8, h = tall ? 390 : 260, w = (xs.length + 1) * (bw + gap) + X0;
+    const X0 = 66, bw = 34, gap = 8, h = tall ? 390 : 260, w = (xs.length + 1) * (bw + gap) + X0 + (overlay ? 44 : 0);
     const y = (v: number) => h - 28 - (v / max) * (h - 56);
+    // Second line (minutes, a defense rank…) on its own scale, read on the right.
+    const ov = (() => {
+        if (!overlay) return null;
+        const all = [...overlay.vals, overlay.next ?? null].filter((v): v is number => v != null && Number.isFinite(v));
+        if (!all.length) return null;
+        let lo = Math.min(...all), hi = Math.max(...all); if (hi === lo) { lo -= 1; hi += 1; }
+        const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+        const top = 18, bot = h - 40;
+        // A rank reads best with #1 (the toughest) at the bottom, like the bars.
+        const yv = (v: number) => (overlay.rank ? top + ((v - lo) / (hi - lo)) * (bot - top) : bot - ((v - lo) / (hi - lo)) * (bot - top));
+        const pts = overlay.vals.map((v, i) => (v == null ? null : [X0 + i * (bw + gap) + bw / 2, yv(v)] as [number, number]));
+        if (overlay.next != null) pts.push([X0 + xs.length * (bw + gap) + bw / 2, yv(overlay.next)]);
+        // Smooth curve through the points (Catmull-Rom as Bézier), broken where a game has no value.
+        const runs: [number, number][][] = []; let cur: [number, number][] = [];
+        for (const q of pts) { if (q) cur.push(q); else if (cur.length) { runs.push(cur); cur = []; } } if (cur.length) runs.push(cur);
+        const path = runs.map((r) => r.map((q, i) => {
+            if (i === 0) return `M${q[0]},${q[1]}`;
+            const p0 = r[i - 2] ?? r[i - 1], p1 = r[i - 1], p3 = r[i + 1] ?? q;
+            const c1 = [p1[0] + (q[0] - p0[0]) / 6, p1[1] + (q[1] - p0[1]) / 6], c2 = [q[0] - (p3[0] - p1[0]) / 6, q[1] - (p3[1] - p1[1]) / 6];
+            return `C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${q[0]},${q[1]}`;
+        }).join(' ')).join(' ');
+        const ticks = [lo + pad, (lo + hi) / 2, hi - pad].map((v) => ({ v, y: yv(v) }));
+        return { path, pts: pts.filter(Boolean) as [number, number][], ticks };
+    })();
+    const show = (i: number) => { const sl = ref.current?.scrollLeft ?? 0, cw = ref.current?.clientWidth ?? 600; const x = X0 + i * (bw + gap) - sl; setHover({ i, left: x + bw + 230 > cw ? Math.max(0, x - 228) : x + bw + 8 }); };
     const toValue = (clientY: number) => {
         const top = ref.current?.getBoundingClientRect().top ?? 0;
         const v = ((h - 28 - (clientY - top)) / (h - 56)) * max;
@@ -686,14 +789,16 @@ function Chart({ lg, xs, line, next, nextAbbr, label, tall, onLine }: { tall?: b
                 <i aria-hidden="true">▲</i><b>{line}</b><i aria-hidden="true">▼</i>
             </button>
         )}
-        <div className="px-chart" ref={ref} role="img" aria-label={`${label}, ${xs.length} games${line != null ? `, ${xs.filter((x) => x.v > line).length} over ${line}` : ''}`}>
+        {hover && tip && xs[hover.i] && <div className="px-tip" style={{ left: hover.left }} role="status">{tip(xs[hover.i].g, xs[hover.i].v)}</div>}
+        <div className="px-chart" ref={ref} onMouseLeave={() => setHover(null)} role="group" aria-label={`${label}, ${xs.length} games${line != null ? `, ${xs.filter((x) => x.v > line).length} over ${line}` : ''}`}>
             <svg width={w} height={h + 50} viewBox={`0 0 ${w} ${h + 50}`}>
                 {[0.25, 0.5, 0.75, 1].map((t) => <line key={t} x1={40} x2={w} y1={y(max * t / 1.12)} y2={y(max * t / 1.12)} className="grid" />)}
                 {[0.5, 1].map((t) => <text key={t} x={34} y={y(max * t / 1.12) + 4} textAnchor="end" className="ax">{Math.round(max * t / 1.12)}</text>)}
                 {xs.map((x, i) => {
                     const cx = X0 + i * (bw + gap); const top = y(x.v); const cls = line == null ? '' : x.v > line ? 'y' : x.v < line ? 'n' : 'p';
                     return (
-                        <g key={x.g.id + i}>
+                        <g key={x.g.id + i} className="px-barg" tabIndex={tip ? 0 : undefined} onMouseEnter={() => tip && show(i)} onFocus={() => tip && show(i)} onBlur={() => setHover(null)} onClick={() => tip && (hover?.i === i ? setHover(null) : show(i))}
+                            aria-label={`${day(x.g.date)} ${x.g.atVs} ${x.g.opp}: ${fmt(x.v)}`}>
                             <rect x={cx} y={top} width={bw} height={Math.max(2, h - 28 - top)} rx={5} className={`bar ${cls}`}><title>{`${day(x.g.date)} ${x.g.atVs} ${x.g.opp}: ${x.v}`}</title></rect>
                             <text x={cx + bw / 2} y={h - 34} textAnchor="middle" className="val">{fmt(x.v)}</text>
                             <Logo lg={lg} abbr={x.g.opp} x={cx + (bw - 24) / 2} y={h - 24} size={24} />
@@ -709,9 +814,15 @@ function Chart({ lg, xs, line, next, nextAbbr, label, tall, onLine }: { tall?: b
                     <Logo lg={lg} abbr={nextAbbr} x={X0 + xs.length * (bw + gap) + (bw - 24) / 2} y={h - 24} size={24} />
                     <text x={X0 + xs.length * (bw + gap) + bw / 2} y={h + 14} textAnchor="middle" className="opp">{next}</text>
                 </g>
+                {ov && <g className="ov" aria-hidden="true">
+                    <path d={ov.path} className="ovl" />
+                    {ov.pts.map(([cx, cy], k) => <circle key={k} cx={cx} cy={cy} r={3.5} className="ovd" />)}
+                    {ov.ticks.map((t, k) => <text key={k} x={w - 4} y={t.y + 4} textAnchor="end" className="ovt">{overlay!.rank ? `#${Math.round(t.v)}` : fmt(t.v, 0)}</text>)}
+                </g>}
                 {line != null && <><line x1={40} x2={w} y1={y(line)} y2={y(line)} className="ln" />{!onLine && <text x={4} y={y(line) + 4} className="lnl">{line}</text>}</>}
             </svg>
         </div>
+        <div className="px-legend2" aria-hidden="true"><span><i className="lk" />Line</span>{overlay && <span><i className="ok" />{overlay.label.toUpperCase()} {overlay.note}</span>}</div>
         </div>
     );
 }

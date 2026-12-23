@@ -4,13 +4,13 @@
  */
 import type { League, Game as SlateGame } from './data';
 
-export interface LogGame { id: string; date: string; opp: string; atVs: string; season: 'this' | 'last'; s: Record<string, number>; res?: 'W' | 'L' }
+export interface LogGame { id: string; date: string; opp: string; atVs: string; season: 'this' | 'last'; s: Record<string, number>; res?: 'W' | 'L'; sc?: [number, number] }
 export interface Athlete { id: string; name: string; short: string; pos: string; jersey: string; headshot: string; team: string; teamName: string; teamColor: string; teamLogo: string; games: LogGame[]; seasonLabel: string }
 
 const relay = (u: string) => `/api/espn?u=${encodeURIComponent(u)}`;
 async function getJson(u: string) { const r = await fetch(relay(u), { headers: { accept: 'application/json' } }); if (!r.ok) throw new Error(`The sports feed answered ${r.status}`); return r.json(); }
 
-type Raw = { names?: string[]; events?: Record<string, { gameDate?: string; atVs?: string; gameResult?: string; opponent?: { abbreviation?: string } }>; seasonTypes?: { displayName?: string; categories?: { events?: { eventId: string | number; stats?: string[] }[] }[] }[] };
+type Raw = { names?: string[]; events?: Record<string, { gameDate?: string; atVs?: string; gameResult?: string; score?: string; opponent?: { abbreviation?: string } }>; seasonTypes?: { displayName?: string; categories?: { events?: { eventId: string | number; stats?: string[] }[] }[] }[] };
 export function parse(raw: Raw, season: 'this' | 'last'): LogGame[] {
     const names = raw.names ?? []; const seen = new Set<string>(); const out: LogGame[] = [];
     for (const st of raw.seasonTypes ?? []) {
@@ -27,7 +27,10 @@ export function parse(raw: Raw, season: 'this' | 'last'): LogGame[] {
                 else { const x = Number(v.replace(/[^0-9.-]/g, '')); if (v !== '' && Number.isFinite(x)) s[n] = x; }
             });
             const res = m.gameResult === 'W' || m.gameResult === 'L' ? m.gameResult : undefined;
-            out.push({ id, date: m.gameDate, opp: m.opponent?.abbreviation ?? '', atVs: m.atVs ?? '', season, s, ...(res ? { res } : {}) });
+            // Final score as ESPN writes it ("112-105"); kept only when it reads cleanly.
+            const sm = /^(\d+)-(\d+)/.exec(String(m.score ?? '').trim());
+            const sc: [number, number] | undefined = sm ? [Number(sm[1]), Number(sm[2])] : undefined;
+            out.push({ id, date: m.gameDate, opp: m.opponent?.abbreviation ?? '', atVs: m.atVs ?? '', season, s, ...(res ? { res } : {}), ...(sc ? { sc } : {}) });
         }
     }
     return out.sort((a, b) => (a.date < b.date ? -1 : 1));

@@ -429,3 +429,43 @@
 .lu-pl > span { display: grid; } .lu-pl small { color: var(--tx2); font-size: 11.5px; }
 .lu-ok { color: var(--tx2); font-size: 12px; font-weight: 700; }
 @media (max-width: 1100px) { .lu-cols { grid-template-columns: 1fr; } }
+
+/* ── Chart extras: active filter chips, second line, bar pop-up, rank slider ── */
+.px-chartbar { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 6px; min-height: 8px; }
+.px-active { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.px-active__n { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; color: var(--tx2); font-size: 18px; }
+.px-active__n b { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: #3a4350; color: #fff; font: 800 11px/18px var(--ui-font, Inter, sans-serif); text-align: center; }
+.px-active__chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 10px; border: 0; background: var(--s3, #262d36); color: #fff; font: 700 14px/1 var(--ui-font, Inter, sans-serif); cursor: pointer; }
+.px-active__chip span { color: var(--tx2); font-size: 16px; }
+.px-active__chip:hover span { color: #fff; } .px-active__chip:focus-visible { outline: 2px solid #a3fe00; outline-offset: 2px; }
+.px-ovsel { display: inline-flex; align-items: center; gap: 8px; color: var(--tx2); font-size: 12.5px; font-weight: 700; margin-left: auto; }
+.px-ovsel select { background: var(--s2, #1a1f26); color: var(--tx); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 600 13px var(--ui-font, Inter, sans-serif); }
+.px-nomatch { display: grid; place-items: center; gap: 14px; padding: 80px 10px; color: var(--tx); font-size: 17px; }
+.px-nomatch p { margin: 0; }
+.px-chart .ovl { fill: none; stroke: #3b5bff; stroke-width: 2.5; }
+.px-chart .ovd { fill: #3b5bff; }
+.px-chart .ovt { fill: #9aa6c9; font-size: 11px; font-weight: 700; }
+.px-chart .px-barg { cursor: pointer; outline: none; }
+.px-chart .px-barg:focus-visible .bar { stroke: #fff; stroke-width: 2; }
+.px-legend2 { display: flex; justify-content: center; gap: 12px 22px; flex-wrap: wrap; margin-top: 6px; color: var(--tx); font: 700 12.5px/1 var(--ui-font, Inter, sans-serif); letter-spacing: .04em; }
+.px-legend2 span { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 8px; background: var(--s2, #1a1f26); }
+.px-legend2 .lk { width: 12px; height: 12px; border-radius: 3px; background: #f5c542; } .px-legend2 .ok { width: 12px; height: 12px; border-radius: 3px; background: #3b5bff; }
+.px-tip { position: absolute; top: 34px; z-index: 5; width: 220px; border-radius: 12px; background: #0e1116; border: 1px solid #2a313b; box-shadow: 0 10px 30px rgba(0,0,0,.5); overflow: hidden; font-size: 13.5px; pointer-events: none; }
+.px-tip__top { display: flex; justify-content: space-between; align-items: stretch; background: #1a1f26; }
+.px-tip__top b { padding: 9px 10px; font-size: 13.5px; }
+.px-tip__res { padding: 9px 10px; font-weight: 800; color: #fff; } .px-tip__res.w { background: #2f7d3a; } .px-tip__res.l { background: #b3352f; }
+.px-tip__line { padding: 7px 10px; border-bottom: 1px solid #222831; color: var(--tx2); }
+.px-tip dl { margin: 0; padding: 4px 10px 6px; display: grid; gap: 0; }
+.px-tip dl div { display: flex; justify-content: space-between; padding: 5px 0; } .px-tip dt { color: var(--tx2); } .px-tip dd { margin: 0; font-weight: 800; color: #fff; }
+.px-tip__sec { padding: 7px 10px; background: #1a1f26; color: var(--tx2); font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; text-align: center; }
+.px-tip ul { list-style: none; margin: 0; padding: 4px 10px 8px; display: grid; gap: 6px; }
+.px-tip li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font-size: 12px; text-transform: uppercase; color: var(--tx); }
+.px-range { border: 0; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.px-range legend { color: var(--tx2); font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.px-range__vals { display: flex; justify-content: space-between; align-items: center; font-size: 14px; } .px-range__vals span { color: var(--tx2); font-size: 12px; }
+.px-range__track { position: relative; height: 26px; }
+.px-range__track::before { content: ''; position: absolute; left: 0; right: 0; top: 11px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #333b46 var(--a), #3b5bff var(--a), #3b5bff var(--b), #333b46 var(--b)); }
+.px-range__track input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.px-range__track input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 22px; height: 22px; border-radius: 50%; background: #3b5bff; border: 2px solid #fff; cursor: grab; }
+.px-range__track input::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: #3b5bff; border: 2px solid #fff; cursor: grab; }
+.px-range__track input:focus-visible::-webkit-slider-thumb { outline: 2px solid #a3fe00; outline-offset: 2px; }
