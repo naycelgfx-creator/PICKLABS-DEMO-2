@@ -334,3 +334,5 @@
 .px-panels > .px-card .px-kv { flex: 1; align-content: start; }
 @media (max-width: 1180px) { .px-chartwrap.with-f .px-filters { height: auto; min-height: 0; } }
 @media (max-width: 760px) { .px-strip { grid-template-columns: 1fr; } }
+.px-panels > .px-card .px-injlist { max-height: 520px; overflow-y: auto; }
+.px-injwide .px-injlist { max-height: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 18px; }

@@ -636,7 +636,7 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                         <div><dt>{p.short} vs {p.opp.abbr}</dt><dd>{(() => { const v = series((all ?? []).filter((g) => g.opp === p.opp.abbr), d).map((x) => x.v); const hh = L == null ? null : hits(v, L); return v.length ? `${fmt(avg(v))} avg in ${v.length} games (both seasons)${hh?.pct != null ? `, ${hh.over}/${hh.n} over` : ''}` : 'No games against them in two seasons'; })()}</dd></div>
                     </dl> : <p className="pro-muted">The standings didn't load.</p>}
                 </section>
-                <InjuryPanel game={p.game} players={data.players ?? []} inj={data.inj} />
+                <InjuryPanel game={p.game} players={data.players ?? []} inj={data.inj} wide={lg.id === 'nba'} />
                 <GameLog xs={series((all ?? []), d).slice(-25).reverse()} line={L} lg={lg} />
             </div>
         </>
@@ -709,10 +709,10 @@ function Impact({ p, d, all, mates, playedIn, line }: { p: SlatePlayer; d: StatD
     );
 }
 
-function InjuryPanel({ game, players, inj }: { game: Game; players: SlatePlayer[]; inj: Map<string, Injury> }) {
+function InjuryPanel({ game, players, inj, wide }: { game: Game; players: SlatePlayer[]; inj: Map<string, Injury>; wide?: boolean }) {
     const list = players.filter((x) => x.game.id === game.id && (inj.get(x.id) ?? x.injury)).map((x) => ({ x, i: inj.get(x.id) ?? x.injury! }));
     return (
-        <section className="px-card">
+        <section className={`px-card${wide ? ' px-wide2 px-injwide' : ''}`}>
             <h3>Injury report <small>{game.away.abbr} @ {game.home.abbr}</small></h3>
             {list.length ? <ul className="px-injlist">{list.map(({ x, i }) => <li key={x.id}><span><b>{x.short}</b><small>{x.team} · {x.pos}</small></span><InjTag i={i} />{i.note && <p>{i.note}</p>}</li>)}</ul>
                 : <p className="pro-muted">No one listed for this game in the feed's injury report.</p>}
