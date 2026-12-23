@@ -15,7 +15,12 @@ import './playertools.css';
 interface SP extends RosterPlayer { game: Game; opp: Game['home']; home: boolean }
 const OUT = /^(out|injured reserve|doubtful)/i;
 
-export function NflPanels({ lg, p, d, all, players, inj }: { lg: League; p: SP; d: StatDef; all: LogGame[] | null; players: SP[]; inj: Map<string, Injury> }) {
+/** Game conditions (weather, injury counts) shown as one row right under the player header. */
+export function NflStrip({ game, players, inj }: { game: Game; players: SP[]; inj: Map<string, Injury> }) {
+    return <div className="px-strip"><WeatherBar game={game} /><InjuryBar game={game} players={players} inj={inj} /></div>;
+}
+
+export function NflPanels({ lg, p, d, all }: { lg: League; p: SP; d: StatDef; all: LogGame[] | null }) {
     const [ath, setAth] = useState<Athlete | null>(null);
     useEffect(() => { let live = true; loadAthlete(lg, p.id).then((a) => live && setAth(a)).catch(() => undefined); return () => { live = false; }; }, [lg, p.id]);
     const [m, setM] = useState<Matchup | null | undefined>(undefined);
@@ -25,8 +30,6 @@ export function NflPanels({ lg, p, d, all, players, inj }: { lg: League; p: SP; 
     const tools = { league: { id: lg.id, path: lg.path }, player: { id: p.id, name: p.name, pos: p.pos }, stat: { id: d.id, label: d.label }, mine: { id: p.teamId, abbr: p.team, name: p.teamName, logo: p.teamLogo }, opp: { id: p.opp.id, abbr: p.opp.abbr, name: p.opp.name, logo: p.opp.logo }, gameId: p.game.id };
     return (
         <>
-            <WeatherBar game={p.game} />
-            <InjuryBar game={p.game} players={players} inj={inj} />
             {ath && (grp === 'WR' || grp === 'TE' || grp === 'RB') && <section className="px-card px-wide2"><ReceivingChart a={ath} opp={p.opp} /></section>}
             <Radar p={p} grp={grp} m={m} err={mErr} all={all} />
             <Opportunity p={p} m={m} err={mErr} />
@@ -60,7 +63,7 @@ function WeatherBar({ game }: { game: Game }) {
         : w.kind === 'far' ? 'Forecast opens about 15 days before kickoff' : 'No forecast for this stadium';
     const windy = w?.kind === 'ok' && (w.wind ?? 0) >= 15;
     return (
-        <section className="px-bar px-wide2">
+        <section className="px-bar">
             <b>Weather</b>
             <span className={windy ? 'px-warn' : ''}>{line}</span>
             {w?.kind === 'ok' && <button className="pro-link" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Show less' : 'Show more'}</button>}
@@ -79,7 +82,7 @@ function InjuryBar({ game, players, inj }: { game: Game; players: SP[]; inj: Map
         return [q ? `${q} Q` : '', o ? `${o} out` : '', ir ? `${ir} IR` : ''].filter(Boolean).join(' | ') || 'none listed';
     };
     return (
-        <section className="px-bar px-wide2">
+        <section className="px-bar">
             <b>Injury report</b>
             <span>{game.away.abbr} {count(game.away.abbr)} · {game.home.abbr} {count(game.home.abbr)}</span>
             {list.length > 0 && <button className="pro-link" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Hide injuries' : 'Show injuries'}</button>}

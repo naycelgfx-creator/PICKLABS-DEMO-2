@@ -315,3 +315,22 @@
 .px-sharebar b { position: relative; padding: 0 8px; font-size: 12.5px; }
 .px-stattag { padding: 2px 6px; border-radius: 6px; background: var(--s3); color: var(--tx2); font-size: 10.5px !important; font-weight: 800; white-space: nowrap; }
 .px-week { font-weight: 700; color: var(--tx2); font-size: 14px; }
+
+/* ── Uniform box layout (Explore) ─────────────────────────────
+   Every box: same border, radius, padding and heading row.
+   Half-width boxes pair up side by side (dense fill), boxes in a row share one height,
+   and long lists scroll inside their box instead of stretching the page. */
+.px-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.px-strip .px-bar { border-radius: 16px; min-height: 52px; }
+.px-strip .px-bar > span { text-align: left; }
+.px-chartwrap.with-f { align-items: stretch; }
+.px-chartwrap.with-f .px-chartcard { display: flex; flex-direction: column; justify-content: center; }
+.px-chartwrap.with-f .px-filters { height: 0; min-height: 100%; overflow-y: auto; align-content: start; }
+.px-panels { grid-auto-flow: row dense; align-items: stretch; }
+.px-panels > .px-card { display: flex; flex-direction: column; gap: 8px; border-radius: 16px; padding: 14px; }
+.px-panels > .px-card > h3, .px-panels > .px-card > .px-cardhead { min-height: 30px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; }
+.px-panels > .px-card > .px-cardhead h3 { margin: 0; }
+.px-panels > .px-card .ptl-table { max-height: 560px; overflow-y: auto; }
+.px-panels > .px-card .px-kv { flex: 1; align-content: start; }
+@media (max-width: 1180px) { .px-chartwrap.with-f .px-filters { height: auto; min-height: 0; } }
+@media (max-width: 760px) { .px-strip { grid-template-columns: 1fr; } }

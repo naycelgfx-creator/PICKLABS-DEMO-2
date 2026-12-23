@@ -17,7 +17,7 @@ import {
     type RosterPlayer, type Defense, type Injury, type BookLine, type Slate, type DefPos, type Ranked,
 } from './explorer';
 import { ShotPanels } from './ShotPanels';
-import { NflPanels } from './NflPanels';
+import { NflPanels, NflStrip } from './NflPanels';
 import { ParlayCalc, Glossary } from './ExplorerExtras';
 import { CheatSheetPage } from './CheatSheetPage';
 import './explorer.css';
@@ -563,11 +563,12 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                     Filters{activeCount ? <b>{activeCount}</b> : null}
                 </button>
             </header>
+            {lg.id === 'nfl' && <NflStrip game={p.game} players={data.players ?? []} inj={data.inj} />}
             <div className={`px-chartwrap ${showFilters ? 'with-f' : ''}`}>
                 <div className="px-chartcard">
                     {err && <div className="pro-empty">This player's game log didn't load ({err}).</div>}
                     {!all && !err && <div className="pro-empty" role="status"><span className="pro-spin" />Reading the game log…</div>}
-                    {all && <Chart lg={lg.id} xs={filtered} line={L} next={`${p.home ? 'vs' : '@'} ${p.opp.abbr}`} nextAbbr={p.opp.abbr} label={d.long} />}
+                    {all && <Chart lg={lg.id} xs={filtered} line={L} next={`${p.home ? 'vs' : '@'} ${p.opp.abbr}`} nextAbbr={p.opp.abbr} label={d.long} tall={showFilters} />}
                     {all && !filtered.length && <p className="pro-note">No games match these filters.</p>}
                 </div>
                 {showFilters && (
@@ -624,7 +625,7 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
             </div>
             <div className="px-panels">
                 <Impact p={p} d={d} all={all} mates={mateList} playedIn={playedIn} line={L} />
-                {lg.id === 'nfl' && <NflPanels lg={lg} p={p} d={d} all={all} players={data.players ?? []} inj={data.inj} />}
+                {lg.id === 'nfl' && <NflPanels lg={lg} p={p} d={d} all={all} />}
                 {lg.id === 'nba' && <ShotPanels lg={lg} d={d} log={all} p={{ id: p.id, short: p.short, pos: p.pos, teamAbbr: p.team, oppId: p.opp.id, oppAbbr: p.opp.abbr, oppName: p.opp.name }} />}
                 <section className="px-card">
                     <h3>Opponent defense</h3>
@@ -649,11 +650,11 @@ function Logo({ lg, abbr, x, y, size }: { lg: string; abbr: string; x: number; y
     if (bad || !abbr) return null;
     return <image href={teamLogo(lg, abbr)} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid meet" onError={() => setBad(true)}><title>{abbr}</title></image>;
 }
-function Chart({ lg, xs, line, next, nextAbbr, label }: { lg: string; xs: { g: LogGame; v: number }[]; line: number | null; next: string; nextAbbr: string; label: string }) {
+function Chart({ lg, xs, line, next, nextAbbr, label, tall }: { tall?: boolean; lg: string; xs: { g: LogGame; v: number }[]; line: number | null; next: string; nextAbbr: string; label: string }) {
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => { ref.current?.scrollTo({ left: ref.current.scrollWidth }); }, [xs.length]);
     const max = Math.max(1, ...xs.map((x) => x.v), line ?? 0) * 1.12;
-    const bw = 34, gap = 8, h = 260, w = (xs.length + 1) * (bw + gap) + 46;
+    const bw = 34, gap = 8, h = tall ? 390 : 260, w = (xs.length + 1) * (bw + gap) + 46;
     const y = (v: number) => h - 28 - (v / max) * (h - 56);
     return (
         <div className="px-chart" ref={ref} role="img" aria-label={`${label}, ${xs.length} games${line != null ? `, ${xs.filter((x) => x.v > line).length} over ${line}` : ''}`}>
