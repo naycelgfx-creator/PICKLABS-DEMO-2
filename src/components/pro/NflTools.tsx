@@ -25,7 +25,7 @@ export interface Matchup {
 export const nflSeason = (d = new Date()) => (d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1);
 const memo = new Map<string, Promise<Matchup>>();
 export function loadMatchup(off: string, def: string, season: number): Promise<Matchup> {
-    const u = `/api/receiving?view=matchup&off=${encodeURIComponent(off)}&def=${encodeURIComponent(def)}&season=${season}`;
+    const u = `/api/receiving?view=matchup&off=${encodeURIComponent(off)}&def=${encodeURIComponent(def)}&season=${season}&v=2`; // v: bump when the feed gains fields, so old cached copies aren't reused
     let p = memo.get(u);
     if (!p) {
         p = fetch(u).then(async (r) => {
