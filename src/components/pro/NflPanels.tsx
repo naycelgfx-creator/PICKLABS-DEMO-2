@@ -5,10 +5,10 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { getJson, type League, type Game } from './data';
-import { loadAthlete, type Athlete, type LogGame, type StatDef } from './research';
+import type { LogGame, StatDef } from './research';
 import { loadMatchup, nflSeason, nflGroup, NflSimilar, NflDefense, type Matchup } from './NflTools';
+import { TargetZones, MatchupRadar } from './NflViz';
 import { gameWeather, WMO, type Venue } from './WeatherTool';
-import { ReceivingChart } from './ReceivingChart';
 import type { RosterPlayer, Injury } from './explorer';
 import './playertools.css';
 
@@ -20,19 +20,27 @@ export function NflStrip({ game, players, inj }: { game: Game; players: SP[]; in
     return <div className="px-strip"><WeatherBar game={game} /><InjuryBar game={game} players={players} inj={inj} /></div>;
 }
 
-export function NflPanels({ lg, p, d, all }: { lg: League; p: SP; d: StatDef; all: LogGame[] | null }) {
-    const [ath, setAth] = useState<Athlete | null>(null);
-    useEffect(() => { let live = true; loadAthlete(lg, p.id).then((a) => live && setAth(a)).catch(() => undefined); return () => { live = false; }; }, [lg, p.id]);
+export function NflPanels({ p }: { lg?: League; p: SP; d?: StatDef; all?: LogGame[] | null }) {
     const [m, setM] = useState<Matchup | null | undefined>(undefined);
     const [mErr, setMErr] = useState('');
     useEffect(() => { let live = true; setM(undefined); loadMatchup(p.team, p.opp.abbr, nflSeason()).then((x) => live && setM(x)).catch((e) => { if (live) { setM(null); setMErr((e as Error).message); } }); return () => { live = false; }; }, [p.team, p.opp.abbr]);
+    const grp = nflGroup(p.pos) as 'QB' | 'WR' | 'TE' | 'RB' | null;
+    const vp = { id: p.id, short: p.short, pos: p.pos, team: p.team, teamName: p.teamName, opp: { abbr: p.opp.abbr, name: p.opp.name } };
+    return (
+        <>
+            <TargetZones p={vp} />
+            <MatchupRadar p={vp} grp={grp} />
+            <Opportunity p={p} m={m} err={mErr} />
+        </>
+    );
+}
+
+/** Same-position players against tonight's defense, and the defense by position: shown lower on the page. */
+export function NflVsPanels({ lg, p, d }: { lg: League; p: SP; d: StatDef }) {
     const grp = nflGroup(p.pos);
     const tools = { league: { id: lg.id, path: lg.path }, player: { id: p.id, name: p.name, pos: p.pos }, stat: { id: d.id, label: d.label }, mine: { id: p.teamId, abbr: p.team, name: p.teamName, logo: p.teamLogo }, opp: { id: p.opp.id, abbr: p.opp.abbr, name: p.opp.name, logo: p.opp.logo }, gameId: p.game.id };
     return (
         <>
-            {ath && (grp === 'WR' || grp === 'TE' || grp === 'RB') && <section className="px-card px-wide2"><ReceivingChart a={ath} opp={p.opp} /></section>}
-            <Radar p={p} grp={grp} m={m} err={mErr} all={all} />
-            <Opportunity p={p} m={m} err={mErr} />
             <section className="px-card"><h3>Same position vs {p.opp.abbr}</h3><div className="ptl"><NflSimilar {...tools} /></div></section>
             <section className="px-card"><h3>{p.opp.abbr} defense vs {grp ?? p.pos}</h3><div className="ptl"><NflDefense {...tools} /></div></section>
         </>
@@ -72,71 +80,21 @@ function WeatherBar({ game }: { game: Game }) {
     );
 }
 
-/* ---------- Injury report (counts, list on demand) ---------- */
+/* ---------- Injury report: one line with each team's counts, the list on demand ---------- */
 function InjuryBar({ game, players, inj }: { game: Game; players: SP[]; inj: Map<string, Injury> }) {
     const [open, setOpen] = useState(false);
     const list = players.filter((x) => x.game.id === game.id).map((x) => ({ x, i: inj.get(x.id) ?? x.injury })).filter((y) => y.i) as { x: SP; i: Injury }[];
     const count = (team: string) => {
         const t = list.filter((y) => y.x.team === team);
         const q = t.filter((y) => /questionable/i.test(y.i.status)).length, o = t.filter((y) => /^(out|doubtful)/i.test(y.i.status)).length, ir = t.filter((y) => /injured reserve/i.test(y.i.status)).length;
-        return [q ? `${q} Q` : '', o ? `${o} out` : '', ir ? `${ir} IR` : ''].filter(Boolean).join(' | ') || 'none listed';
+        return [q ? `${q} Q` : '', o ? `${o} Out` : '', ir ? `${ir} IR` : ''].filter(Boolean).join(' · ') || 'none listed';
     };
     return (
-        <section className="px-bar">
-            <b>Injury report</b>
-            <span>{game.away.abbr} {count(game.away.abbr)} · {game.home.abbr} {count(game.home.abbr)}</span>
-            {list.length > 0 && <button className="pro-link" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Hide injuries' : 'Show injuries'}</button>}
-            {open && <ul className="px-injlist px-bar__more">{list.map(({ x, i }) => <li key={x.id}><span><b>{x.short}</b><small>{x.team} · {x.pos}</small></span><span className={`px-inj ${OUT.test(i.status) ? 'out' : 'q'}`}>{i.status.replace(/injured reserve/i, 'IR')}</span>{i.note && <p>{i.note}</p>}</li>)}</ul>}
-        </section>
-    );
-}
-
-/* ---------- Matchup radar: how soft this defense is for his position, stat by stat ---------- */
-type K = 'pyd' | 'cmp' | 'att' | 'ptd' | 'int' | 'ra' | 'ry' | 'rtd' | 'tg' | 'rec' | 'recyd' | 'rectd';
-const AXES: Record<string, { k: K; label: string; espn: string }[]> = {
-    QB: [{ k: 'pyd', label: 'Pass yds', espn: 'passingYards' }, { k: 'att', label: 'Pass att', espn: 'passingAttempts' }, { k: 'cmp', label: 'Completions', espn: 'completions' }, { k: 'ptd', label: 'Pass TDs', espn: 'passingTouchdowns' }, { k: 'ry', label: 'Rush yds', espn: 'rushingYards' }],
-    WR: [{ k: 'tg', label: 'Targets', espn: 'receivingTargets' }, { k: 'rec', label: 'Catches', espn: 'receptions' }, { k: 'recyd', label: 'Rec yds', espn: 'receivingYards' }, { k: 'rectd', label: 'Rec TDs', espn: 'receivingTouchdowns' }],
-    RB: [{ k: 'ra', label: 'Carries', espn: 'rushingAttempts' }, { k: 'ry', label: 'Rush yds', espn: 'rushingYards' }, { k: 'rtd', label: 'Rush TDs', espn: 'rushingTouchdowns' }, { k: 'tg', label: 'Targets', espn: 'receivingTargets' }, { k: 'recyd', label: 'Rec yds', espn: 'receivingYards' }],
-};
-AXES.TE = AXES.WR;
-function Radar({ p, grp, m, err, all }: { p: SP; grp: string | null; m: Matchup | null | undefined; err: string; all: LogGame[] | null }) {
-    const axes = grp ? AXES[grp] : null;
-    const rows = useMemo(() => {
-        if (!m || !axes || !grp) return [];
-        const teams = Object.entries(m.defense);
-        const mine = (all ?? []).filter((g) => g.season === 'this');
-        return axes.map((a) => {
-            const vals = teams.map(([t, v]) => ({ t, v: v.by[grp as 'QB']?.[a.k] ?? 0 })).sort((x, y) => x.v - y.v);
-            const i = vals.findIndex((x) => x.t === p.opp.abbr);
-            const per = mine.map((g) => g.s[a.espn]).filter((v): v is number => v !== undefined);
-            return { ...a, allowed: i >= 0 ? vals[i].v : null, rank: i >= 0 ? i + 1 : null, n: vals.length, his: per.length ? per.reduce((s, v) => s + v, 0) / per.length : null };
-        });
-    }, [m, axes, grp, all, p.opp.abbr]);
-    const R = 110, cx = 160, cy = 140;
-    const pt = (i: number, r: number) => { const ang = -Math.PI / 2 + (i * 2 * Math.PI) / rows.length; return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]; };
-    return (
-        <section className="px-card">
-            <h3>Matchup radar <small>{grp ?? p.pos} vs {p.opp.name}</small></h3>
-            {!axes ? <p className="pro-muted">The radar covers quarterbacks, running backs, receivers and tight ends.</p>
-                : m === undefined ? <p className="pro-muted" role="status">Reading play-by-play…</p>
-                : m === null ? <p className="pro-muted">Football matchups didn't load ({err}).</p>
-                : (
-                    <>
-                        <svg className="px-radar" viewBox="-50 -30 420 350" role="img" aria-label={rows.map((r) => `${r.label}: he averages ${r.his?.toFixed(1) ?? 'no'}; ${p.opp.abbr} allows ${r.allowed?.toFixed(1) ?? '—'} to ${grp}s, rank ${r.rank ?? '—'} of ${r.n}`).join('; ')}>
-                            {[0.25, 0.5, 0.75, 1].map((f) => <polygon key={f} className="grid" points={rows.map((_, i) => pt(i, R * f).join(',')).join(' ')} />)}
-                            {rows.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} className="grid" x1={cx} y1={cy} x2={x} y2={y} />; })}
-                            <polygon className="def" points={rows.map((r, i) => pt(i, R * ((r.rank ?? 0) / Math.max(1, r.n))).join(',')).join(' ')} />
-                            {rows.map((r, i) => { const [x, y] = pt(i, R + 26); return (
-                                <g key={r.k} transform={`translate(${x},${y})`}>
-                                    <text textAnchor="middle" className="lb" y={-8}>{r.label}</text>
-                                    <text textAnchor="middle" className="vl" y={6}>{r.his == null ? '—' : r.his.toFixed(1)}</text>
-                                    {r.rank != null && <text textAnchor="middle" className={`rk ${r.rank / r.n > 2 / 3 ? 'soft' : r.rank / r.n <= 1 / 3 ? 'tough' : ''}`} y={20}>#{r.rank}</text>}
-                                </g>
-                            ); })}
-                        </svg>
-                        <p className="px-legend">The shape is the defense: the farther out a point, the more {p.opp.abbr} allows to {grp}s in that stat (rank 1 allows the fewest, {rows[0]?.n ?? 32} the most). The number under each label is {p.short}'s own average a game this season. nflverse play-by-play (CC BY 4.0), {m.season} season.</p>
-                    </>
-                )}
+        <section className="px-bar nv-injbar">
+            <b className="nv-bartitle">Injury Report <span className="nv-info" tabIndex={0} role="note" title="Players on each team's injury report from ESPN: Q questionable, Out out or doubtful, IR injured reserve." aria-label="Players on each team's injury report from ESPN: Q questionable, Out out or doubtful, IR injured reserve.">i</span></b>
+            <span className="nv-teams">{[game.away, game.home].map((s) => <span key={s.abbr}>{s.logo && <img src={s.logo} alt="" width={22} height={22} />}{s.abbr} {count(s.abbr)}</span>)}</span>
+            {list.length > 0 ? <button className="nv-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Hide injuries' : 'Show injuries'} <span aria-hidden="true">{open ? '⌃' : '⌄'}</span></button> : <span />}
+            {open && <ul className="px-injlist px-bar__more nv-injgrid">{list.map(({ x, i }) => <li key={x.id}><span><b>{x.short}</b><small>{x.team} · {x.pos}</small></span><span className={`px-inj ${OUT.test(i.status) ? 'out' : 'q'}`}>{i.status.replace(/injured reserve/i, 'IR')}</span>{i.note && <p>{i.note}</p>}</li>)}</ul>}
         </section>
     );
 }

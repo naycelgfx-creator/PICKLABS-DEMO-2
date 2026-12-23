@@ -11,11 +11,14 @@ import type { ToolsProps } from './PlayerTools';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the matchup JSON is our own, but kept loose like the ESPN reads */
 type Line = Record<'pyd' | 'cmp' | 'att' | 'ptd' | 'int' | 'ra' | 'ry' | 'rtd' | 'tg' | 'rec' | 'recyd' | 'rectd', number>;
+/** A line with the extra passing detail the feed now carries (air yards, deep throws, dropbacks). */
+export type FullLine = Line & Partial<Record<'ay' | 'ayn' | 'dp' | 'db', number>>;
 type K = keyof Line;
 export interface Matchup {
     season: number; through: string; off: string; def: string; vsGames: number;
-    usage: null | { team: string; g: number; pass: number; run: number; players: { id: string | null; n: string; pos: string; g: number; ra: number; ry: number; tg: number; rec: number; recyd: number }[] };
-    defense: Record<string, { g: number; all: Line; sacks: number; by: Record<'QB' | 'RB' | 'WR' | 'TE', Line> }>;
+    usage: null | { team: string; g: number; pass: number; run: number; proe?: number | null; players: { id: string | null; n: string; pos: string; g: number; ra: number; ry: number; tg: number; rec: number; recyd: number; s?: FullLine }[] };
+    defense: Record<string, { g: number; all: Line; sacks: number; by: Record<'QB' | 'RB' | 'WR' | 'TE', FullLine>; proe?: number | null }>;
+    league?: { players: Record<'QB' | 'RB' | 'WR' | 'TE', { tm: string; g: number; s: FullLine }[]>; proe: Record<string, number> };
     vs: { id: string | null; n: string; pos: string; tm: string; gid: string; date: string; s: Line; avg: Line; gp: number }[];
 }
 

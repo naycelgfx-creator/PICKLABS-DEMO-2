@@ -84,13 +84,17 @@ export function zoneTally() {
  * and (at result time) what each defense allowed, by position. Kneels, spikes and two-point tries are left out.
  * A pass play is a dropback (pass attempt or sack); a run is a rush attempt (QB scrambles count as runs, as in nflverse).
  */
-const LINE = ['pyd', 'cmp', 'att', 'ptd', 'int', 'ra', 'ry', 'rtd', 'tg', 'rec', 'recyd', 'rectd'];
+// ay = air yards summed over throws/targets with an air-yards value, ayn = how many, dp = of those 20+ air yards,
+// db = dropbacks (pass attempts, sacks and scrambles) for the quarterback.
+const LINE = ['pyd', 'cmp', 'att', 'ptd', 'int', 'ra', 'ry', 'rtd', 'tg', 'rec', 'recyd', 'rectd', 'ay', 'ayn', 'dp', 'db'];
+// Read when the file has them (older test fixtures don't): air yards, dropbacks and pass rate over expected.
+const OPT = ['air_yards', 'qb_dropback', 'pass_oe', 'passer_id'];
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 export function gameTally() {
     const NEED = ['play_type', 'pass_attempt', 'rush_attempt', 'sack', 'qb_spike', 'qb_kneel', 'two_point_attempt', 'receiver_player_id', 'receiver_player_name', 'rusher_player_id', 'rusher_player_name',
         'passer_player_id', 'passer_player_name', 'posteam', 'defteam', 'game_id', 'game_date', 'passing_yards', 'rushing_yards', 'receiving_yards', 'complete_pass', 'pass_touchdown', 'rush_touchdown', 'interception'];
     let idx = null, lastGame = '';
-    const games = new Map(), teams = new Map(), players = new Map(), sacks = new Map();
+    const games = new Map(), teams = new Map(), players = new Map(), sacks = new Map(), oe = new Map(); // oe: `${off}|${def}|${gid}` -> [sum, n]
     const line = (id, name, gid, tm, opp) => {
         let p = players.get(id); if (!p) players.set(id, (p = { n: name, tm, last: '', games: new Map() }));
         let l = p.games.get(gid); if (!l) p.games.set(gid, (l = { tm, opp, s: Object.fromEntries(LINE.map((k) => [k, 0])) }));
@@ -99,8 +103,8 @@ export function gameTally() {
     };
     return {
         row(f) {
-            if (!idx) { idx = Object.fromEntries(NEED.map((n) => [n, f.indexOf(n)])); const miss = NEED.filter((n) => idx[n] < 0); if (miss.length) throw new Error(`nflverse file is missing ${miss.join(', ')}`); return; }
-            const g = (n) => f[idx[n]], ok = (v) => v && v !== 'NA';
+            if (!idx) { idx = Object.fromEntries([...NEED, ...OPT].map((n) => [n, f.indexOf(n)])); const miss = NEED.filter((n) => idx[n] < 0); if (miss.length) throw new Error(`nflverse file is missing ${miss.join(', ')}`); return; }
+            const g = (n) => (idx[n] < 0 ? '' : f[idx[n]]), ok = (v) => v && v !== 'NA';
             if (g('two_point_attempt') === '1' || g('qb_spike') === '1' || g('qb_kneel') === '1') return;
             const off = ok(g('posteam')) ? TEAM(g('posteam')) : '', def = ok(g('defteam')) ? TEAM(g('defteam')) : '', gid = g('game_id'), date = g('game_date');
             if (!off || !def || !gid) return;
@@ -108,6 +112,10 @@ export function gameTally() {
             games.get(gid).teams.add(off); if (date > lastGame) lastGame = date;
             let t = teams.get(off); if (!t) teams.set(off, (t = { pass: 0, run: 0, games: new Set() }));
             t.games.add(gid);
+            const poe = g('pass_oe');
+            if (ok(poe) && Number.isFinite(Number(poe))) { const k = `${off}|${def}|${gid}`; const c = oe.get(k) ?? [0, 0]; c[0] += Number(poe); c[1]++; oe.set(k, c); }
+            if (g('qb_dropback') === '1') { const qb = ok(g('passer_id')) ? g('passer_id') : ok(g('passer_player_id')) ? g('passer_player_id') : ''; if (qb) line(qb, g('passer_player_name'), gid, off, def).db++; }
+            const air = g('air_yards'), airN = ok(air) ? Number(air) : NaN;
             if (g('pass_attempt') === '1') {
                 t.pass++;
                 if (g('sack') === '1') { const k = `${def}|${gid}`; sacks.set(k, (sacks.get(k) ?? 0) + 1); return; }
@@ -115,10 +123,12 @@ export function gameTally() {
                 if (ok(g('passer_player_id'))) {
                     const s = line(g('passer_player_id'), g('passer_player_name'), gid, off, def);
                     s.att++; if (done) s.cmp++; s.pyd += num(g('passing_yards')); if (td) s.ptd++; if (g('interception') === '1') s.int++;
+                    if (Number.isFinite(airN)) { s.ay += airN; s.ayn++; if (airN >= 20) s.dp++; }
                 }
                 if (ok(g('receiver_player_id'))) {
                     const s = line(g('receiver_player_id'), g('receiver_player_name'), gid, off, def);
                     s.tg++; if (done) s.rec++; s.recyd += num(g('receiving_yards')); if (td) s.rectd++;
+                    if (Number.isFinite(airN)) { s.ay += airN; s.ayn++; if (airN >= 20) s.dp++; }
                 }
             } else if (g('rush_attempt') === '1') {
                 t.run++;
@@ -142,7 +152,10 @@ export function gameTally() {
                 if (p.pos) { const b = (c.by[p.pos] ??= Object.fromEntries(LINE.map((k) => [k, 0]))); for (const k of LINE) b[k] += l.s[k]; }
             }
             for (const [k, n] of sacks) { const [def, gid] = k.split('|'); cell(def, gid).sacks = n; }
-            return { season, through: lastGame, games, teams, players: P, allowed };
+            // Pass rate over expected, per team-game: [sum of pass_oe, plays] for each offense and for the defense it faced.
+            const proeOff = new Map(), proeDef = new Map();
+            for (const [k, [sum, n]] of oe) { const [o, d] = k.split('|'); for (const [m, t] of [[proeOff, o], [proeDef, d]]) { const c = m.get(t) ?? [0, 0]; c[0] += sum; c[1] += n; m.set(t, c); } }
+            return { season, through: lastGame, games, teams, players: P, allowed, proeOff, proeDef };
         },
     };
 }
@@ -157,16 +170,18 @@ export function matchupSlice(m, off, def, lastN = 10) {
         const cells = [...gs.values()], g = cells.length;
         const per = (o) => Object.fromEntries(LINE.map((k) => [k, Math.round((o[k] / g) * 100) / 100]));
         const by = {}; for (const pos of ['QB', 'RB', 'WR', 'TE']) by[pos] = per(sum(cells.map((c) => c.by[pos] ?? Object.fromEntries(LINE.map((k) => [k, 0])))));
-        defense[team] = { g, all: per(sum(cells.map((c) => c.all))), sacks: Math.round((cells.reduce((t, c) => t + c.sacks, 0) / g) * 100) / 100, by };
+        const pd = m.proeDef?.get(team);
+        defense[team] = { g, all: per(sum(cells.map((c) => c.all))), sacks: Math.round((cells.reduce((t, c) => t + c.sacks, 0) / g) * 100) / 100, by, proe: pd && pd[1] ? Math.round((pd[0] / pd[1]) * 10) / 10 : null };
     }
     // Offense usage: team pass/run plays and each player's carries and targets.
     const t = m.teams.get(off);
     const usage = t ? {
         team: off, g: t.games.size, pass: t.pass, run: t.run,
+        proe: (() => { const c = m.proeOff?.get(off); return c && c[1] ? Math.round((c[0] / c[1]) * 10) / 10 : null; })(),
         players: m.players.filter((p) => [...p.games.values()].some((l) => l.tm === off)).map((p) => {
             const mine = [...p.games.values()].filter((l) => l.tm === off).map((l) => l.s), s = sum(mine);
-            return { id: p.espn, n: p.n, pos: p.pos, g: mine.length, ra: s.ra, ry: s.ry, tg: s.tg, rec: s.rec, recyd: s.recyd };
-        }).filter((p) => p.ra || p.tg).sort((a, b) => b.ra + b.tg - (a.ra + a.tg)),
+            return { id: p.espn, n: p.n, pos: p.pos, g: mine.length, ra: s.ra, ry: s.ry, tg: s.tg, rec: s.rec, recyd: s.recyd, s };
+        }).filter((p) => p.ra || p.tg || p.s.db).sort((a, b) => b.ra + b.tg - (a.ra + a.tg)),
     } : null;
     // The defense's last N games: every opposing player's line, with that player's own season per-game average.
     const dg = [...(m.allowed.get(def)?.keys() ?? [])].sort((a, b) => m.games.get(b).date.localeCompare(m.games.get(a).date)).slice(0, lastN);
@@ -177,5 +192,27 @@ export function matchupSlice(m, off, def, lastN = 10) {
         const all = [...p.games.values()].map((x) => x.s), n = all.length, tot = sum(all);
         vs.push({ id: p.espn, n: p.n, pos: p.pos, tm: l.tm, gid, date: m.games.get(gid).date, s: l.s, avg: Object.fromEntries(LINE.map((k) => [k, Math.round((tot[k] / n) * 100) / 100])), gp: n });
     }
-    return { season: m.season, through: m.through, source: 'nflverse play-by-play', license: 'CC BY 4.0', off, def, usage, defense, vs, vsGames: dg.length };
+    return { season: m.season, through: m.through, source: 'nflverse play-by-play', license: 'CC BY 4.0', off, def, usage, defense, vs, vsGames: dg.length, league: leagueOf(m) };
+}
+
+/*
+ * Every regular at each position with his season totals, so a screen can say where a player stands in the league
+ * (percentiles). A regular has at least 4 games and real volume: QB 60 throws, WR/TE 15 targets, RB 30 carries.
+ * Cached per season build, since it doesn't depend on the matchup.
+ */
+const leagueMemo = new WeakMap();
+export function leagueOf(m) {
+    if (leagueMemo.has(m)) return leagueMemo.get(m);
+    const sum = (rows) => { const o = Object.fromEntries(LINE.map((k) => [k, 0])); for (const r of rows) for (const k of LINE) o[k] += r[k]; return o; };
+    const MIN = { QB: (s) => s.att >= 60, WR: (s) => s.tg >= 15, TE: (s) => s.tg >= 15, RB: (s) => s.ra >= 30 };
+    const out = { QB: [], WR: [], TE: [], RB: [] }, proe = {};
+    for (const p of m.players) {
+        if (!MIN[p.pos] || p.games.size < 4) continue;
+        const s = sum([...p.games.values()].map((l) => l.s));
+        if (MIN[p.pos](s)) out[p.pos].push({ tm: p.tm, g: p.games.size, s });
+    }
+    for (const [t, [a, n]] of m.proeOff ?? []) if (n) proe[t] = Math.round((a / n) * 10) / 10;
+    const r = { players: out, proe };
+    leagueMemo.set(m, r);
+    return r;
 }

@@ -17,7 +17,7 @@ import {
     type RosterPlayer, type Defense, type Injury, type BookLine, type Slate, type DefPos, type Ranked,
 } from './explorer';
 import { ShotPanels } from './ShotPanels';
-import { NflPanels, NflStrip } from './NflPanels';
+import { NflPanels, NflStrip, NflVsPanels } from './NflPanels';
 import { ParlayCalc, Glossary } from './ExplorerExtras';
 import { CheatSheetPage } from './CheatSheetPage';
 import './explorer.css';
@@ -568,7 +568,7 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                 <div className="px-chartcard">
                     {err && <div className="pro-empty">This player's game log didn't load ({err}).</div>}
                     {!all && !err && <div className="pro-empty" role="status"><span className="pro-spin" />Reading the game log…</div>}
-                    {all && <Chart lg={lg.id} xs={filtered} line={L} next={`${p.home ? 'vs' : '@'} ${p.opp.abbr}`} nextAbbr={p.opp.abbr} label={d.long} tall={showFilters} />}
+                    {all && <Chart lg={lg.id} xs={filtered} line={L} next={`${p.home ? 'vs' : '@'} ${p.opp.abbr}`} nextAbbr={p.opp.abbr} label={d.long} tall={showFilters} onLine={(v) => setLine(v)} />}
                     {all && !filtered.length && <p className="pro-note">No games match these filters.</p>}
                 </div>
                 {showFilters && (
@@ -624,8 +624,8 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                 )}
             </div>
             <div className="px-panels">
-                <Impact p={p} d={d} all={all} mates={mateList} playedIn={playedIn} line={L} />
                 {lg.id === 'nfl' && <NflPanels lg={lg} p={p} d={d} all={all} />}
+                <Impact p={p} d={d} all={all} mates={mateList} playedIn={playedIn} line={L} />
                 {lg.id === 'nba' && <ShotPanels lg={lg} d={d} log={all} p={{ id: p.id, short: p.short, pos: p.pos, teamAbbr: p.team, oppId: p.opp.id, oppAbbr: p.opp.abbr, oppName: p.opp.name }} />}
                 <section className="px-card">
                     <h3>Opponent defense</h3>
@@ -636,7 +636,7 @@ function Focus({ lg, p, d, defs, stat, setStat, data, favs, fav, has, toggle, op
                         <div><dt>{p.short} vs {p.opp.abbr}</dt><dd>{(() => { const v = series((all ?? []).filter((g) => g.opp === p.opp.abbr), d).map((x) => x.v); const hh = L == null ? null : hits(v, L); return v.length ? `${fmt(avg(v))} avg in ${v.length} games (both seasons)${hh?.pct != null ? `, ${hh.over}/${hh.n} over` : ''}` : 'No games against them in two seasons'; })()}</dd></div>
                     </dl> : <p className="pro-muted">The standings didn't load.</p>}
                 </section>
-                <InjuryPanel game={p.game} players={data.players ?? []} inj={data.inj} wide={lg.id === 'nba'} />
+                {lg.id === 'nfl' ? <NflVsPanels lg={lg} p={p} d={d} /> : <InjuryPanel game={p.game} players={data.players ?? []} inj={data.inj} wide />}
                 <GameLog xs={series((all ?? []), d).slice(-25).reverse()} line={L} lg={lg} />
             </div>
         </>
@@ -650,19 +650,47 @@ function Logo({ lg, abbr, x, y, size }: { lg: string; abbr: string; x: number; y
     if (bad || !abbr) return null;
     return <image href={teamLogo(lg, abbr)} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid meet" onError={() => setBad(true)}><title>{abbr}</title></image>;
 }
-function Chart({ lg, xs, line, next, nextAbbr, label, tall }: { tall?: boolean; lg: string; xs: { g: LogGame; v: number }[]; line: number | null; next: string; nextAbbr: string; label: string }) {
+function Chart({ lg, xs, line, next, nextAbbr, label, tall, onLine }: { tall?: boolean; lg: string; xs: { g: LogGame; v: number }[]; line: number | null; next: string; nextAbbr: string; label: string; onLine?: (v: number) => void }) {
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => { ref.current?.scrollTo({ left: ref.current.scrollWidth }); }, [xs.length]);
-    const max = Math.max(1, ...xs.map((x) => x.v), line ?? 0) * 1.12;
-    const bw = 34, gap = 8, h = tall ? 390 : 260, w = (xs.length + 1) * (bw + gap) + 46;
+    // While the line handle is dragged the scale stays put, so the bars don't jump under the pointer.
+    const [frozen, setFrozen] = useState<number | null>(null);
+    const max = frozen ?? Math.max(1, ...xs.map((x) => x.v), line ?? 0) * 1.12;
+    const X0 = 66, bw = 34, gap = 8, h = tall ? 390 : 260, w = (xs.length + 1) * (bw + gap) + X0;
     const y = (v: number) => h - 28 - (v / max) * (h - 56);
+    const toValue = (clientY: number) => {
+        const top = ref.current?.getBoundingClientRect().top ?? 0;
+        const v = ((h - 28 - (clientY - top)) / (h - 56)) * max;
+        return Math.max(0, Math.min(Math.floor(max * 2) / 2, Math.round(v * 2) / 2));
+    };
+    const drag = (e: React.PointerEvent<HTMLButtonElement>) => {
+        if (!onLine) return;
+        e.preventDefault();
+        const el = e.currentTarget; el.setPointerCapture(e.pointerId); setFrozen(max);
+        const move = (ev: PointerEvent) => onLine(toValue(ev.clientY));
+        const up = () => { setFrozen(null); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+        el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    };
+    const key = (e: React.KeyboardEvent) => {
+        if (!onLine || line == null) return;
+        const step = e.shiftKey ? 5 : 0.5;
+        if (e.key === 'ArrowUp') { e.preventDefault(); onLine(line + step); }
+        if (e.key === 'ArrowDown') { e.preventDefault(); onLine(Math.max(0, line - step)); }
+    };
     return (
+        <div className="px-chartbox">
+        {line != null && onLine && (
+            <button type="button" className="px-linehandle" style={{ top: y(line) }} onPointerDown={drag} onKeyDown={key}
+                aria-label={`Line ${line}. Drag up or down, or use the arrow keys, to move it`}>
+                <i aria-hidden="true">▲</i><b>{line}</b><i aria-hidden="true">▼</i>
+            </button>
+        )}
         <div className="px-chart" ref={ref} role="img" aria-label={`${label}, ${xs.length} games${line != null ? `, ${xs.filter((x) => x.v > line).length} over ${line}` : ''}`}>
             <svg width={w} height={h + 50} viewBox={`0 0 ${w} ${h + 50}`}>
                 {[0.25, 0.5, 0.75, 1].map((t) => <line key={t} x1={40} x2={w} y1={y(max * t / 1.12)} y2={y(max * t / 1.12)} className="grid" />)}
                 {[0.5, 1].map((t) => <text key={t} x={34} y={y(max * t / 1.12) + 4} textAnchor="end" className="ax">{Math.round(max * t / 1.12)}</text>)}
                 {xs.map((x, i) => {
-                    const cx = 46 + i * (bw + gap); const top = y(x.v); const cls = line == null ? '' : x.v > line ? 'y' : x.v < line ? 'n' : 'p';
+                    const cx = X0 + i * (bw + gap); const top = y(x.v); const cls = line == null ? '' : x.v > line ? 'y' : x.v < line ? 'n' : 'p';
                     return (
                         <g key={x.g.id + i}>
                             <rect x={cx} y={top} width={bw} height={Math.max(2, h - 28 - top)} rx={5} className={`bar ${cls}`}><title>{`${day(x.g.date)} ${x.g.atVs} ${x.g.opp}: ${x.v}`}</title></rect>
@@ -675,13 +703,14 @@ function Chart({ lg, xs, line, next, nextAbbr, label, tall }: { tall?: boolean; 
                     );
                 })}
                 <g>
-                    <rect x={46 + xs.length * (bw + gap)} y={y(line ?? 0) - 1} width={bw} height={Math.max(2, h - 28 - y(line ?? 0))} rx={5} className="bar next" />
-                    <text x={46 + xs.length * (bw + gap) + bw / 2} y={h - 34} textAnchor="middle" className="val">?</text>
-                    <Logo lg={lg} abbr={nextAbbr} x={46 + xs.length * (bw + gap) + (bw - 24) / 2} y={h - 24} size={24} />
-                    <text x={46 + xs.length * (bw + gap) + bw / 2} y={h + 14} textAnchor="middle" className="opp">{next}</text>
+                    <rect x={X0 + xs.length * (bw + gap)} y={y(line ?? 0) - 1} width={bw} height={Math.max(2, h - 28 - y(line ?? 0))} rx={5} className="bar next" />
+                    <text x={X0 + xs.length * (bw + gap) + bw / 2} y={h - 34} textAnchor="middle" className="val">?</text>
+                    <Logo lg={lg} abbr={nextAbbr} x={X0 + xs.length * (bw + gap) + (bw - 24) / 2} y={h - 24} size={24} />
+                    <text x={X0 + xs.length * (bw + gap) + bw / 2} y={h + 14} textAnchor="middle" className="opp">{next}</text>
                 </g>
-                {line != null && <><line x1={40} x2={w} y1={y(line)} y2={y(line)} className="ln" /><text x={4} y={y(line) + 4} className="lnl">{line}</text></>}
+                {line != null && <><line x1={40} x2={w} y1={y(line)} y2={y(line)} className="ln" />{!onLine && <text x={4} y={y(line) + 4} className="lnl">{line}</text>}</>}
             </svg>
+        </div>
         </div>
     );
 }

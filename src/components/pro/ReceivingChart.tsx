@@ -10,8 +10,8 @@ import './receiving.css';
  * past the line of scrimmage) in four bands; direction is left, middle or right. Nothing here is estimated: a zone
  * with no targets says N/A, and small samples are flagged.
  */
-type Pair = [number, number]; // [targets, catches]
-interface Data { season: number; through: string; zones: string[]; league: Record<string, Pair>; defenses: Record<string, Record<string, Pair>>; players: Record<string, { n: string; tm: string; g: number; z: Record<string, Pair> }> }
+export type Pair = [number, number]; // [targets, catches]
+export interface ZoneData { season: number; through: string; zones: string[]; league: Record<string, Pair>; defenses: Record<string, Record<string, Pair>>; players: Record<string, { n: string; tm: string; g: number; z: Record<string, Pair> }> }
 
 const DEPTH: Record<string, [string, string]> = { '20': ['Deep', '20+ yards'], '10': ['Intermediate', '10–19 yards'], '0': ['Short', '0–9 yards'], b: ['Behind', 'Behind LOS'] };
 const SIDE: Record<string, string> = { l: 'Left', m: 'Middle', r: 'Right' };
@@ -22,11 +22,11 @@ const MIN_FACED = 8;    // a defense needs this many passes faced in a zone befo
 const EDGE = 0.05;      // 5 percentage points above or below the league's catch rate in that zone
 
 const latestSeason = () => { const d = new Date(); return d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; };
-const cache = new Map<number, Promise<Data>>();
-function load(season: number) {
+const cache = new Map<number, Promise<ZoneData>>();
+export function loadZones(season: number) {
     let p = cache.get(season);
     if (!p) {
-        p = fetch(`/api/receiving?season=${season}`).then(async (r) => { if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? `The data service answered ${r.status}`); return r.json() as Promise<Data>; });
+        p = fetch(`/api/receiving?season=${season}`).then(async (r) => { if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? `The data service answered ${r.status}`); return r.json() as Promise<ZoneData>; });
         p.catch(() => cache.delete(season)); cache.set(season, p);
     }
     return p;
@@ -39,14 +39,14 @@ const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`
 export function ReceivingChart({ a, opp }: { a: Athlete; opp: Side }) {
     const seasons = [latestSeason(), latestSeason() - 1];
     const [season, setSeason] = useState(seasons[0]);
-    const [data, setData] = useState<Data | null>(null);
+    const [data, setData] = useState<ZoneData | null>(null);
     const [err, setErr] = useState('');
     const [zone, setZone] = useState<string | null>(null);
     const [tip, setTip] = useState(() => { try { return localStorage.getItem('pl.rcTip') !== '0'; } catch { return true; } });
 
     useEffect(() => {
         let live = true; setData(null); setErr('');
-        load(season).then((d) => live && setData(d)).catch((e) => live && setErr((e as Error).message));
+        loadZones(season).then((d) => live && setData(d)).catch((e) => live && setErr((e as Error).message));
         return () => { live = false; };
     }, [season]);
 
